@@ -1,0 +1,2283 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+enum LearningSupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum LearningSupportAuthorRole {
+  STUDENT
+  TEACHER
+}
+
+enum ParentStudentLinkStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  REVOKED
+}
+
+enum ParentRelationshipType {
+  FATHER
+  MOTHER
+  GUARDIAN
+  OTHER
+}
+
+enum ParentStudentLinkAuditAction {
+  CREATED
+  REQUESTED
+  APPROVED
+  REJECTED
+  REVOKED
+  REACTIVATED
+  UPDATED_METADATA
+}
+
+enum AcademicYearStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
+enum TermStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+  LOCKED
+}
+
+model User {
+  id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
+  fullName                  String                     @map("full_name")
+  accountName               String                     @unique @map("account_name")
+  passwordHash              String                     @map("password_hash")
+  role                      UserRole                   @default(STUDENT)
+  status                    UserStatus                 @default(ACTIVE)
+  avatarUrl                 String?                    @map("avatar_url")
+  avatarKey                 String?                    @map("avatar_key")
+  phoneNumber               String?                    @map("phone_number")
+  email                     String?
+  gender                    String?
+  birthday                  DateTime?
+  provinceCity              String?                    @map("province_city")
+  specificAddress           String?                    @map("specific_address")
+  cccd                      String?
+  degree                    String?
+  issueDate                 DateTime?                  @map("issue_date")
+  joinDate                  DateTime?                  @map("join_date")
+  course                    String?
+  grade                     String?
+  keyword                   String?                    @default("")
+  mustChangePassword        Boolean?                   @map("must_change_password")
+  emailVerifiedAt           DateTime?                  @map("email_verified_at")
+  firstLoginCompletedAt     DateTime?                  @map("first_login_completed_at")
+  lastLoginAt               DateTime?                  @map("last_login_at")
+  createdAt                 DateTime                   @default(now()) @map("created_at")
+  updatedAt                 DateTime                   @updatedAt @map("updated_at")
+  updatedById               String?                    @map("updated_by_id") @db.ObjectId
+  updatedByAccountName      String?                    @map("updated_by_account_name")
+  updatedByAt               DateTime?                  @map("updated_by_at")
+  deletedAt                 DateTime?                  @map("deleted_at")
+  refreshSessions           RefreshSession[]
+  classTeacherAssignments   ClassTeacherAssignment[]   @relation("ClassTeacher")
+  subjectTeacherAssignments SubjectTeacherAssignment[] @relation("SubjectTeacher")
+  classStudentEnrollments   ClassStudentEnrollment[]   @relation("ClassStudent")
+  classTopics               ClassTopic[]               @relation("ClassTopicTeacher")
+  learningMaterials         LearningMaterial[]         @relation("MaterialUploader")
+  parentStudentLinks        ParentStudentLink[]        @relation("ParentLinks")
+  studentParentLinks        ParentStudentLink[]        @relation("StudentLinks")
+  classChatMessages         ClassChatMessage[]         @relation("ClassChatSender")
+
+  @@index([role])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([keyword])
+  @@map("users")
+}
+
+model ParentStudentLink {
+  id               String                   @id @default(auto()) @map("_id") @db.ObjectId
+  parentId         String                   @map("parent_id") @db.ObjectId
+  studentId        String                   @map("student_id") @db.ObjectId
+  status           ParentStudentLinkStatus? @default(ACTIVE)
+  relationshipType ParentRelationshipType?  @default(GUARDIAN) @map("relationship_type")
+  note             String?
+  createdById      String?                  @map("created_by_id") @db.ObjectId
+  approvedById     String?                  @map("approved_by_id") @db.ObjectId
+  approvedAt       DateTime?                @map("approved_at")
+  revokedById      String?                  @map("revoked_by_id") @db.ObjectId
+  revokedAt        DateTime?                @map("revoked_at")
+  rejectedById     String?                  @map("rejected_by_id") @db.ObjectId
+  rejectedAt       DateTime?                @map("rejected_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime?                @updatedAt @map("updated_at")
+  parent           User                     @relation("ParentLinks", fields: [parentId], references: [id], onDelete: Cascade)
+  student          User                     @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@index([parentId])
+  @@index([studentId])
+  @@map("parent_student_links")
+}
+
+model ParentStudentLinkAudit {
+  id        String                       @id @default(auto()) @map("_id") @db.ObjectId
+  linkId    String                       @map("link_id") @db.ObjectId
+  parentId  String                       @map("parent_id") @db.ObjectId
+  studentId String                       @map("student_id") @db.ObjectId
+  action    ParentStudentLinkAuditAction
+  actorId   String?                      @map("actor_id") @db.ObjectId
+  note      String?
+  createdAt DateTime                     @default(now()) @map("created_at")
+
+  @@index([linkId])
+  @@index([parentId, studentId])
+  @@map("parent_student_link_audits")
+}
+
+model SystemParentLinkSettings {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  key             String   @unique @default("default")
+  requireApproval Boolean  @default(false) @map("require_approval")
+  updatedById     String?  @map("updated_by_id") @db.ObjectId
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("system_parent_link_settings")
+}
+
+model PermissionConfiguration {
+  id        String   @id @map("_id") @db.ObjectId
+  revision  Int      @default(0)
+  policy    Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("permission_configuration")
+}
+
+model SystemAccountSettings {
+  id                         String   @id @default(auto()) @map("_id") @db.ObjectId
+  key                        String   @unique @default("default")
+  teacherDefaultPasswordHash String?  @map("teacher_default_password_hash")
+  studentDefaultPasswordHash String?  @map("student_default_password_hash")
+  parentDefaultPasswordHash  String?  @map("parent_default_password_hash")
+  updatedById                String   @map("updated_by_id") @db.ObjectId
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  @@map("system_account_settings")
+}
+
+model RefreshSession {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String    @map("user_id") @db.ObjectId
+  refreshTokenHash String    @map("refresh_token_hash")
+  userAgent        String?   @map("user_agent")
+  ipAddress        String?   @map("ip_address")
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@index([userId, revokedAt])
+  @@map("refresh_sessions")
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  FILL_BLANK
+  ESSAY
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+  VERY_HARD
+}
+
+enum ExamStatus {
+  DRAFT
+  SCHEDULED
+  ONGOING
+  ENDED
+  ARCHIVED
+}
+
+enum ExamKind {
+  ASSIGNED_EXAM
+  STUDY_COACH
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum ExamResultStatus {
+  UNPUBLISHED
+  PUBLISHED
+}
+
+enum ExamAudienceProvenance {
+  SNAPSHOT
+  LEGACY_UNKNOWN
+}
+
+enum ExamAttemptGradingStatus {
+  PARTIAL
+  FINALIZED
+}
+
+enum GradeSourceType {
+  ASSIGNMENT
+  EXAM
+  MANUAL
+  LEGACY
+}
+
+enum AssessmentPurpose {
+  REGULAR
+  PRACTICE
+  MOCK_MIDTERM
+  MOCK_FINAL
+  LEGACY_REVIEW
+}
+
+model AcademicCalendarState {
+  id       String @id @map("_id")
+  revision Int    @default(0)
+
+  @@map("academic_calendar_state")
+}
+
+enum GradeItemStatus {
+  PENDING_GRADEBOOK_CONFIGURATION
+  ACTIVE
+  ARCHIVED
+}
+
+enum GradeEvaluationStatus {
+  NOT_GRADED
+  GRADED
+  MISSING
+  EXCUSED
+}
+
+enum GradePublicationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum TeacherReviewStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttendanceStatus {
+  NOT_MARKED
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+  LEAVE
+}
+
+enum AttendanceSessionStatus {
+  DRAFT
+  OPEN
+  FINALIZED
+}
+
+enum AttendanceAuditAction {
+  MARK_CREATED
+  MARK_UPDATED
+  SESSION_OPENED
+  SESSION_FINALIZED
+  SESSION_REOPENED
+}
+
+enum NotificationKind {
+  CLASS_STUDENTS
+  CLASS_PARENTS
+  SYSTEM
+}
+
+enum LearningMaterialStatus {
+  PENDING
+  READY
+}
+
+enum GeneratedQuestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StudyPracticeStatus {
+  READY
+  SUBMITTED
+}
+
+enum LearningMaterialPurpose {
+  COURSE_MATERIAL
+  STUDY_COACH
+}
+
+enum StudyCoachProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum StudyCoachContentStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum KnowledgeConceptImportance {
+  CORE
+  SUPPORTING
+}
+
+enum QuestionOrigin {
+  MANUAL
+  TEACHER_AI
+  STUDY_COACH_AI
+}
+
+enum KnowledgeConceptRelationType {
+  PREREQUISITE
+  PART_OF
+  RELATED_TO
+  CAUSES
+  CONTRASTS
+}
+
+enum LearningEventType {
+  FLASHCARD_REVIEWED
+  FLASHCARD_SESSION_COMPLETED
+  QUIZ_STARTED
+  QUESTION_ANSWERED
+  QUIZ_SUBMITTED
+  RECOMMENDATION_COMPLETED
+  RECOMMENDATION_DISMISSED
+}
+
+enum StudyAnalysisScopeType {
+  EXAM_ATTEMPT
+  DOCUMENT
+  STUDENT
+}
+
+enum RecommendationType {
+  REVIEW_FLASHCARDS
+  PRACTICE_QUIZ
+  SPACED_REVIEW
+  REINFORCE_CONCEPT
+  REASSESS_CONCEPT
+}
+
+enum RecommendationTargetType {
+  DOCUMENT
+  CONCEPT
+  FLASHCARD
+  EXAM
+  ANALYSIS
+}
+
+enum RecommendationStatus {
+  ACTIVE
+  COMPLETED
+  DISMISSED
+  EXPIRED
+}
+
+enum AiGenerationJobKind {
+  CONTENT_BUNDLE
+  LEARNING_INSIGHT
+}
+
+model Question {
+  id                  String          @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId           String?         @map("teacher_id") @db.ObjectId
+  folderId            String?         @map("folder_id") @db.ObjectId
+  ownerStudentId      String?         @map("owner_student_id") @db.ObjectId
+  origin              QuestionOrigin? @default(MANUAL)
+  subjectId           String          @map("subject_id")
+  subjectName         String          @map("subject_name")
+  topicId             String?         @map("topic_id")
+  topicName           String          @default("") @map("topic_name")
+  content             String
+  type                QuestionType
+  difficulty          Difficulty
+  options             Json
+  correctOptionIds    Json            @map("correct_option_ids")
+  defaultPoints       Float           @default(1) @map("default_points")
+  explanation         String          @default("")
+  disabled            Boolean         @default(false)
+  keyword             String?         @default("")
+  generatedQuestionId String?         @map("generated_question_id") @db.ObjectId
+  generatedByAi       Boolean?        @map("generated_by_ai")
+  sourceMaterialId    String?         @map("source_material_id") @db.ObjectId
+  source              Json?
+  sourceReferences    Json?           @map("source_references")
+  conceptIds          String[]        @default([]) @map("concept_ids") @db.ObjectId
+  misconceptionTag    String?         @map("misconception_tag")
+  generationVersion   Int?            @map("generation_version")
+  generationJobId     String?         @map("generation_job_id") @db.ObjectId
+  imageKey            String?         @map("image_key")
+  imageMimeType       String?         @map("image_mime_type")
+  imageEnabled        Boolean         @default(false) @map("image_enabled")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+  deletedAt           DateTime?       @map("deleted_at")
+
+  @@index([teacherId, deletedAt])
+  @@index([teacherId, folderId, deletedAt])
+  @@index([ownerStudentId, origin, deletedAt])
+  @@index([subjectId])
+  @@index([topicId])
+  @@index([difficulty])
+  @@index([type])
+  @@index([generatedQuestionId])
+  @@index([sourceMaterialId])
+  @@index([generationJobId])
+  @@index([keyword])
+  @@map("questions")
+}
+
+model QuestionFolder {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId String   @map("teacher_id") @db.ObjectId
+  parentId  String?  @map("parent_id") @db.ObjectId
+  name      String
+  nameKey   String   @map("name_key")
+  depth     Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([teacherId, parentId, nameKey])
+  @@map("question_folders")
+}
+
+model GeneratedQuestion {
+  id               String                  @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId        String                  @map("teacher_id") @db.ObjectId
+  materialId       String                  @map("material_id") @db.ObjectId
+  subjectId        String                  @map("subject_id")
+  subjectName      String                  @map("subject_name")
+  topicId          String                  @map("topic_id")
+  topicName        String                  @map("topic_name")
+  sourceFocus      String?                 @map("source_focus")
+  content          String
+  type             QuestionType
+  difficulty       Difficulty
+  options          Json
+  correctOptionIds Json                    @map("correct_option_ids")
+  defaultPoints    Float                   @default(1) @map("default_points")
+  explanation      String                  @default("")
+  source           Json
+  status           GeneratedQuestionStatus @default(PENDING)
+  generatedByAi    Boolean                 @default(true) @map("generated_by_ai")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+
+  @@index([teacherId, status])
+  @@index([materialId])
+  @@index([subjectId])
+  @@index([topicId])
+  @@map("generated_questions")
+}
+
+// One explicitly saved AI question workspace per teacher; saving never approves questions.
+model AiQuestionDraft {
+  teacherId String   @id @map("_id") @db.ObjectId
+  payload   Json
+  version   Int      @default(1)
+  savedAt   DateTime @default(now()) @map("saved_at")
+
+  @@map("ai_question_drafts")
+}
+
+model SystemAiQuestionSettings {
+  id                        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key                       String   @unique @default("default")
+  difficultyLevels          Json     @map("difficulty_levels")
+  maxQuestionsPerGeneration Int      @default(100) @map("max_questions_per_generation")
+  updatedById               String   @map("updated_by_id") @db.ObjectId
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  @@map("system_ai_question_settings")
+}
+
+model TeacherAiQuestionSettings {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId        String   @unique @map("teacher_id") @db.ObjectId
+  difficultyLevels Json     @map("difficulty_levels")
+  defaultQuantity  Int      @default(5) @map("default_quantity")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("teacher_ai_question_settings")
+}
+
+model TeacherSettings {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId    String   @unique @map("teacher_id") @db.ObjectId
+  examDefaults Json     @map("exam_defaults")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("teacher_settings")
+}
+
+model Exam {
+  assessmentPurpose AssessmentPurpose? @map("assessment_purpose")
+  // Separate makeup papers share the original grade column, never its questions/audience.
+  makeupOfExamId String? @map("makeup_of_exam_id") @db.ObjectId
+  makeupContext Json? @map("makeup_context")
+  id                 String     @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId   String?    @map("course_offering_id") @db.ObjectId
+  kind               ExamKind?  @default(ASSIGNED_EXAM)
+  teacherId          String?    @map("teacher_id") @db.ObjectId
+  ownerStudentId     String?    @map("owner_student_id") @db.ObjectId
+  sourceMaterialId   String?    @map("source_material_id") @db.ObjectId
+  title              String
+  subjectId          String?    @map("subject_id")
+  subjectName        String?    @map("subject_name")
+  classId            String?    @map("class_id")
+  lessonId           String?    @map("lesson_id") @db.ObjectId
+  requiredForCompletion Boolean @default(true) @map("required_for_completion")
+  completionRule     ExamCompletionRule @default(FINALIZED) @map("completion_rule")
+  termId             String?    @map("term_id") @db.ObjectId
+  className          String?    @map("class_name")
+  topicName          String     @default("") @map("topic_name")
+  description        String     @default("")
+  keyword            String?    @default("")
+  status             ExamStatus @default(DRAFT)
+  published          Boolean    @default(false)
+  resultStatus       ExamResultStatus? @map("result_status")
+  resultPublishedAt  DateTime?  @map("result_published_at")
+  resultPublishedBy  String?    @map("result_published_by") @db.ObjectId
+  audienceProvenance ExamAudienceProvenance? @map("audience_provenance")
+  questions          Json
+  questionBankSize   Int?       @map("question_bank_size")
+  generationVersion  Int?       @map("generation_version")
+  totalPoints        Float      @default(0) @map("total_points")
+  settings           Json
+  accessCodeHash     String?    @map("access_code_hash")
+  requiresAccessCode Boolean    @default(false) @map("requires_access_code")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+  deletedAt          DateTime?  @map("deleted_at")
+  archivedAt         DateTime?  @map("archived_at")
+  recipients         ExamRecipient[]
+  lesson             Lesson? @relation(fields: [lessonId], references: [id], onDelete: NoAction)
+
+  @@index([teacherId, deletedAt])
+  @@index([kind, ownerStudentId, deletedAt])
+  @@index([sourceMaterialId, kind])
+  @@index([classId])
+  @@index([lessonId, published])
+  @@index([status, published])
+  @@index([keyword])
+  @@map("exams")
+}
+
+model ExamRecipient {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  examId       String   @map("exam_id") @db.ObjectId
+  studentId    String   @map("student_id") @db.ObjectId
+  enrollmentId String?  @map("enrollment_id") @db.ObjectId
+  assignedAt   DateTime @default(now()) @map("assigned_at")
+  learningOverride Json? @map("learning_override")
+  revision     Int      @default(0)
+  exam         Exam     @relation(fields: [examId], references: [id], onDelete: NoAction)
+
+  @@unique([examId, studentId])
+  @@index([studentId, assignedAt])
+  @@map("exam_recipients")
+}
+
+model AttendanceSession {
+  id            String                  @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId String?              @map("course_offering_id") @db.ObjectId
+  classId       String                  @map("class_id") @db.ObjectId
+  subjectId     String                  @map("subject_id") @db.ObjectId
+  termId        String                  @map("term_id") @db.ObjectId
+  sessionDate   DateTime                @map("session_date")
+  slotKey       String                  @map("slot_key")
+  startTime     String?                 @map("start_time")
+  endTime       String?                 @map("end_time")
+  period        String?
+  label         String?
+  status        AttendanceSessionStatus @default(OPEN)
+  legacy        Boolean                 @default(false)
+  createdBy     String                  @map("created_by") @db.ObjectId
+  createdAt     DateTime                @default(now()) @map("created_at")
+  updatedAt     DateTime                @updatedAt @map("updated_at")
+  finalizedAt   DateTime?               @map("finalized_at")
+  finalizedBy   String?                 @map("finalized_by") @db.ObjectId
+  reopenedCount Int                     @default(0) @map("reopened_count")
+  recipients    AttendanceSessionRecipient[]
+  records       AttendanceRecord[]
+  audits        AttendanceAudit[]
+
+  @@unique([classId, subjectId, sessionDate, slotKey])
+  @@index([classId, subjectId, sessionDate])
+  @@index([termId, status])
+  @@index([courseOfferingId, sessionDate])
+  @@map("attendance_sessions")
+}
+
+model AttendanceSessionRecipient {
+  id             String            @id @default(auto()) @map("_id") @db.ObjectId
+  sessionId      String            @map("session_id") @db.ObjectId
+  studentId      String            @map("student_id") @db.ObjectId
+  enrollmentId   String            @map("enrollment_id") @db.ObjectId
+  studentName    String            @map("student_name")
+  studentAccount String            @map("student_account")
+  assignedAt     DateTime          @default(now()) @map("assigned_at")
+  session        AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: NoAction)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId, assignedAt])
+  @@map("attendance_session_recipients")
+}
+
+model AttendanceRecord {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  sessionId   String?          @map("session_id") @db.ObjectId
+  classId     String           @map("class_id") @db.ObjectId
+  subjectId   String           @map("subject_id") @db.ObjectId
+  teacherId   String           @map("teacher_id") @db.ObjectId
+  studentId   String           @map("student_id") @db.ObjectId
+  sessionDate DateTime         @map("session_date")
+  status      AttendanceStatus
+  note        String           @default("")
+  markedBy    String?          @map("marked_by") @db.ObjectId
+  markedAt    DateTime         @default(now()) @map("marked_at")
+  updatedBy   String?          @map("updated_by") @db.ObjectId
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  session     AttendanceSession? @relation(fields: [sessionId], references: [id], onDelete: NoAction)
+
+  @@index([studentId, sessionDate])
+  @@index([classId, subjectId, sessionDate])
+  @@map("attendance_records")
+}
+
+model AttendanceAudit {
+  id         String                @id @default(auto()) @map("_id") @db.ObjectId
+  sessionId  String                @map("session_id") @db.ObjectId
+  studentId  String?               @map("student_id") @db.ObjectId
+  action     AttendanceAuditAction
+  oldStatus  AttendanceStatus?     @map("old_status")
+  newStatus  AttendanceStatus?     @map("new_status")
+  oldNote    String?               @map("old_note")
+  newNote    String?               @map("new_note")
+  actorId    String                @map("actor_id") @db.ObjectId
+  reason     String                @default("")
+  createdAt  DateTime              @default(now()) @map("created_at")
+  session    AttendanceSession     @relation(fields: [sessionId], references: [id], onDelete: NoAction)
+
+  @@index([sessionId, createdAt])
+  @@index([studentId, createdAt])
+  @@map("attendance_audits")
+}
+
+model Notification {
+  id         String                  @id @default(auto()) @map("_id") @db.ObjectId
+  senderId   String                  @map("sender_id") @db.ObjectId
+  senderName String                  @map("sender_name")
+  kind       NotificationKind
+  classId    String?                 @map("class_id") @db.ObjectId
+  subjectId  String?                 @map("subject_id") @db.ObjectId
+  examId     String?                 @map("exam_id") @db.ObjectId
+  studentId  String?                 @map("student_id") @db.ObjectId
+  actionUrl  String?                 @map("action_url")
+  targetRole UserRole?               @map("target_role")
+  title      String
+  message    String
+  createdAt  DateTime                @default(now()) @map("created_at")
+  recipients NotificationRecipient[]
+
+  @@index([createdAt])
+  @@index([senderId, createdAt])
+  @@index([examId])
+  @@map("notifications")
+}
+
+model NotificationRecipient {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  notificationId String       @map("notification_id") @db.ObjectId
+  userId         String       @map("user_id") @db.ObjectId
+  readAt         DateTime?    @map("read_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, userId])
+  @@index([userId, createdAt])
+  @@map("notification_recipients")
+}
+
+model ExamAttempt {
+  id               String        @id @default(auto()) @map("_id") @db.ObjectId
+  examId           String        @map("exam_id") @db.ObjectId
+  studentId        String        @map("student_id") @db.ObjectId
+  studentName      String        @map("student_name")
+  status           AttemptStatus @default(IN_PROGRESS)
+  startedAt        DateTime      @default(now()) @map("started_at")
+  expiresAt        DateTime?     @map("expires_at")
+  autoSubmitEligible Boolean?   @map("auto_submit_eligible")
+  submittedAt      DateTime?     @map("submitted_at")
+  answers          Json
+  manualGrades     Json?         @map("manual_grades")
+  revision         Int?          @default(0)
+  questionSnapshot Json?         @map("question_snapshot")
+  questionCount    Int?          @map("question_count")
+  maxScore         Float?        @map("max_score")
+  analyticsVersion Int?          @default(1) @map("analytics_version")
+  score            Float?
+  gradingStatus    ExamAttemptGradingStatus? @map("grading_status")
+  finalizedAt      DateTime?     @map("finalized_at")
+  finalizedBy      String?       @map("finalized_by") @db.ObjectId
+  correctCount     Int?          @map("correct_count")
+  durationSeconds  Int?          @map("duration_seconds")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@unique([examId, studentId, createdAt])
+  @@index([examId])
+  @@index([expiresAt, status])
+  @@index([studentId, status])
+  @@map("exam_attempts")
+}
+
+// The exam id is the document primary key: exactly one durable analysis job per exam.
+model ExamClassAnalysis {
+  id               String    @id @map("_id") @db.ObjectId
+  teacherId        String    @map("teacher_id") @db.ObjectId
+  status           String
+  requestedVersion String    @map("requested_version")
+  input            Json
+  result           Json?
+  resultVersion    String?   @map("result_version")
+  resultSnapshot   Json?     @map("result_snapshot")
+  error            String?
+  leaseToken       String?   @map("lease_token")
+  leaseExpiresAt   DateTime? @map("lease_expires_at")
+  attempts         Int       @default(0)
+  requestedAt      DateTime  @default(now()) @map("requested_at")
+  startedAt        DateTime? @map("started_at")
+  completedAt      DateTime? @map("completed_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, leaseExpiresAt])
+  @@map("exam_class_analyses")
+}
+
+// One durable aggregate per teacher/class/subject scope. The deterministic id
+// prevents duplicate caches across API instances while the lease coordinates refresh workers.
+model SubjectSupportReportCache {
+  id             String    @id @map("_id") @db.ObjectId
+  anchorExamId   String    @map("anchor_exam_id") @db.ObjectId
+  teacherId      String    @map("teacher_id") @db.ObjectId
+  classId        String    @map("class_id") @db.ObjectId
+  subjectId      String    @map("subject_id") @db.ObjectId
+  version        String
+  report         Json
+  generatedAt    DateTime  @map("generated_at")
+  refreshAfter   DateTime  @map("refresh_after")
+  expiresAt      DateTime  @map("expires_at")
+  leaseToken     String?   @map("lease_token")
+  leaseExpiresAt DateTime? @map("lease_expires_at")
+  lastError      String?   @map("last_error")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([refreshAfter, leaseExpiresAt])
+  @@index([teacherId, classId, subjectId])
+  @@map("subject_support_report_caches")
+}
+
+model ExamStudentTeacherReview {
+  publishedComment String? @map("published_comment")
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  examId      String              @map("exam_id") @db.ObjectId
+  studentId   String              @map("student_id") @db.ObjectId
+  teacherId   String              @map("teacher_id") @db.ObjectId
+  comment     String
+  status      TeacherReviewStatus @default(DRAFT)
+  publishedAt DateTime?           @map("published_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  @@unique([examId, studentId])
+  @@index([teacherId, updatedAt])
+  @@index([studentId, status])
+  @@map("exam_student_teacher_reviews")
+}
+
+model StudyAnalysis {
+  id               String                      @id @default(auto()) @map("_id") @db.ObjectId
+  attemptId        String?                     @map("attempt_id") @db.ObjectId
+  examId           String?                     @map("exam_id") @db.ObjectId
+  studentId        String                      @map("student_id") @db.ObjectId
+  classId          String?                     @map("class_id")
+  subjectId        String?                     @map("subject_id")
+  report           Json
+  activityReview   Json?                       @map("activity_review")
+  scopeType        StudyAnalysisScopeType?     @default(EXAM_ATTEMPT) @map("scope_type")
+  documentId       String?                     @map("document_id") @db.ObjectId
+  analyticsVersion Int?                        @default(1) @map("analytics_version")
+  inputHash        String?                     @map("input_hash")
+  insightStatus    StudyCoachProcessingStatus? @map("insight_status")
+  provider         String?
+  model            String?
+  promptVersion    String?                     @map("prompt_version")
+  schemaVersion    String?                     @map("schema_version")
+  language         String?
+  errorCode        String?                     @map("error_code")
+  retryable        Boolean?                    @default(false)
+  usage            Json?
+  latencyMs        Int?                        @map("latency_ms")
+  generatedAt      DateTime                    @default(now()) @map("generated_at")
+  updatedAt        DateTime                    @updatedAt @map("updated_at")
+
+  // Deployment must preserve a MANUALLY managed unique partial index on non-null attempt_id.
+  @@index([studentId, scopeType, generatedAt])
+  @@index([studentId, subjectId, generatedAt])
+  @@index([examId])
+  @@index([studentId, documentId, generatedAt])
+  @@index([studentId, inputHash])
+  @@map("study_analyses")
+}
+
+model StudyPracticeSet {
+  id                    String              @id @default(auto()) @map("_id") @db.ObjectId
+  analysisId            String              @unique @map("analysis_id") @db.ObjectId
+  studentId             String              @map("student_id") @db.ObjectId
+  questions             Json
+  answers               Json
+  status                StudyPracticeStatus @default(READY)
+  score                 Float?
+  correctCount          Int?                @map("correct_count")
+  submittedAt           DateTime?           @map("submitted_at")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+  activeAttemptId       String?             @map("active_attempt_id") @db.ObjectId
+  attemptStorageVersion Int?                @map("attempt_storage_version")
+
+  @@index([studentId, status])
+  @@map("study_practice_sets")
+}
+
+// Topic ids are scoped by class/subject. Unmapped questions get separate objectives;
+// titles are display labels, never identity keys.
+model LearningObjective {
+  id          String   @id @map("_id") @db.ObjectId
+  classId     String   @map("class_id")
+  subjectId   String   @map("subject_id")
+  topicId     String?  @map("topic_id")
+  key         String
+  title       String
+  granularity String
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([classId, subjectId])
+  @@map("learning_objectives")
+}
+
+model StudyPracticeAttempt {
+  id               String              @id @default(auto()) @map("_id") @db.ObjectId
+  practiceSetId    String              @map("practice_set_id") @db.ObjectId
+  studentId        String              @map("student_id") @db.ObjectId
+  attemptNumber    Int                 @map("attempt_number")
+  status           StudyPracticeStatus @default(READY)
+  questionSnapshot Json                @map("question_snapshot")
+  snapshotVersion  String              @map("snapshot_version")
+  gradingVersion   String              @map("grading_version")
+  answers          Json
+  hintQuestionIds  String[]            @default([]) @map("hint_question_ids")
+  assistance       String              @default("UNKNOWN")
+  mode             String              @default("UNSPECIFIED")
+  practiceType     String?             @map("practice_type")
+  legacy           Boolean             @default(false)
+  score            Float?
+  correctCount     Int?                @map("correct_count")
+  startedAt        DateTime?           @map("started_at")
+  submittedAt      DateTime?           @map("submitted_at")
+  durationSeconds  Int?                @map("duration_seconds")
+  createdAt        DateTime            @default(now()) @map("created_at")
+
+  @@unique([practiceSetId, attemptNumber])
+  @@index([studentId, submittedAt])
+  @@map("study_practice_attempts")
+}
+
+model StudyMaterialView {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  analysisId    String    @map("analysis_id") @db.ObjectId
+  studentId     String    @map("student_id") @db.ObjectId
+  materialId    String    @map("material_id") @db.ObjectId
+  materialName  String    @map("material_name")
+  openedAt      DateTime  @default(now()) @map("opened_at")
+  lastActiveAt  DateTime  @default(now()) @map("last_active_at")
+  closedAt      DateTime? @map("closed_at")
+  paused        Boolean   @default(false)
+  activeSeconds Int       @default(0) @map("active_seconds")
+
+  @@index([analysisId, studentId, openedAt])
+  @@index([studentId, materialId, openedAt])
+  @@map("study_material_views")
+}
+
+// Immutable versions: historical references and selected baselines never move
+// when a source is corrected or a new attempt arrives.
+model AssessmentEvidence {
+  id               String   @id @map("_id") @db.ObjectId
+  studentId        String   @map("student_id") @db.ObjectId
+  classId          String   @map("class_id")
+  subjectId        String   @map("subject_id")
+  objectiveId      String   @map("objective_id") @db.ObjectId
+  examId           String   @map("exam_id") @db.ObjectId
+  sourceAttemptId  String   @map("source_attempt_id") @db.ObjectId
+  practiceSetId    String?  @map("practice_set_id") @db.ObjectId
+  source           String
+  sourceTitle      String   @map("source_title")
+  version          String
+  snapshotOrigin   String   @map("snapshot_origin")
+  gradingVersion   String   @map("grading_version")
+  gradingStatus    String   @map("grading_status")
+  assistance       String
+  questionSnapshot Json     @map("question_snapshot")
+  answers          Json
+  totalQuestions   Int      @map("total_questions")
+  scorableCount    Int      @map("scorable_count")
+  correctCount     Int      @map("correct_count")
+  accuracy         Float?
+  pointsEarned     Float    @map("points_earned")
+  pointsPossible   Float    @map("points_possible")
+  observedAt       DateTime @map("observed_at")
+  capturedAt       DateTime @default(now()) @map("captured_at")
+
+  @@unique([source, sourceAttemptId, objectiveId, version])
+  @@index([studentId, classId, subjectId, observedAt])
+  @@index([examId, studentId])
+  @@map("assessment_evidence")
+}
+
+model BaselineSelection {
+  id          String   @id @map("_id") @db.ObjectId
+  studentId   String   @map("student_id") @db.ObjectId
+  objectiveId String   @map("objective_id") @db.ObjectId
+  evidenceId  String   @map("evidence_id") @db.ObjectId
+  teacherId   String   @map("teacher_id") @db.ObjectId
+  reason      String
+  version     Int
+  selectedAt  DateTime @map("selected_at")
+
+  @@unique([studentId, objectiveId])
+  @@map("baseline_selections")
+}
+
+model BaselineSelectionHistory {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  selectionId String   @map("selection_id") @db.ObjectId
+  evidenceId  String   @map("evidence_id") @db.ObjectId
+  teacherId   String   @map("teacher_id") @db.ObjectId
+  reason      String
+  version     Int
+  selectedAt  DateTime @map("selected_at")
+
+  @@unique([selectionId, version])
+  @@map("baseline_selection_history")
+}
+
+model StudyAiFeedback {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  analysisId String   @map("analysis_id") @db.ObjectId
+  targetKey  String   @map("target_key")
+  reporterId String   @map("reporter_id") @db.ObjectId
+  reason     String
+  comment    String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([analysisId, targetKey, createdAt])
+  @@map("study_ai_feedback")
+}
+
+model StudyAiReview {
+  id            String   @id @map("_id") @db.ObjectId
+  analysisId    String   @map("analysis_id") @db.ObjectId
+  targetKey     String   @map("target_key")
+  teacherId     String   @map("teacher_id") @db.ObjectId
+  originalText  String   @map("original_text")
+  effectiveText String?  @map("effective_text")
+  decision      String
+  reason        String
+  version       Int
+  reviewedAt    DateTime @map("reviewed_at")
+
+  @@unique([analysisId, targetKey])
+  @@map("study_ai_reviews")
+}
+
+model StudyAiReviewHistory {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  reviewId      String   @map("review_id") @db.ObjectId
+  teacherId     String   @map("teacher_id") @db.ObjectId
+  originalText  String   @map("original_text")
+  effectiveText String?  @map("effective_text")
+  decision      String
+  reason        String
+  version       Int
+  reviewedAt    DateTime @map("reviewed_at")
+
+  @@unique([reviewId, version])
+  @@map("study_ai_review_history")
+}
+
+model LearningPlan {
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
+  cohortId              String    @map("cohort_id") @db.ObjectId
+  examId                String    @map("exam_id") @db.ObjectId
+  studentId             String    @map("student_id") @db.ObjectId
+  teacherId             String    @map("teacher_id") @db.ObjectId
+  classId               String    @map("class_id")
+  subjectId             String    @map("subject_id")
+  objectiveId           String    @map("objective_id") @db.ObjectId
+  baselineEvidenceId    String?   @map("baseline_evidence_id") @db.ObjectId
+  title                 String
+  summary               String
+  successCriteria       String    @map("success_criteria")
+  targetAccuracyPercent Float?    @map("target_accuracy_percent")
+  status                String    @default("DRAFT")
+  version               Int       @default(1)
+  dueAt                 DateTime? @map("due_at")
+  approvedAt            DateTime? @map("approved_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@index([teacherId, examId, createdAt])
+  @@index([studentId, status, createdAt])
+  @@index([cohortId])
+  @@map("learning_plans")
+}
+
+model LearningReassessment {
+  id                   String    @id @map("_id") @db.ObjectId
+  planId               String    @map("plan_id") @db.ObjectId
+  phase                String
+  examId               String    @map("exam_id") @db.ObjectId
+  teacherId            String    @map("teacher_id") @db.ObjectId
+  minimumQuestions     Int       @map("minimum_questions")
+  equivalenceRationale String    @map("equivalence_rationale")
+  equivalenceConfirmed Boolean?  @map("equivalence_confirmed")
+  assignedAt           DateTime  @map("assigned_at")
+  scheduledFor         DateTime? @map("scheduled_for")
+  dueAt                DateTime? @map("due_at")
+  evidenceId           String?   @map("evidence_id") @db.ObjectId
+  decision             String?
+  decisionReason       String?   @map("decision_reason")
+  computedStatus       String?   @map("computed_status")
+  commentary           String?
+  commentarySource     String?   @map("commentary_source")
+  reviewedAt           DateTime? @map("reviewed_at")
+  version              Int       @default(1)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  @@unique([planId, phase])
+  @@index([examId, phase])
+  @@map("learning_reassessments")
+}
+
+model LearningReassessmentHistory {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  reassessmentId String   @map("reassessment_id") @db.ObjectId
+  teacherId      String   @map("teacher_id") @db.ObjectId
+  version        Int
+  snapshot       Json
+  reason         String
+  changedAt      DateTime @default(now()) @map("changed_at")
+
+  @@unique([reassessmentId, version])
+  @@map("learning_reassessment_history")
+}
+
+model LearningPlanHistory {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  planId    String   @map("plan_id") @db.ObjectId
+  teacherId String   @map("teacher_id") @db.ObjectId
+  version   Int
+  snapshot  Json
+  reason    String
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  @@unique([planId, version])
+  @@map("learning_plan_history")
+}
+
+model LearningTask {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  planId        String    @map("plan_id") @db.ObjectId
+  order         Int
+  kind          String
+  title         String
+  description   String
+  materialId    String?   @map("material_id") @db.ObjectId
+  practiceSetId String?   @map("practice_set_id") @db.ObjectId
+  actionUrl     String?   @map("action_url")
+  dueAt         DateTime? @map("due_at")
+  status        String    @default("DRAFT")
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([planId, order])
+  @@index([planId, status])
+  @@map("learning_tasks")
+}
+
+model LearningTaskHistory {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  taskId    String   @map("task_id") @db.ObjectId
+  teacherId String   @map("teacher_id") @db.ObjectId
+  version   Int
+  snapshot  Json
+  reason    String
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  @@unique([taskId, version])
+  @@map("learning_task_history")
+}
+
+model TaskProgress {
+  id              String    @id @map("_id") @db.ObjectId
+  taskId          String    @unique @map("task_id") @db.ObjectId
+  planId          String    @map("plan_id") @db.ObjectId
+  studentId       String    @map("student_id") @db.ObjectId
+  practiceSetId   String?   @map("practice_set_id") @db.ObjectId
+  status          String    @default("NOT_STARTED")
+  difficultyNote  String?   @map("difficulty_note")
+  startedAt       DateTime? @map("started_at")
+  completedAt     DateTime? @map("completed_at")
+  sourceAttemptId String?   @map("source_attempt_id") @db.ObjectId
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([studentId, status])
+  @@index([planId, status])
+  @@index([practiceSetId, studentId])
+  @@map("task_progress")
+}
+
+model LearningSupportRequest {
+  id            String                   @id @default(auto()) @map("_id") @db.ObjectId
+  planId        String                   @map("plan_id") @db.ObjectId
+  taskId        String                   @unique @map("task_id") @db.ObjectId
+  studentId     String                   @map("student_id") @db.ObjectId
+  teacherId     String                   @map("teacher_id") @db.ObjectId
+  status        LearningSupportStatus    @default(OPEN)
+  teacherReadAt DateTime?                @map("teacher_read_at")
+  studentReadAt DateTime?                @map("student_read_at")
+  resolvedAt    DateTime?                @map("resolved_at")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
+  messages      LearningSupportMessage[]
+
+  @@index([teacherId, status, updatedAt])
+  @@index([teacherId, teacherReadAt, updatedAt])
+  @@index([studentId, updatedAt])
+  @@index([planId, updatedAt])
+  @@map("learning_support_requests")
+}
+
+model LearningSupportMessage {
+  id         String                    @id @default(auto()) @map("_id") @db.ObjectId
+  requestId  String                    @map("request_id") @db.ObjectId
+  authorId   String                    @map("author_id") @db.ObjectId
+  authorRole LearningSupportAuthorRole @map("author_role")
+  content    String
+  createdAt  DateTime                  @default(now()) @map("created_at")
+  request    LearningSupportRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("learning_support_messages")
+}
+
+model AcademicYear {
+  dateBoundaryMode String? @map("date_boundary_mode")
+  id        String             @id @default(auto()) @map("_id") @db.ObjectId
+  name      String             @unique
+  startsAt  DateTime           @map("starts_at")
+  endsAt    DateTime           @map("ends_at")
+  status    AcademicYearStatus @default(UPCOMING)
+  isActive  Boolean            @default(false) @map("is_active")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  deletedAt DateTime?          @map("deleted_at")
+
+  @@index([isActive])
+  @@index([deletedAt])
+  @@map("academic_years")
+}
+
+model Term {
+  dateBoundaryMode String? @map("date_boundary_mode")
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  academicYearId String     @map("academic_year_id") @db.ObjectId
+  name           String
+  startsAt       DateTime   @map("starts_at")
+  endsAt         DateTime   @map("ends_at")
+  displayOrder   Int        @default(1) @map("display_order")
+  gradeRevision  Int        @default(0) @map("grade_revision")
+  status         TermStatus @default(UPCOMING)
+  isActive       Boolean    @default(false) @map("is_active")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+
+  @@unique([academicYearId, name])
+  @@index([academicYearId])
+  @@index([deletedAt])
+  @@map("terms")
+}
+
+model Gradebook {
+  resultMode     String?  @map("result_mode")
+  policyVersion  Int?     @map("policy_version")
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId String? @map("course_offering_id") @db.ObjectId
+  classId        String   @map("class_id") @db.ObjectId
+  subjectId      String   @map("subject_id") @db.ObjectId
+  termId         String   @map("term_id") @db.ObjectId
+  assessmentMode String   @map("assessment_mode")
+  annualPeriods  Int      @map("annual_periods")
+  specialized    Boolean  @default(false)
+  revision       Int      @default(1)
+  updatedById    String   @map("updated_by_id") @db.ObjectId
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([classId, subjectId, termId])
+  @@index([termId])
+  @@index([courseOfferingId])
+  @@map("gradebooks")
+}
+
+model GradeItem {
+  assessmentPurpose AssessmentPurpose? @map("assessment_purpose")
+  attemptPolicy String? @map("attempt_policy")
+  policyVersion Int? @map("policy_version")
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId String?       @map("course_offering_id") @db.ObjectId
+  gradebookId    String?         @map("gradebook_id") @db.ObjectId
+  classId        String          @map("class_id") @db.ObjectId
+  subjectId      String          @map("subject_id") @db.ObjectId
+  academicYearId String          @map("academic_year_id") @db.ObjectId
+  termId         String          @map("term_id") @db.ObjectId
+  sourceType     GradeSourceType @map("source_type")
+  sourceId       String?         @map("source_id") @db.ObjectId
+  sourceKey      String          @unique @map("source_key")
+  title          String
+  maxScore       Float           @map("max_score")
+  status         GradeItemStatus @default(ACTIVE)
+  createdById    String          @map("created_by_id") @db.ObjectId
+  publishedAt    DateTime?       @map("published_at")
+  revision       Int             @default(0)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@index([gradebookId, status])
+  @@index([classId, subjectId, termId])
+  @@index([sourceType, sourceId])
+  @@index([courseOfferingId, status])
+  @@map("grade_items")
+}
+
+model GradeSlotMapping {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  gradebookId String   @map("gradebook_id") @db.ObjectId
+  gradeItemId String   @unique @map("grade_item_id") @db.ObjectId
+  slotKey     String   @map("slot_key")
+  mappedById  String   @map("mapped_by_id") @db.ObjectId
+  mappedAt    DateTime @default(now()) @map("mapped_at")
+
+  @@unique([gradebookId, slotKey])
+  @@map("grade_slot_mappings")
+}
+
+model GradebookStudentComment {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  gradebookId String   @map("gradebook_id") @db.ObjectId
+  studentId   String   @map("student_id") @db.ObjectId
+  comment     String   @default("")
+  updatedById String   @map("updated_by_id") @db.ObjectId
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([gradebookId, studentId])
+  @@map("gradebook_student_comments")
+}
+
+model StudentGrade {
+  feedback String?
+  publishedFeedback String? @map("published_feedback")
+  id                       String                 @id @default(auto()) @map("_id") @db.ObjectId
+  gradeItemId              String                 @map("grade_item_id") @db.ObjectId
+  studentId                String                 @map("student_id") @db.ObjectId
+  evaluationStatus         GradeEvaluationStatus  @default(NOT_GRADED) @map("evaluation_status")
+  publicationStatus        GradePublicationStatus @default(DRAFT) @map("publication_status")
+  rawScore                 Float?                 @map("raw_score")
+  assessmentValue          String?                @map("assessment_value")
+  maxScoreSnapshot         Float                  @map("max_score_snapshot")
+  sourceAttemptId          String?                @map("source_attempt_id") @db.ObjectId
+  gradedById               String?                @map("graded_by_id") @db.ObjectId
+  gradedAt                 DateTime?              @map("graded_at")
+  publishedRawScore        Float?                 @map("published_raw_score")
+  publishedAssessmentValue String?                @map("published_assessment_value")
+  publishedEvaluationStatus GradeEvaluationStatus? @map("published_evaluation_status")
+  publishedSourceAttemptId String?                @map("published_source_attempt_id") @db.ObjectId
+  publishedById            String?                @map("published_by_id") @db.ObjectId
+  publishedAt              DateTime?              @map("published_at")
+  revision                 Int                    @default(0)
+  createdAt                DateTime               @default(now()) @map("created_at")
+  updatedAt                DateTime               @updatedAt @map("updated_at")
+
+  @@unique([gradeItemId, studentId])
+  @@index([studentId, publishedAt])
+  @@index([sourceAttemptId])
+  @@map("student_grades")
+}
+
+model StudentGradeRecord {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  gradebookId String   @map("gradebook_id") @db.ObjectId
+  studentId   String   @map("student_id") @db.ObjectId
+  marks       Json
+  comment     String   @default("")
+  updatedById String   @map("updated_by_id") @db.ObjectId
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([gradebookId, studentId])
+  @@index([studentId])
+  @@map("student_grade_records")
+}
+
+model GradeRecordAudit {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  gradebookId  String?  @map("gradebook_id") @db.ObjectId
+  assignmentId String?  @map("assignment_id") @db.ObjectId
+  submissionId String?  @map("submission_id") @db.ObjectId
+  gradeItemId  String?  @map("grade_item_id") @db.ObjectId
+  studentGradeId String? @map("student_grade_id") @db.ObjectId
+  examId       String?  @map("exam_id") @db.ObjectId
+  examAttemptId String? @map("exam_attempt_id") @db.ObjectId
+  sourceType   String?  @map("source_type")
+  action       String?
+  reason       String?
+  studentId    String?  @map("student_id") @db.ObjectId
+  actorId      String?  @map("actor_id") @db.ObjectId
+  actorKind    String?  @map("actor_kind")
+  before       Json
+  after        Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([gradebookId, studentId, createdAt])
+  @@index([assignmentId, studentId, createdAt])
+  @@index([submissionId, createdAt])
+  @@index([gradeItemId, studentId, createdAt])
+  @@map("grade_record_audits")
+}
+
+model Subject {
+  id                 String                     @id @default(auto()) @map("_id") @db.ObjectId
+  code               String                     @unique
+  name               String
+  vietnameseName     String?                    @map("vietnamese_name")
+  description        String                     @default("")
+  keyword            String?                    @default("")
+  isActive           Boolean                    @default(true) @map("is_active")
+  createdById        String?                    @map("created_by_id") @db.ObjectId
+  createdAt          DateTime                   @default(now()) @map("created_at")
+  updatedAt          DateTime                   @updatedAt @map("updated_at")
+  deletedAt          DateTime?                  @map("deleted_at")
+  teacherAssignments SubjectTeacherAssignment[] @relation("AssignedSubject")
+  classTopics        ClassTopic[]               @relation("ClassTopicSubject")
+
+  @@index([isActive])
+  @@index([deletedAt])
+  @@index([keyword])
+  @@map("subjects")
+}
+
+model GradeComponent {
+  id                             String    @id @default(auto()) @map("_id") @db.ObjectId
+  subjectId                      String    @map("subject_id") @db.ObjectId
+  code                           String
+  name                           String
+  requiredColumns                Int       @default(1) @map("required_columns")
+  weight                         Float
+  teacherCanConfigureCalculation Boolean   @default(false) @map("teacher_can_configure_calculation")
+  sortOrder                      Int       @default(0) @map("sort_order")
+  isActive                       Boolean   @default(true) @map("is_active")
+  createdAt                      DateTime  @default(now()) @map("created_at")
+  updatedAt                      DateTime  @updatedAt @map("updated_at")
+  deletedAt                      DateTime? @map("deleted_at")
+
+  @@unique([subjectId, code])
+  @@index([subjectId, isActive])
+  @@index([deletedAt])
+  @@map("grade_components")
+}
+
+model SchoolClass {
+  id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
+  courseRosterRevision      Int                        @default(0) @map("course_roster_revision")
+  academicYearId            String                     @map("academic_year_id") @db.ObjectId
+  code                      String
+  name                      String
+  keyword                   String?                    @default("")
+  isActive                  Boolean                    @default(true) @map("is_active")
+  createdAt                 DateTime                   @default(now()) @map("created_at")
+  updatedAt                 DateTime                   @updatedAt @map("updated_at")
+  deletedAt                 DateTime?                  @map("deleted_at")
+  teacherAssignments        ClassTeacherAssignment[]   @relation("ClassTeachers")
+  subjectTeacherAssignments SubjectTeacherAssignment[] @relation("AssignedClass")
+  studentEnrollments        ClassStudentEnrollment[]   @relation("ClassStudents")
+  topics                    ClassTopic[]               @relation("ClassTopicClass")
+  chatMessages              ClassChatMessage[]         @relation("ClassChatMessages")
+
+  @@unique([academicYearId, code])
+  @@index([academicYearId, isActive])
+  @@index([deletedAt])
+  @@index([keyword])
+  @@map("school_classes")
+}
+
+model ClassTeacherAssignment {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  classId     String      @map("class_id") @db.ObjectId
+  teacherId   String      @map("teacher_id") @db.ObjectId
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  deletedAt   DateTime?   @map("deleted_at")
+  schoolClass SchoolClass @relation("ClassTeachers", fields: [classId], references: [id], onDelete: Cascade)
+  teacher     User        @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, teacherId])
+  @@index([classId, isActive])
+  @@index([teacherId, isActive])
+  @@map("class_teacher_assignments")
+}
+
+model ClassStudentEnrollment {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  classId     String      @map("class_id") @db.ObjectId
+  studentId   String      @map("student_id") @db.ObjectId
+  isActive    Boolean     @default(true) @map("is_active")
+  joinedAt    DateTime    @default(now()) @map("joined_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  deletedAt   DateTime?   @map("deleted_at")
+  schoolClass SchoolClass @relation("ClassStudents", fields: [classId], references: [id], onDelete: Cascade)
+  student     User        @relation("ClassStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@index([classId, isActive])
+  @@index([studentId, isActive])
+  @@map("class_student_enrollments")
+}
+
+model ClassChatMessage {
+  id          String                @id @default(auto()) @map("_id") @db.ObjectId
+  classId     String                @map("class_id") @db.ObjectId
+  senderId    String                @map("sender_id") @db.ObjectId
+  content     String                @default("")
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+  deletedAt   DateTime?             @map("deleted_at")
+  schoolClass SchoolClass           @relation("ClassChatMessages", fields: [classId], references: [id], onDelete: Cascade)
+  sender      User                  @relation("ClassChatSender", fields: [senderId], references: [id], onDelete: Cascade)
+  attachments ClassChatAttachment[]
+
+  @@index([classId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("class_chat_messages")
+}
+
+model ClassChatAttachment {
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  messageId    String           @map("message_id") @db.ObjectId
+  originalName String           @map("original_name")
+  s3Key        String           @unique @map("s3_key")
+  mimeType     String           @map("mime_type")
+  size         Int
+  createdAt    DateTime         @default(now()) @map("created_at")
+  message      ClassChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("class_chat_attachments")
+}
+
+model SubjectTeacherAssignment {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  classId     String      @map("class_id") @db.ObjectId
+  subjectId   String      @map("subject_id") @db.ObjectId
+  teacherId   String      @map("teacher_id") @db.ObjectId
+  keyword     String?     @default("")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  deletedAt   DateTime?   @map("deleted_at")
+  schoolClass SchoolClass @relation("AssignedClass", fields: [classId], references: [id], onDelete: Cascade)
+  subject     Subject     @relation("AssignedSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher     User        @relation("SubjectTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, subjectId])
+  @@index([teacherId, isActive])
+  @@index([subjectId, isActive])
+  @@index([classId, isActive])
+  @@index([deletedAt])
+  @@index([keyword])
+  @@map("subject_teacher_assignments")
+}
+
+enum CourseOfferingStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum CourseEnrollmentMode {
+  CLASS_ROSTER
+  MANUAL
+}
+
+enum CourseTeacherRole {
+  PRIMARY_TEACHER
+  CO_TEACHER
+}
+
+enum CourseEnrollmentStatus {
+  ACTIVE
+  WITHDRAWN
+}
+
+// Additive model: historical Class/Subject records remain untouched until a
+// separately approved, evidence-backed migration can identify their term.
+model CourseOffering {
+  id                  String                @id @default(auto()) @map("_id") @db.ObjectId
+  academicYearId      String                @map("academic_year_id") @db.ObjectId
+  termId              String                @map("term_id") @db.ObjectId
+  primaryClassId      String                @map("primary_class_id") @db.ObjectId
+  subjectId           String                @map("subject_id") @db.ObjectId
+  sectionKey          String                @default("MAIN") @map("section_key")
+  displayNameOverride String?               @map("display_name_override")
+  enrollmentMode      CourseEnrollmentMode  @map("enrollment_mode")
+  status              CourseOfferingStatus  @default(DRAFT)
+  revision            Int                   @default(0)
+  createdById         String                @map("created_by_id") @db.ObjectId
+  openedAt            DateTime?             @map("opened_at")
+  closedAt            DateTime?             @map("closed_at")
+  archivedAt          DateTime?             @map("archived_at")
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+
+  @@unique([termId, primaryClassId, subjectId, sectionKey])
+  @@index([academicYearId, status])
+  @@index([primaryClassId, status])
+  @@index([subjectId, status])
+  @@map("course_offerings")
+}
+
+model CourseTeacherAssignment {
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId String            @map("course_offering_id") @db.ObjectId
+  teacherId        String            @map("teacher_id") @db.ObjectId
+  role             CourseTeacherRole
+  effectiveFrom    DateTime          @default(now()) @map("effective_from")
+  effectiveTo      DateTime?         @map("effective_to")
+  assignedById     String            @map("assigned_by_id") @db.ObjectId
+  endedById        String?           @map("ended_by_id") @db.ObjectId
+  createdAt        DateTime          @default(now()) @map("created_at")
+
+  @@index([courseOfferingId, effectiveTo])
+  @@index([teacherId, effectiveTo])
+  @@map("course_teacher_assignments")
+}
+
+model CourseEnrollment {
+  id                      String                 @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId        String                 @map("course_offering_id") @db.ObjectId
+  studentId               String                 @map("student_id") @db.ObjectId
+  status                  CourseEnrollmentStatus @default(ACTIVE)
+  enrolledAt              DateTime               @default(now()) @map("enrolled_at")
+  withdrawnAt             DateTime?              @map("withdrawn_at")
+  enrollmentSource        CourseEnrollmentMode   @map("enrollment_source")
+  sourceClassEnrollmentId String?                @map("source_class_enrollment_id") @db.ObjectId
+  assignedById            String?                @map("assigned_by_id") @db.ObjectId
+  withdrawnById           String?                @map("withdrawn_by_id") @db.ObjectId
+
+  @@index([courseOfferingId, status])
+  @@index([studentId, status])
+  @@map("course_enrollments")
+}
+
+model CourseOfferingAudit {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId String   @map("course_offering_id") @db.ObjectId
+  action           String
+  actorId          String   @map("actor_id") @db.ObjectId
+  reason           String?
+  before           Json?
+  after            Json?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([courseOfferingId, createdAt])
+  @@map("course_offering_audits")
+}
+
+model Topic {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  subjectId   String   @map("subject_id") @db.ObjectId
+  name        String
+  description String   @default("")
+  keyword     String?  @default("")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([subjectId, name])
+  @@index([subjectId, isActive])
+  @@index([keyword])
+  @@map("topics")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonResourceType {
+  FILE
+  PDF
+  DOCUMENT
+  IMAGE
+  VIDEO
+  AUDIO
+  LINK
+}
+
+model ClassTopic {
+  id                  String                       @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId    String?                      @map("course_offering_id") @db.ObjectId
+  classId             String                       @map("class_id") @db.ObjectId
+  subjectId           String                       @map("subject_id") @db.ObjectId
+  teacherId           String                       @map("teacher_id") @db.ObjectId
+  name                String
+  description         String                       @default("")
+  keyword             String?                      @default("")
+  sortOrder           Int                          @default(0) @map("sort_order")
+  // Missing status identifies pre-lifecycle content. New writes explicitly use DRAFT.
+  status              ContentStatus?
+  publishedAt         DateTime?                    @map("published_at")
+  availableFrom       DateTime?                    @map("available_from")
+  availableUntil      DateTime?                    @map("available_until")
+  contentRevision     Int?                         @default(0) @map("content_revision")
+  createdAt           DateTime                     @default(now()) @map("created_at")
+  updatedAt           DateTime                     @updatedAt @map("updated_at")
+  deletedAt           DateTime?                    @map("deleted_at")
+  schoolClass         SchoolClass                  @relation("ClassTopicClass", fields: [classId], references: [id], onDelete: Cascade)
+  subject             Subject                      @relation("ClassTopicSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher             User                         @relation("ClassTopicTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  materials           LearningMaterial[]           @relation("LegacyTopicMaterials")
+  materialAssignments LearningMaterialAssignment[]
+  lessons             Lesson[]
+
+  @@unique([classId, subjectId, name])
+  @@index([classId, subjectId, sortOrder])
+  @@index([courseOfferingId, sortOrder])
+  @@index([teacherId, deletedAt])
+  @@index([keyword])
+  @@map("class_topics")
+}
+
+model Lesson {
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  topicId        String           @map("topic_id") @db.ObjectId
+  title          String
+  description    String           @default("")
+  content        String           @default("")
+  sortOrder      Int              @default(0) @map("sort_order")
+  status         ContentStatus    @default(DRAFT)
+  publishedAt    DateTime?        @map("published_at")
+  availableFrom  DateTime?        @map("available_from")
+  availableUntil DateTime?        @map("available_until")
+  createdBy      String           @map("created_by") @db.ObjectId
+  revision       Int              @default(0)
+  requirementRevision Int          @default(1) @map("requirement_revision")
+  requiredForCompletion Boolean    @default(true) @map("required_for_completion")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  deletedAt      DateTime?        @map("deleted_at")
+  topic          ClassTopic       @relation(fields: [topicId], references: [id], onDelete: NoAction)
+  resources      LessonResource[]
+  assignments    Assignment[]
+  exams          Exam[]
+
+  @@index([topicId, sortOrder])
+  @@map("lessons")
+}
+
+enum AssignmentSubmissionType {
+  TEXT
+  FILE
+  TEXT_AND_FILE
+}
+
+enum AssignmentCompletionRule {
+  SUBMITTED
+  GRADED
+  PASSED
+}
+
+enum ExamCompletionRule {
+  FINALIZED
+  PASSED
+}
+
+enum SubmissionStatus {
+  WAITING_FOR_GRADING
+  GRADED_DRAFT
+  RETURNED
+}
+
+model Assignment {
+  assessmentPurpose AssessmentPurpose? @map("assessment_purpose")
+  id                  String                   @id @default(auto()) @map("_id") @db.ObjectId
+  courseOfferingId    String?                  @map("course_offering_id") @db.ObjectId
+  lessonId            String                   @map("lesson_id") @db.ObjectId
+  termId              String                   @map("term_id") @db.ObjectId
+  title               String
+  description         String                   @default("")
+  instructions        String                   @default("")
+  status              ContentStatus            @default(DRAFT)
+  requiredForCompletion Boolean                @default(true) @map("required_for_completion")
+  completionRule      AssignmentCompletionRule @default(SUBMITTED) @map("completion_rule")
+  passingScore        Float?                    @map("passing_score")
+  submissionType      AssignmentSubmissionType @default(TEXT_AND_FILE) @map("submission_type")
+  maxScore            Float                    @default(10) @map("max_score")
+  availableFrom       DateTime?                @map("available_from")
+  dueAt               DateTime?                @map("due_at")
+  cutoffAt            DateTime?                @map("cutoff_at")
+  allowLateSubmission Boolean                  @default(false) @map("allow_late_submission")
+  allowResubmit       Boolean                  @default(false) @map("allow_resubmit")
+  maxAttempts         Int?                     @default(1) @map("max_attempts")
+  createdBy           String                   @map("created_by") @db.ObjectId
+  publishedAt         DateTime?                @map("published_at")
+  publishedSnapshot   Json?                    @map("published_snapshot")
+  revision            Int                      @default(0)
+  createdAt           DateTime                 @default(now()) @map("created_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
+  deletedAt           DateTime?                @map("deleted_at")
+  lesson              Lesson                   @relation(fields: [lessonId], references: [id], onDelete: NoAction)
+  recipients          AssignmentRecipient[]
+  submissions         Submission[]
+  files               SubmissionFile[]
+
+  @@index([lessonId, createdAt])
+  @@index([termId, status])
+  @@index([courseOfferingId, status])
+  @@index([dueAt, status])
+  @@map("lms_assignments")
+}
+
+model AssignmentRecipient {
+  id                String     @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentId      String     @map("assignment_id") @db.ObjectId
+  studentId         String     @map("student_id") @db.ObjectId
+  enrollmentId      String     @map("enrollment_id") @db.ObjectId
+  studentName       String     @map("student_name")
+  studentAccount    String     @map("student_account")
+  assignedAt        DateTime   @default(now()) @map("assigned_at")
+  lastAttemptNumber Int        @default(0) @map("last_attempt_number")
+  excusedAt         DateTime?  @map("excused_at")
+  excusedBy         String?    @map("excused_by") @db.ObjectId
+  excuseReason      String     @default("") @map("excuse_reason")
+  revision          Int        @default(0)
+  learningOverride  Json?      @map("learning_override")
+  assignment        Assignment @relation(fields: [assignmentId], references: [id], onDelete: NoAction)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, assignedAt])
+  @@map("assignment_recipients")
+}
+
+model Submission {
+  id                 String           @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentId       String           @map("assignment_id") @db.ObjectId
+  studentId          String           @map("student_id") @db.ObjectId
+  attemptNumber      Int              @map("attempt_number")
+  idempotencyKey     String           @map("idempotency_key")
+  payloadHash        String           @map("payload_hash")
+  status             SubmissionStatus @default(WAITING_FOR_GRADING)
+  submittedAt        DateTime         @map("submitted_at")
+  isLate             Boolean          @map("is_late")
+  textContent        String           @default("") @map("text_content")
+  maxScore           Float            @map("max_score")
+  assignmentSnapshot Json             @map("assignment_snapshot")
+  score              Float?
+  feedback           String           @default("")
+  gradedBy           String?          @map("graded_by") @db.ObjectId
+  gradedAt           DateTime?        @map("graded_at")
+  returnedScore      Float?           @map("returned_score")
+  returnedFeedback   String?          @map("returned_feedback")
+  returnedBy         String?          @map("returned_by") @db.ObjectId
+  returnedAt         DateTime?        @map("returned_at")
+  revision           Int              @default(0)
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  assignment         Assignment       @relation(fields: [assignmentId], references: [id], onDelete: NoAction)
+  files              SubmissionFile[]
+
+  @@unique([assignmentId, studentId, attemptNumber])
+  @@unique([assignmentId, studentId, idempotencyKey])
+  @@index([assignmentId, submittedAt])
+  @@index([studentId, submittedAt])
+  @@map("assignment_submissions")
+}
+
+model SubmissionFile {
+  id           String                 @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentId String                 @map("assignment_id") @db.ObjectId
+  studentId    String                 @map("student_id") @db.ObjectId
+  submissionId String?                @map("submission_id") @db.ObjectId
+  originalName String                 @map("original_name")
+  mimeType     String                 @map("mime_type")
+  size         Int
+  uploadKey    String                 @unique @map("upload_key")
+  sealedKey    String?                @map("sealed_key")
+  sha256       String?
+  status       LearningMaterialStatus @default(PENDING)
+  confirmedAt  DateTime?              @map("confirmed_at")
+  revision     Int                    @default(0)
+  createdAt    DateTime               @default(now()) @map("created_at")
+  assignment   Assignment             @relation(fields: [assignmentId], references: [id], onDelete: NoAction)
+  submission   Submission?            @relation(fields: [submissionId], references: [id], onDelete: NoAction)
+
+  @@index([assignmentId, studentId])
+  @@index([submissionId])
+  @@map("submission_files")
+}
+
+model LessonResource {
+  id             String             @id @default(auto()) @map("_id") @db.ObjectId
+  lessonId       String             @map("lesson_id") @db.ObjectId
+  materialId     String?            @map("material_id") @db.ObjectId
+  title          String
+  description    String?            @default("")
+  type           LessonResourceType @default(FILE)
+  linkUrl        String?            @map("link_url")
+  sortOrder      Int                @default(0) @map("sort_order")
+  status         ContentStatus      @default(DRAFT)
+  requiredForCompletion Boolean    @default(true) @map("required_for_completion")
+  publishedAt    DateTime?          @map("published_at")
+  availableFrom  DateTime?          @map("available_from")
+  availableUntil DateTime?          @map("available_until")
+  createdBy      String             @map("created_by") @db.ObjectId
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  deletedAt      DateTime?          @map("deleted_at")
+  lesson         Lesson             @relation(fields: [lessonId], references: [id], onDelete: NoAction)
+  material       LearningMaterial?  @relation(fields: [materialId], references: [id], onDelete: NoAction)
+
+  @@index([lessonId, sortOrder])
+  @@index([materialId])
+  @@map("lesson_resources")
+}
+
+model StudentResourceProgress {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId     String   @map("student_id") @db.ObjectId
+  resourceId    String   @map("resource_id") @db.ObjectId
+  firstViewedAt DateTime @default(now()) @map("first_viewed_at")
+  lastViewedAt  DateTime @default(now()) @map("last_viewed_at")
+  completedAt   DateTime @default(now()) @map("completed_at")
+
+  @@unique([studentId, resourceId])
+  @@index([resourceId, studentId])
+  @@map("student_resource_progress")
+}
+
+model StudentLessonCompletion {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId           String   @map("student_id") @db.ObjectId
+  lessonId            String   @map("lesson_id") @db.ObjectId
+  requirementRevision Int      @map("requirement_revision")
+  requirementSnapshot Json     @map("requirement_snapshot")
+  completedAt         DateTime @default(now()) @map("completed_at")
+
+  @@unique([studentId, lessonId, requirementRevision])
+  @@index([lessonId, studentId])
+  @@map("student_lesson_completions")
+}
+
+model LearningMaterial {
+  id                  String                       @id @default(auto()) @map("_id") @db.ObjectId
+  topicId             String?                      @map("topic_id") @db.ObjectId
+  teacherId           String?                      @map("teacher_id") @db.ObjectId
+  ownerId             String?                      @map("owner_id") @db.ObjectId
+  ownerRole           UserRole?                    @map("owner_role")
+  purpose             LearningMaterialPurpose?     @default(COURSE_MATERIAL)
+  subjectId           String?                      @map("subject_id") @db.ObjectId
+  originalName        String                       @map("original_name")
+  s3Key               String                       @unique @map("s3_key")
+  mimeType            String                       @map("mime_type")
+  keyword             String?                      @default("")
+  size                Int
+  status              LearningMaterialStatus       @default(PENDING)
+  processingStatus    StudyCoachProcessingStatus?  @map("processing_status")
+  processingErrorCode String?                      @map("processing_error_code")
+  contentHash         String?                      @map("content_hash")
+  pageCount           Int?                         @map("page_count")
+  contentVersion      Int?                         @default(1) @map("content_version")
+  processedAt         DateTime?                    @map("processed_at")
+  createdAt           DateTime                     @default(now()) @map("created_at")
+  updatedAt           DateTime                     @updatedAt @map("updated_at")
+  deletedAt           DateTime?                    @map("deleted_at")
+  topic               ClassTopic?                  @relation("LegacyTopicMaterials", fields: [topicId], references: [id], onDelete: SetNull)
+  teacher             User?                        @relation("MaterialUploader", fields: [teacherId], references: [id], onDelete: Cascade)
+  assignments         LearningMaterialAssignment[]
+  lessonResources     LessonResource[]
+
+  @@index([topicId, status, deletedAt])
+  @@index([teacherId, deletedAt])
+  @@index([ownerId, purpose, deletedAt])
+  @@index([contentHash])
+  @@index([keyword])
+  @@map("learning_materials")
+}
+
+model LearningMaterialChunk {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  learningMaterialId String   @map("learning_material_id") @db.ObjectId
+  teacherId          String   @map("teacher_id") @db.ObjectId
+  documentName       String   @map("document_name")
+  content            String
+  page               Int
+  chunkIndex         Int      @map("chunk_index")
+  embedding          Float[]
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@unique([learningMaterialId, chunkIndex])
+  @@index([learningMaterialId])
+  @@index([teacherId])
+  @@map("learning_material_chunks")
+}
+
+model LearningMaterialAssignment {
+  id         String           @id @default(auto()) @map("_id") @db.ObjectId
+  materialId String           @map("material_id") @db.ObjectId
+  topicId    String           @map("topic_id") @db.ObjectId
+  createdAt  DateTime         @default(now()) @map("created_at")
+  material   LearningMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  topic      ClassTopic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([materialId, topicId])
+  @@index([topicId])
+  @@index([materialId])
+  @@map("learning_material_assignments")
+}
+
+model KnowledgeMap {
+  id              String                     @id @default(auto()) @map("_id") @db.ObjectId
+  documentId      String                     @map("document_id") @db.ObjectId
+  version         Int
+  title           String                     @default("")
+  summary         String                     @default("")
+  contentHash     String?                    @map("content_hash")
+  status          StudyCoachProcessingStatus @default(PENDING)
+  generationJobId String?                    @map("generation_job_id") @db.ObjectId
+  createdAt       DateTime                   @default(now()) @map("created_at")
+  updatedAt       DateTime                   @updatedAt @map("updated_at")
+
+  @@unique([documentId, version])
+  @@index([documentId, status])
+  @@index([generationJobId])
+  @@map("knowledge_maps")
+}
+
+model KnowledgeTopic {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  knowledgeMapId   String   @map("knowledge_map_id") @db.ObjectId
+  documentId       String   @map("document_id") @db.ObjectId
+  generationJobId  String?  @map("generation_job_id") @db.ObjectId
+  version          Int      @default(1)
+  stableKey        String   @map("stable_key")
+  canonicalTopicId String?  @map("canonical_topic_id") @db.ObjectId
+  parentTopicId    String?  @map("parent_topic_id") @db.ObjectId
+  name             String
+  summary          String   @default("")
+  order            Int      @default(0)
+  sourceReferences Json     @map("source_references")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([knowledgeMapId, stableKey])
+  @@index([knowledgeMapId, order])
+  @@index([documentId])
+  @@index([parentTopicId])
+  @@map("knowledge_topics")
+}
+
+model KnowledgeConcept {
+  id               String                     @id @default(auto()) @map("_id") @db.ObjectId
+  topicId          String                     @map("topic_id") @db.ObjectId
+  documentId       String                     @map("document_id") @db.ObjectId
+  stableKey        String                     @map("stable_key")
+  generationJobId  String?                    @map("generation_job_id") @db.ObjectId
+  name             String
+  definition       String
+  importance       KnowledgeConceptImportance @default(SUPPORTING)
+  sourceReferences Json                       @map("source_references")
+  version          Int
+  status           StudyCoachContentStatus    @default(DRAFT)
+  createdAt        DateTime                   @default(now()) @map("created_at")
+  updatedAt        DateTime                   @updatedAt @map("updated_at")
+
+  @@unique([documentId, stableKey, version])
+  @@index([topicId, status])
+  @@index([documentId, version])
+  @@map("knowledge_concepts")
+}
+
+model KnowledgeConceptRelation {
+  id                String                       @id @default(auto()) @map("_id") @db.ObjectId
+  documentId        String                       @map("document_id") @db.ObjectId
+  generationJobId   String?                      @map("generation_job_id") @db.ObjectId
+  generationVersion Int                          @default(1) @map("generation_version")
+  fromConceptId     String                       @map("from_concept_id") @db.ObjectId
+  toConceptId       String                       @map("to_concept_id") @db.ObjectId
+  type              KnowledgeConceptRelationType
+  sourceReferences  Json?                        @map("source_references")
+  createdAt         DateTime                     @default(now()) @map("created_at")
+  updatedAt         DateTime                     @updatedAt @map("updated_at")
+
+  @@unique([fromConceptId, toConceptId, type])
+  @@index([documentId])
+  @@index([toConceptId, type])
+  @@map("knowledge_concept_relations")
+}
+
+model Flashcard {
+  id                String                  @id @default(auto()) @map("_id") @db.ObjectId
+  documentId        String                  @map("document_id") @db.ObjectId
+  conceptId         String                  @map("concept_id") @db.ObjectId
+  front             String
+  back              String
+  difficulty        Difficulty              @default(MEDIUM)
+  generationJobId   String?                 @map("generation_job_id") @db.ObjectId
+  sourceReferences  Json                    @map("source_references")
+  generationVersion Int                     @map("generation_version")
+  status            StudyCoachContentStatus @default(DRAFT)
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  @@index([documentId, conceptId])
+  @@index([conceptId, status])
+  @@map("flashcards")
+}
+
+model LearningEvent {
+  id                      String            @id @default(auto()) @map("_id") @db.ObjectId
+  studentId               String            @map("student_id") @db.ObjectId
+  eventType               LearningEventType @map("event_type")
+  conceptId               String?           @map("concept_id") @db.ObjectId
+  documentId              String?           @map("document_id") @db.ObjectId
+  flashcardId             String?           @map("flashcard_id") @db.ObjectId
+  examId                  String?           @map("exam_id") @db.ObjectId
+  attemptId               String?           @map("attempt_id") @db.ObjectId
+  recommendationId        String?           @map("recommendation_id") @db.ObjectId
+  clientEventId           String            @map("client_event_id")
+  metadata                Json
+  masteryProcessedAt      DateTime?         @map("mastery_processed_at")
+  masteryAlgorithmVersion Int?              @map("mastery_algorithm_version")
+  masteryPolicyVersion    Int?              @map("mastery_policy_version")
+  createdAt               DateTime          @default(now()) @map("created_at")
+
+  @@unique([studentId, clientEventId])
+  @@index([studentId, createdAt])
+  @@index([studentId, conceptId, createdAt])
+  @@index([documentId, createdAt])
+  @@index([eventType, masteryProcessedAt, createdAt])
+  @@map("learning_events")
+}
+
+model ConceptMastery {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  studentId          String    @map("student_id") @db.ObjectId
+  conceptId          String    @map("concept_id") @db.ObjectId
+  masteryScore       Float     @default(0.5) @map("mastery_score")
+  accuracy           Float     @default(0)
+  attemptCount       Int       @default(0) @map("attempt_count")
+  correctCount       Int       @default(0) @map("correct_count")
+  incorrectCount     Int       @default(0) @map("incorrect_count")
+  evidenceCount      Float     @default(0) @map("evidence_count")
+  alpha              Float     @default(1)
+  beta               Float     @default(1)
+  lastObservedAt     DateTime? @map("last_observed_at")
+  lastReviewedAt     DateTime? @map("last_reviewed_at")
+  nextReviewAt       DateTime? @map("next_review_at")
+  confidence         Float     @default(0)
+  calculationVersion Int       @default(1) @map("calculation_version")
+  policyVersion      Int       @default(1) @map("policy_version")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@unique([studentId, conceptId])
+  @@index([studentId, masteryScore])
+  @@index([studentId, nextReviewAt])
+  @@map("concept_masteries")
+}
+
+model ReviewSchedule {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  studentId      String    @map("student_id") @db.ObjectId
+  flashcardId    String    @map("flashcard_id") @db.ObjectId
+  intervalDays   Int       @default(0) @map("interval_days")
+  easeFactor     Float     @default(2.5) @map("ease_factor")
+  repetitions    Int       @default(0)
+  lapses         Int       @default(0)
+  lastRating     Int?      @map("last_rating")
+  lastReviewedAt DateTime? @map("last_reviewed_at")
+  nextReviewAt   DateTime  @map("next_review_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([studentId, flashcardId])
+  @@index([studentId, nextReviewAt])
+  @@map("review_schedules")
+}
+
+model Recommendation {
+  id               String                   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId        String                   @map("student_id") @db.ObjectId
+  documentId       String?                  @map("document_id") @db.ObjectId
+  conceptId        String?                  @map("concept_id") @db.ObjectId
+  type             RecommendationType
+  targetType       RecommendationTargetType @map("target_type")
+  targetId         String                   @map("target_id") @db.ObjectId
+  reason           String
+  priority         Int                      @default(0)
+  status           RecommendationStatus     @default(ACTIVE)
+  sourceAnalysisId String?                  @map("source_analysis_id") @db.ObjectId
+  validUntil       DateTime?                @map("valid_until")
+  analyticsVersion Int                      @default(1) @map("analytics_version")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+
+  @@index([studentId, status, priority])
+  @@index([studentId, documentId, status])
+  @@index([sourceAnalysisId])
+  @@map("recommendations")
+}
+
+model AiGenerationJob {
+  id                    String                     @id @default(auto()) @map("_id") @db.ObjectId
+  kind                  AiGenerationJobKind
+  documentId            String                     @map("document_id") @db.ObjectId
+  ownerStudentId        String?                    @map("owner_student_id") @db.ObjectId
+  contentHash           String                     @map("content_hash")
+  sourceFingerprint     String?                    @map("source_fingerprint")
+  contentVersion        Int                        @map("content_version")
+  generationVersion     Int                        @map("generation_version")
+  promptVersion         String                     @map("prompt_version")
+  schemaVersion         String                     @default("1") @map("schema_version")
+  provider              String                     @default("gemini")
+  model                 String                     @default("")
+  generationProfileHash String                     @map("generation_profile_hash")
+  status                StudyCoachProcessingStatus @default(PENDING)
+  idempotencyKey        String                     @unique @map("idempotency_key")
+  attempts              Int                        @default(0)
+  leaseUntil            DateTime?                  @map("lease_until")
+  leaseOwner            String?                    @map("lease_owner")
+  leaseToken            String?                    @map("lease_token")
+  heartbeatAt           DateTime?                  @map("heartbeat_at")
+  nextAttemptAt         DateTime?                  @map("next_attempt_at")
+  errorCode             String?                    @map("error_code")
+  retryable             Boolean                    @default(false)
+  usage                 Json?
+  latencyMs             Int?                       @map("latency_ms")
+  processingMetrics     Json?                      @map("processing_metrics")
+  startedAt             DateTime?                  @map("started_at")
+  completedAt           DateTime?                  @map("completed_at")
+  createdAt             DateTime                   @default(now()) @map("created_at")
+  updatedAt             DateTime                   @updatedAt @map("updated_at")
+
+  @@index([documentId, status])
+  @@index([documentId, sourceFingerprint, promptVersion])
+  @@index([ownerStudentId, status, createdAt])
+  @@index([kind, status, nextAttemptAt, createdAt])
+  @@index([status, leaseUntil])
+  @@map("ai_generation_jobs")
+}
+
+// One live challenge per account/purpose; the id is a server-keyed opaque scope hash.
+model AuthOtpChallenge {
+  id                   String    @id @map("_id") @db.ObjectId
+  userId               String?   @map("user_id") @db.ObjectId
+  portal               String
+  purpose              String
+  email                String?
+  codeHash             String    @map("code_hash")
+  passwordHashSnapshot String?   @map("password_hash_snapshot")
+  attempts             Int       @default(0)
+  windowStartedAt      DateTime  @map("window_started_at")
+  sendCount            Int       @default(0) @map("send_count")
+  sentAt               DateTime  @map("sent_at")
+  expiresAt            DateTime  @map("expires_at")
+  consumedAt           DateTime? @map("consumed_at")
+
+  @@map("auth_otp_challenges")
+}
