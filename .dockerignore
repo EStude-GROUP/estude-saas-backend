@@ -1,0 +1,9 @@
+.env
+.env.*
+.git
+bin
+coverage.out
+*.log
+
+**/node_modules
+**/.next

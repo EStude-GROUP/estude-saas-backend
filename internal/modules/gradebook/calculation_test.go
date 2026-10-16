@@ -1,0 +1,96 @@
+package gradebook
+
+import (
+	"github.com/google/uuid"
+	"testing"
+	"time"
+)
+
+func TestOfficialPolicyCalculations(t *testing.T) {
+	for _, v := range []struct {
+		periods     int
+		specialized bool
+		count       int
+	}{{35, false, 2}, {36, false, 3}, {70, true, 4}, {71, false, 4}, {1000, true, 5}} {
+		if n := RegularCount(Policy{AnnualPeriods: v.periods, Specialized: v.specialized}); n != v.count {
+			t.Fatal(v, n)
+		}
+	}
+	p := Policy{AssessmentMode: "NUMERIC", AnnualPeriods: 35}
+	zero := Marks{Regular: []any{0.0, 0.0}, Midterm: 0.0, Final: 0.0}
+	if o := Semester(p, &zero); !o.Complete || o.Average == nil || *o.Average != 0 {
+		t.Fatal(o)
+	}
+	zero.Final = nil
+	if Semester(p, &zero).Complete {
+		t.Fatal("null treated as zero")
+	}
+	invalid := Marks{Regular: []any{7.125, 0.0}, Midterm: 0.0, Final: 0.0}
+	if ValidateMarks(p, invalid) == nil {
+		t.Fatal("unrounded official input")
+	}
+	c := Policy{AssessmentMode: "COMMENT"}
+	marks := Marks{Regular: []any{"PASS", "PASS"}, Midterm: "PASS", Final: "FAIL"}
+	if o := Semester(c, &marks); !o.Complete || *o.Assessment != "FAIL" {
+		t.Fatal(o)
+	}
+	marks.Final = map[string]any{"forged": true}
+	if ValidateMarks(c, marks) == nil {
+		t.Fatal("invalid assessment")
+	}
+	x, y := 6.0, 9.0
+	a := Annual("NUMERIC", Outcome{Average: &x, Complete: true}, Outcome{Average: &y, Complete: true})
+	if a.Average == nil || *a.Average != 8 {
+		t.Fatal(a)
+	}
+	pass := "PASS"
+	if !Annual("COMMENT", Outcome{}, Outcome{Assessment: &pass, Complete: true}).Complete {
+		t.Fatal("HK2 comment rule")
+	}
+	if Annual("NUMERIC", Outcome{}, Outcome{Average: &y, Complete: true}).Complete {
+		t.Fatal("missing HK1")
+	}
+}
+func TestOfficialProjectionUsesPublishedSnapshotAndSingleRounding(t *testing.T) {
+	b := Book{Record: Record{ID: uuid.New()}, Policy: Policy{AssessmentMode: "NUMERIC", AnnualPeriods: 35}}
+	item := Item{Record: Record{ID: uuid.New()}, GradebookID: &b.ID, MaxScore: 10}
+	student := uuid.New()
+	ev := "GRADED"
+	now := time.Now()
+	score, draft := 7.2499, 9.0
+	g := Grade{GradeItemID: item.ID, StudentID: student, RawScore: &draft, PublishedRawScore: &score, PublishedEvaluationStatus: &ev, PublishedAt: &now, MaxScoreSnapshot: 10, PublicationStatus: "DRAFT"}
+	mapping := []Mapping{{GradebookID: b.ID, GradeItemID: item.ID, SlotKey: "TX1"}}
+	if v := project(b, []Item{item}, mapping, []Grade{g}, student).Regular[0]; v != 7.2 {
+		t.Fatal("double rounding or draft leak", v)
+	}
+	score = 7.125
+	if v := project(b, []Item{item}, mapping, []Grade{g}, student).Regular[0]; v != 7.1 {
+		t.Fatal(v)
+	}
+	g.MaxScoreSnapshot = 20
+	if v := project(b, []Item{item}, mapping, []Grade{g}, student).Regular[0]; v != nil {
+		t.Fatal("mismatched max snapshot", v)
+	}
+}
+func TestLearningLevelMinimumSixAndSingleSubjectAdjustment(t *testing.T) {
+	rows := []Outcome{}
+	for range 6 {
+		v := 8.0
+		rows = append(rows, Outcome{Complete: true, Average: &v})
+	}
+	if LearningLevel(rows).Level != "TOT" {
+		t.Fatal(rows)
+	}
+	weak := 2.0
+	rows = append(rows, Outcome{Complete: true, Average: &weak})
+	if v := LearningLevel(rows); v.Level != "DAT" || !v.Adjusted {
+		t.Fatal(v)
+	}
+	if v := LearningLevel(rows[:5]); v.Level != "CHUA_DAT" || v.Adjusted {
+		t.Fatal("invented sixth subject", v)
+	}
+	rows[0].Complete = false
+	if LearningLevel(rows).Level != "INCOMPLETE" {
+		t.Fatal("missing grade")
+	}
+}

@@ -1,0 +1,315 @@
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/academic-data/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/accounts/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/classes/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/course-offerings/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/dashboard/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/login/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/parent-student-links/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/ai-question/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/attendance/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/default-passwords/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/notifications/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/parent-links/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/performance/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/permissions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/security/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/settings/sessions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/subject-assignments/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/subjects/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/users/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/users/parents/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/users/students/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/users/students/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/admin/users/teachers/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/dashboard/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/first-login/setup/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/help/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/login/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/dashboard/[studentId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/dashboard/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/forgot-password/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/login/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/parent/settings/sessions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/register/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/activity/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/assignments/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/assignments/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/attempts/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/attempts/[id]/result/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/attempts/[id]/study/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/calendar/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/courses/[classId]/[subjectId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/courses/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/dashboard/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/exams/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/exams/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/forgot-password/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/grades/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/learning-plans/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/learning-plans/[id]/practice/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/learning-plans/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/login/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/review/flashcards/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/review/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/review/quiz/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/settings/sessions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/insights/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/mastery/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/flashcards/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/insights/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/knowledge-map/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/mastery/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/materials/[materialId]/quiz/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/practice-results/[practiceAttemptId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/student/study-coach/practice/[attemptId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/attendance/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/classes/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/classes/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/cohorts/[cohortId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/courses/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/dashboard/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/analysis/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/edit/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/improvement/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/subject-support/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/submissions/[attemptId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/[id]/submissions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/new/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/exams/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/forgot-password/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/learning-plans/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/learning-support/[classId]/[subjectId]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/learning-support/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/login/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/materials/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/notifications/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/question-bank/[id]/edit/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/question-bank/generate/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/question-bank/new/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/question-bank/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/settings/exam-defaults/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/settings/sessions/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/students/[id]/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/students/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/app/teacher/support-requests/page.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/cache-life.d.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'
+error TS6053: File '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/.next/types/validator.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/types/**/*.ts' in '/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tsconfig.json'

@@ -1,0 +1,65 @@
+{"models":92,"endpoints":339,"matchingFoundationRoutes":10}
+{"phases":14,"workPackages":56,"endpoints":339,"models":92,"pages":104,"backgroundJobs":6,"newSaaSItems":8,"acceptedEndpoints":0}
+{"operations":339,"schemas":790,"callGraphNodes":1316,"domainFiles":31,"hooks":23,"realtime":6,"frontendCalls":288}
+{"models":92,"fields":1167,"sqlTables":103,"sourceManualIndexes":99,"sqlIndexes":504}
+{"scenarios":70,"operationSuiteAssignments":339,"nonHttp":6}
+{"sourceFiles":221,"snapshotFiles":749,"backendTests":133,"frontendTests":44}
+{
+  "date": "2026-10-15",
+  "status": "PASS",
+  "scope": "G00 design artifacts; not target business acceptance",
+  "checks": [
+    {
+      "name": "339 operations match source inventory, ledger and unique OpenAPI operationId",
+      "status": "PASS"
+    },
+    {
+      "name": "92 models and every scalar field match Prisma metadata; all tables have one module owner",
+      "status": "PASS"
+    },
+    {
+      "name": "DTO arrays, nullable/reference shapes and opaque/UUID parameters",
+      "status": "PASS"
+    },
+    {
+      "name": "call graph links and source files exist, source owned and unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "104 pages and six non-HTTP workflows have a phase and source",
+      "status": "PASS"
+    },
+    {
+      "name": "70 scenario blueprints, two independent tenants, and suite assignment without false execution claims",
+      "status": "PASS"
+    },
+    {
+      "name": "feature gates and schema design normalization retained",
+      "status": "PASS"
+    },
+    {
+      "name": "baseline commands passed and evidence log hashes/summary are intact",
+      "status": "PASS"
+    },
+    {
+      "name": "normative documents exist",
+      "status": "PASS"
+    },
+    {
+      "name": "accepted planning items have existing evidence files",
+      "status": "PASS"
+    },
+    {
+      "name": "OpenAPI 3.0.3 validation and all local references resolved (swagger-parser 10.1.1)",
+      "status": "PASS"
+    }
+  ],
+  "counts": {
+    "operations": 339,
+    "models": 92,
+    "fields": 1167,
+    "pages": 104,
+    "workflows": 6,
+    "scenarios": 70
+  }
+}

@@ -1,0 +1,14 @@
+?   	estude.local/backend/internal/modules/control	[no test files]
+?   	estude.local/backend/internal/modules/identity	[no test files]
+?   	estude.local/backend/internal/modules/notifications	[no test files]
+?   	estude.local/backend/internal/platform/adapters	[no test files]
+ok  	estude.local/backend/internal/platform/config	1.016s
+?   	estude.local/backend/internal/platform/database	[no test files]
+?   	estude.local/backend/internal/platform/jobs	[no test files]
+?   	estude.local/backend/internal/platform/mailer	[no test files]
+?   	estude.local/backend/internal/platform/saas	[no test files]
+ok  	estude.local/backend/internal/platform/security	1.888s
+?   	estude.local/backend/internal/platform/storage	[no test files]
+?   	estude.local/backend/internal/platform/telemetry	[no test files]
+ok  	estude.local/backend/internal/platform/tenancy	1.021s
+ok  	estude.local/backend/internal/transport/httpapi	1.093s

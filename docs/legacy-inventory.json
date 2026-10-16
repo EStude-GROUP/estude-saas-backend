@@ -1,0 +1,2811 @@
+{
+  "source": "NestJS source snapshot; no database access",
+  "models": [
+    "User",
+    "ParentStudentLink",
+    "ParentStudentLinkAudit",
+    "SystemParentLinkSettings",
+    "PermissionConfiguration",
+    "SystemAccountSettings",
+    "RefreshSession",
+    "AcademicCalendarState",
+    "Question",
+    "QuestionFolder",
+    "GeneratedQuestion",
+    "AiQuestionDraft",
+    "SystemAiQuestionSettings",
+    "TeacherAiQuestionSettings",
+    "TeacherSettings",
+    "Exam",
+    "ExamRecipient",
+    "AttendanceSession",
+    "AttendanceSessionRecipient",
+    "AttendanceRecord",
+    "AttendanceAudit",
+    "Notification",
+    "NotificationRecipient",
+    "ExamAttempt",
+    "ExamClassAnalysis",
+    "SubjectSupportReportCache",
+    "ExamStudentTeacherReview",
+    "StudyAnalysis",
+    "StudyPracticeSet",
+    "LearningObjective",
+    "StudyPracticeAttempt",
+    "StudyMaterialView",
+    "AssessmentEvidence",
+    "BaselineSelection",
+    "BaselineSelectionHistory",
+    "StudyAiFeedback",
+    "StudyAiReview",
+    "StudyAiReviewHistory",
+    "LearningPlan",
+    "LearningReassessment",
+    "LearningReassessmentHistory",
+    "LearningPlanHistory",
+    "LearningTask",
+    "LearningTaskHistory",
+    "TaskProgress",
+    "LearningSupportRequest",
+    "LearningSupportMessage",
+    "AcademicYear",
+    "Term",
+    "Gradebook",
+    "GradeItem",
+    "GradeSlotMapping",
+    "GradebookStudentComment",
+    "StudentGrade",
+    "StudentGradeRecord",
+    "GradeRecordAudit",
+    "Subject",
+    "GradeComponent",
+    "SchoolClass",
+    "ClassTeacherAssignment",
+    "ClassStudentEnrollment",
+    "ClassChatMessage",
+    "ClassChatAttachment",
+    "SubjectTeacherAssignment",
+    "CourseOffering",
+    "CourseTeacherAssignment",
+    "CourseEnrollment",
+    "CourseOfferingAudit",
+    "Topic",
+    "ClassTopic",
+    "Lesson",
+    "Assignment",
+    "AssignmentRecipient",
+    "Submission",
+    "SubmissionFile",
+    "LessonResource",
+    "StudentResourceProgress",
+    "StudentLessonCompletion",
+    "LearningMaterial",
+    "LearningMaterialChunk",
+    "LearningMaterialAssignment",
+    "KnowledgeMap",
+    "KnowledgeTopic",
+    "KnowledgeConcept",
+    "KnowledgeConceptRelation",
+    "Flashcard",
+    "LearningEvent",
+    "ConceptMastery",
+    "ReviewSchedule",
+    "Recommendation",
+    "AiGenerationJob",
+    "AuthOtpChallenge"
+  ],
+  "endpoints": [
+    {
+      "controller": "HealthController",
+      "handler": "check",
+      "method": "GET",
+      "route": "/api/v1/health",
+      "source": "src/health/health.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "academicYears",
+      "method": "GET",
+      "route": "/api/v1/academic-years",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createAcademicYear",
+      "method": "POST",
+      "route": "/api/v1/academic-years",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateAcademicYear",
+      "method": "PATCH",
+      "route": "/api/v1/academic-years/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteAcademicYear",
+      "method": "DELETE",
+      "route": "/api/v1/academic-years/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "terms",
+      "method": "GET",
+      "route": "/api/v1/terms",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createTerm",
+      "method": "POST",
+      "route": "/api/v1/terms",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "termClosureChecklist",
+      "method": "GET",
+      "route": "/api/v1/terms/:id/closure-checklist",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateTerm",
+      "method": "PATCH",
+      "route": "/api/v1/terms/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteTerm",
+      "method": "DELETE",
+      "route": "/api/v1/terms/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "subjects",
+      "method": "GET",
+      "route": "/api/v1/subjects",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "subjectImportTemplate",
+      "method": "GET",
+      "route": "/api/v1/subjects/import-template",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "importSubjects",
+      "method": "POST",
+      "route": "/api/v1/subjects/import",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createSubject",
+      "method": "POST",
+      "route": "/api/v1/subjects",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateSubject",
+      "method": "PATCH",
+      "route": "/api/v1/subjects/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteSubject",
+      "method": "DELETE",
+      "route": "/api/v1/subjects/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "gradeComponents",
+      "method": "GET",
+      "route": "/api/v1/grade-components",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createGradeComponent",
+      "method": "POST",
+      "route": "/api/v1/grade-components",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateGradeComponent",
+      "method": "PATCH",
+      "route": "/api/v1/grade-components/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteGradeComponent",
+      "method": "DELETE",
+      "route": "/api/v1/grade-components/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "validateGradeConfiguration",
+      "method": "POST",
+      "route": "/api/v1/grade-components/validate",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "classes",
+      "method": "GET",
+      "route": "/api/v1/classes",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createClass",
+      "method": "POST",
+      "route": "/api/v1/classes",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateClass",
+      "method": "PATCH",
+      "route": "/api/v1/classes/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteClass",
+      "method": "DELETE",
+      "route": "/api/v1/classes/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "classRoster",
+      "method": "GET",
+      "route": "/api/v1/classes/:id/roster",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "availableStudents",
+      "method": "GET",
+      "route": "/api/v1/classes/:id/available-students",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "teacherAssignedClasses",
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "teacherManagedStudents",
+      "method": "GET",
+      "route": "/api/v1/teacher/students",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "studentCourses",
+      "method": "GET",
+      "route": "/api/v1/student/courses",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "teacherAssignedClass",
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "classTopics",
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:id/topics",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createClassTopic",
+      "method": "POST",
+      "route": "/api/v1/teacher/assigned-classes/:id/topics",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateClassTopic",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/class-topics/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteClassTopic",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/class-topics/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createMaterialUpload",
+      "method": "POST",
+      "route": "/api/v1/teacher/class-topics/:id/materials/upload-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "materialLibrary",
+      "method": "GET",
+      "route": "/api/v1/teacher/material-library",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createLibraryMaterialUpload",
+      "method": "POST",
+      "route": "/api/v1/teacher/material-library/upload-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "bulkAssignMaterials",
+      "method": "POST",
+      "route": "/api/v1/teacher/material-library/assign",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "removeMaterialFromTopic",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/class-topics/:topicId/materials/:materialId",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "confirmMaterialUpload",
+      "method": "POST",
+      "route": "/api/v1/teacher/materials/:id/confirm",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "materialDownloadUrl",
+      "method": "GET",
+      "route": "/api/v1/teacher/materials/:id/download-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "studentCourse",
+      "method": "GET",
+      "route": "/api/v1/student/courses/:classId/:subjectId",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "studentMaterialDownloadUrl",
+      "method": "GET",
+      "route": "/api/v1/student/materials/:id/download-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "studentMaterialPreviewUrl",
+      "method": "GET",
+      "route": "/api/v1/student/materials/:id/preview-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "materialPreviewUrl",
+      "method": "GET",
+      "route": "/api/v1/teacher/materials/:id/preview-url",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteMaterial",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/materials/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "teacherAssignedClassRoster",
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:id/roster",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "assignTeacher",
+      "method": "POST",
+      "route": "/api/v1/classes/:id/teachers",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "removeTeacher",
+      "method": "DELETE",
+      "route": "/api/v1/classes/:id/teachers/:teacherId",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "assignStudent",
+      "method": "POST",
+      "route": "/api/v1/classes/:id/students",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "removeStudent",
+      "method": "DELETE",
+      "route": "/api/v1/classes/:id/students/:studentId",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "subjectTeacherAssignments",
+      "method": "GET",
+      "route": "/api/v1/subject-teacher-assignments",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createSubjectTeacherAssignment",
+      "method": "POST",
+      "route": "/api/v1/subject-teacher-assignments",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "updateSubjectTeacherAssignment",
+      "method": "PATCH",
+      "route": "/api/v1/subject-teacher-assignments/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "deleteSubjectTeacherAssignment",
+      "method": "DELETE",
+      "route": "/api/v1/subject-teacher-assignments/:id",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "topics",
+      "method": "GET",
+      "route": "/api/v1/topics",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AcademicDataController",
+      "handler": "createTopic",
+      "method": "POST",
+      "route": "/api/v1/topics",
+      "source": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "previewTopic",
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:id/preview",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "topicLifecycle",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/class-topics/:id/lifecycle",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "reorderTopics",
+      "method": "POST",
+      "route": "/api/v1/teacher/assigned-classes/:classId/subjects/:subjectId/topics/reorder",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "lessons",
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:id/lessons",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "createLesson",
+      "method": "POST",
+      "route": "/api/v1/teacher/class-topics/:id/lessons",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "updateLesson",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/lessons/:id",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "deleteLesson",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/lessons/:id",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "lessonLifecycle",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/lessons/:id/lifecycle",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "reorderLessons",
+      "method": "POST",
+      "route": "/api/v1/teacher/class-topics/:id/lessons/reorder",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "addResource",
+      "method": "POST",
+      "route": "/api/v1/teacher/lessons/:id/resources",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "uploadLessonMaterial",
+      "method": "POST",
+      "route": "/api/v1/teacher/lessons/:id/materials/upload-url",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "updateResource",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/lesson-resources/:id",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "resourceLifecycle",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/lesson-resources/:id/lifecycle",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "showResourceToStudents",
+      "method": "POST",
+      "route": "/api/v1/teacher/lesson-resources/:id/show-to-students",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "deleteResource",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/lesson-resources/:id",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "reorderResources",
+      "method": "POST",
+      "route": "/api/v1/teacher/lessons/:id/resources/reorder",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "resourcePreview",
+      "method": "GET",
+      "route": "/api/v1/teacher/lesson-resources/:id/access",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "studentLesson",
+      "method": "GET",
+      "route": "/api/v1/student/lessons/:id",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ContentController",
+      "handler": "studentResource",
+      "method": "GET",
+      "route": "/api/v1/student/lesson-resources/:id/access",
+      "source": "src/modules/academic-data/presentation/content.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "getBook",
+      "method": "GET",
+      "route": "/api/v1/gradebooks",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "configure",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/configure",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "importTemplate",
+      "method": "GET",
+      "route": "/api/v1/gradebooks/:id/import-template",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "importPreview",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/import-preview",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "saveBulkRecords",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/records/bulk",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "saveRecord",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/records",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "createManualItem",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/items/manual",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "saveManualGrade",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/items/:itemId/grades",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "reviewLegacyPurpose",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/items/:itemId/purpose-review",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "mapOfficialSlot",
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:id/items/:itemId/slot",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "internalResults",
+      "method": "GET",
+      "route": "/api/v1/gradebooks/students/:id/internal-results",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "GradebookController",
+      "handler": "studentReport",
+      "method": "GET",
+      "route": "/api/v1/gradebooks/students/:id",
+      "source": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ProgressController",
+      "handler": "studentCourse",
+      "method": "GET",
+      "route": "/api/v1/student/courses/:classId/:subjectId/progress",
+      "source": "src/modules/academic-data/presentation/progress.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ProgressController",
+      "handler": "teacherCourse",
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:classId/subjects/:subjectId/progress",
+      "source": "src/modules/academic-data/presentation/progress.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ProgressController",
+      "handler": "completeEmptyLesson",
+      "method": "POST",
+      "route": "/api/v1/student/lessons/:id/complete",
+      "source": "src/modules/academic-data/presentation/progress.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ProgressController",
+      "handler": "lessonHistory",
+      "method": "GET",
+      "route": "/api/v1/student/lessons/:id/progress/history",
+      "source": "src/modules/academic-data/presentation/progress.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "getDraft",
+      "method": "GET",
+      "route": "/api/v1/ai-questions/draft",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "saveDraft",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/draft",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "generate",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/generate",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "approveMany",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/approve-bulk",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "update",
+      "method": "PATCH",
+      "route": "/api/v1/ai-questions/:id",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "regenerate",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:id/regenerate",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "approve",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:id/approve",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AiQuestionsController",
+      "handler": "reject",
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:id/reject",
+      "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "DifficultySettingsController",
+      "handler": "getSystem",
+      "method": "GET",
+      "route": "/api/v1/ai-question-settings/system",
+      "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "DifficultySettingsController",
+      "handler": "updateSystem",
+      "method": "PUT",
+      "route": "/api/v1/ai-question-settings/system",
+      "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "DifficultySettingsController",
+      "handler": "getMine",
+      "method": "GET",
+      "route": "/api/v1/ai-question-settings/me",
+      "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "DifficultySettingsController",
+      "handler": "updateMine",
+      "method": "PUT",
+      "route": "/api/v1/ai-question-settings/me",
+      "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "start",
+      "method": "POST",
+      "route": "/api/v1/exams/:examId/attempts",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "get",
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:id",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "saveAnswer",
+      "method": "PATCH",
+      "route": "/api/v1/exam-attempts/:id/answer",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "submit",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/submit",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "gradeEssay",
+      "method": "PATCH",
+      "route": "/api/v1/exam-attempts/:id/essay-grades/:questionId",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamAttemptsController",
+      "handler": "finalize",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/finalize",
+      "source": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "findAll",
+      "method": "GET",
+      "route": "/api/v1/exams",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "supportOverview",
+      "method": "GET",
+      "route": "/api/v1/exams/support/overview",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "findOne",
+      "method": "GET",
+      "route": "/api/v1/exams/:id",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "create",
+      "method": "POST",
+      "route": "/api/v1/exams",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "update",
+      "method": "PATCH",
+      "route": "/api/v1/exams/:id",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "remove",
+      "method": "DELETE",
+      "route": "/api/v1/exams/:id",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "publish",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/publish",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "publishResults",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/results/publish",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "regradeAnswerKey",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/regrade-answer-key",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "createMakeup",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/makeup",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "resolveQuestion",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/question-resolution",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "archive",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/archive",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "grantException",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/students/:studentId/exception",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "exceptions",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/learning-exceptions",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "submissions",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/submissions",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "studentEvidence",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/students/:studentId/evidence",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "teacherStudyAnalysis",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "generateTeacherStudyAnalysis",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "suggestStudyTopics",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/topic-suggestions",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "teacherStudyAiFeedback",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/feedback",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "reviewStudentAi",
+      "method": "PATCH",
+      "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/review",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "selectStudentBaseline",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/students/:studentId/baseline",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "classReport",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/class-report",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "subjectSupportReport",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/subject-support",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "sendSupportAlert",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/subject-support/alerts",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "examListAiAnalysis",
+      "method": "POST",
+      "route": "/api/v1/exams/list/ai-analysis",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "getClassReportAiAnalysis",
+      "method": "GET",
+      "route": "/api/v1/exams/:id/class-report/ai-analysis",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "classReportAiAnalysis",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/class-report/ai-analysis",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "updateStudentReview",
+      "method": "PATCH",
+      "route": "/api/v1/exams/:id/students/:studentId/review",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ExamsController",
+      "handler": "createInsightAction",
+      "method": "POST",
+      "route": "/api/v1/exams/:id/class-report/actions",
+      "source": "src/modules/assessment/presentation/exams.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "classImprovementReport",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/report",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "suggest",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/exams/:examId/suggestions",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "createDrafts",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/exams/:examId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "listObjectives",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/exams/:examId/objectives",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "listForTeacher",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/exams/:examId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "publishCohort",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/cohorts/:cohortId/publish",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "cohortProgress",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/cohorts/:cohortId/progress",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "listForScope",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/scopes/:classId/:subjectId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "supportUnreadCount",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests/unread-count",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "teacherSupportRequests",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "teacherSupportRequest",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:requestId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "updateSupportStatus",
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:requestId/status",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "replySupportRequest",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:requestId/replies",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "getForTeacher",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:planId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "practicePreview",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:planId/practice-preview",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "upgradeMaterial",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:planId/upgrade-material",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "teacherImprovementProfile",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:planId/improvement",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "assignReassessment",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:planId/reassessments/:phase",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "reviewReassessment",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:planId/reassessments/:phase/review",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "updatePlan",
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/:planId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "publish",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:planId/publish",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "cancelPlan",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:planId/cancel",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "updateTask",
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/tasks/:taskId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "myPlans",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/me",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "mySupportRequests",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:planId/support-requests",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "markMySupportRequestRead",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:planId/support-requests/:requestId/read",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "myPlan",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:planId",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "myImprovementProfile",
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:planId/improvement",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "startTask",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:planId/tasks/:taskId/start",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "completeMaterialTask",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:planId/tasks/:taskId/complete",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "LearningPlansController",
+      "handler": "recordDifficulty",
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:planId/tasks/:taskId/difficulty",
+      "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "findAll",
+      "method": "GET",
+      "route": "/api/v1/question-bank",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "listFolders",
+      "method": "GET",
+      "route": "/api/v1/question-bank/folders",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "createFolder",
+      "method": "POST",
+      "route": "/api/v1/question-bank/folders",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "renameFolder",
+      "method": "PATCH",
+      "route": "/api/v1/question-bank/folders/:id",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "deleteFolder",
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/folders/:id",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "moveFolder",
+      "method": "POST",
+      "route": "/api/v1/question-bank/move-folder",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "findOne",
+      "method": "GET",
+      "route": "/api/v1/question-bank/:id",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "create",
+      "method": "POST",
+      "route": "/api/v1/question-bank",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "moveTopic",
+      "method": "POST",
+      "route": "/api/v1/question-bank/move-topic",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "update",
+      "method": "PATCH",
+      "route": "/api/v1/question-bank/:id",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "remove",
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/:id",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "uploadImage",
+      "method": "POST",
+      "route": "/api/v1/question-bank/:id/image",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "image",
+      "method": "GET",
+      "route": "/api/v1/question-bank/:id/image",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "QuestionsController",
+      "handler": "removeImage",
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/:id/image",
+      "source": "src/modules/assessment/presentation/questions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "prepareMaterialPlan",
+      "method": "POST",
+      "route": "/api/v1/study-material-plans/teacher/exams/:examId/prepare",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getPracticeSet",
+      "method": "GET",
+      "route": "/api/v1/study-practice-sets/:id",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "startPractice",
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:id/start",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getPracticeAttempt",
+      "method": "GET",
+      "route": "/api/v1/study-practice-sets/:id/attempts/:attemptId",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getPracticeAttemptById",
+      "method": "GET",
+      "route": "/api/v1/study-practice-attempts/:attemptId",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "generate",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-analysis",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "get",
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:id/study-analysis",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "retryAnalysis",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-analysis/retry",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "submitAiFeedback",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-analysis/feedback",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getStudyActivity",
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:id/study-activity",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getTeacherStudyActivity",
+      "method": "GET",
+      "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-activity",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "regenerateTeacherStudyActivityReview",
+      "method": "POST",
+      "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-activity/review",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getTeacherPracticeAttempt",
+      "method": "GET",
+      "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-practice-attempts/:practiceAttemptId",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "openStudyMaterial",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-activity/materials/:materialId/open",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "pingStudyMaterial",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-activity/views/:viewId/ping",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "closeStudyMaterial",
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:id/study-activity/views/:viewId/close",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "submitPractice",
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:id/submit",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "retryPractice",
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:id/retry",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyAnalysisController",
+      "handler": "getPracticeHint",
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:id/questions/:questionId/hint",
+      "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "TeacherSettingsController",
+      "handler": "getExamDefaults",
+      "method": "GET",
+      "route": "/api/v1/teacher-settings/exam-defaults",
+      "source": "src/modules/assessment/presentation/teacher-settings.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "TeacherSettingsController",
+      "handler": "updateExamDefaults",
+      "method": "PUT",
+      "route": "/api/v1/teacher-settings/exam-defaults",
+      "source": "src/modules/assessment/presentation/teacher-settings.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "listTeacher",
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:lessonId/assignments",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "createAssignment",
+      "method": "POST",
+      "route": "/api/v1/teacher/lessons/:lessonId/assignments",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "teacherDetail",
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:id",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "previewAssignment",
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:id/preview",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "updateAssignment",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/assignments/:id",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "assignmentLifecycle",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/assignments/:id/lifecycle",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "deleteAssignment",
+      "method": "DELETE",
+      "route": "/api/v1/teacher/assignments/:id",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "excuseRecipient",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/assignments/:id/recipients/:studentId/excuse",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "grantException",
+      "method": "POST",
+      "route": "/api/v1/teacher/assignments/:id/recipients/:studentId/exception",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "teacherAttempt",
+      "method": "GET",
+      "route": "/api/v1/teacher/assignment-submissions/:id",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "gradeSubmission",
+      "method": "PATCH",
+      "route": "/api/v1/teacher/assignment-submissions/:id/grade",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "returnSubmission",
+      "method": "POST",
+      "route": "/api/v1/teacher/assignment-submissions/:id/return",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "listStudent",
+      "method": "GET",
+      "route": "/api/v1/student/assignments",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "studentHistory",
+      "method": "GET",
+      "route": "/api/v1/student/assignments/history",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "studentDetailHistory",
+      "method": "GET",
+      "route": "/api/v1/student/assignments/:id/history",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "studentDetail",
+      "method": "GET",
+      "route": "/api/v1/student/assignments/:id",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "submitAssignment",
+      "method": "POST",
+      "route": "/api/v1/student/assignments/:id/submissions",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "uploadSubmissionFile",
+      "method": "POST",
+      "route": "/api/v1/student/assignments/:id/files/upload-url",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "confirmSubmissionFile",
+      "method": "POST",
+      "route": "/api/v1/student/assignment-files/:id/confirm",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AssignmentController",
+      "handler": "submissionFileAccess",
+      "method": "GET",
+      "route": "/api/v1/assignment-files/:id/access",
+      "source": "src/modules/assignments/presentation/assignment.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "requestPasswordReset",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/password-reset/request",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "resetPassword",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/password-reset/confirm",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "requestFirstLoginOtp",
+      "method": "POST",
+      "route": "/api/v1/auth/student/first-login/request-otp",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "completeFirstLogin",
+      "method": "POST",
+      "route": "/api/v1/auth/student/first-login/complete",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "register",
+      "method": "POST",
+      "route": "/api/v1/auth/student/register",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "login",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/login",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "refresh",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/refresh-token",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "logout",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/logout",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "logoutAll",
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/logout-all",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "sessions",
+      "method": "GET",
+      "route": "/api/v1/auth/sessions",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "revokeSession",
+      "method": "DELETE",
+      "route": "/api/v1/auth/:portal/sessions/:sessionId",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "me",
+      "method": "GET",
+      "route": "/api/v1/auth/me",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "updateProfile",
+      "method": "PATCH",
+      "route": "/api/v1/auth/profile",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "updateAvatar",
+      "method": "POST",
+      "route": "/api/v1/auth/profile/avatar",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "removeAvatar",
+      "method": "DELETE",
+      "route": "/api/v1/auth/profile/avatar",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "avatar",
+      "method": "GET",
+      "route": "/api/v1/auth/avatars/:userId",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "AuthController",
+      "handler": "changePassword",
+      "method": "PATCH",
+      "route": "/api/v1/auth/:portal/change-password",
+      "source": "src/modules/auth/presentation/auth.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CalendarController",
+      "handler": "list",
+      "method": "GET",
+      "route": "/api/v1/student/calendar",
+      "source": "src/modules/calendar/calendar.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ClassChatController",
+      "handler": "messages",
+      "method": "GET",
+      "route": "/api/v1/classes/:classId/chat/messages",
+      "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ClassChatController",
+      "handler": "createAttachmentUpload",
+      "method": "POST",
+      "route": "/api/v1/classes/:classId/chat/attachments/upload-url",
+      "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "ClassChatController",
+      "handler": "attachmentUrl",
+      "method": "GET",
+      "route": "/api/v1/classes/chat/attachments/:attachmentId/url",
+      "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "list",
+      "method": "GET",
+      "route": "/api/v1/course-offerings",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "readiness",
+      "method": "GET",
+      "route": "/api/v1/course-offerings/readiness",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "studentHistory",
+      "method": "GET",
+      "route": "/api/v1/course-offerings/my-history",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "get",
+      "method": "GET",
+      "route": "/api/v1/course-offerings/:id",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "members",
+      "method": "GET",
+      "route": "/api/v1/course-offerings/:id/members",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "create",
+      "method": "POST",
+      "route": "/api/v1/course-offerings",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "update",
+      "method": "PATCH",
+      "route": "/api/v1/course-offerings/:id",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "assignTeacher",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/teachers",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "replacePrimary",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/primary-teacher",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "endTeacher",
+      "method": "DELETE",
+      "route": "/api/v1/course-offerings/:id/teachers/:teacherId",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "enroll",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/students",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "withdraw",
+      "method": "DELETE",
+      "route": "/api/v1/course-offerings/:id/students/:studentId",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "open",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/open",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "close",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/close",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "CourseController",
+      "handler": "archive",
+      "method": "POST",
+      "route": "/api/v1/course-offerings/:id/archive",
+      "source": "src/modules/courses/course.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "DashboardController",
+      "handler": "overview",
+      "method": "GET",
+      "route": "/api/v1/dashboard/overview",
+      "source": "src/modules/dashboard/presentation/dashboard.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "list",
+      "method": "GET",
+      "route": "/api/v1/attendance/classes/:classId/sessions",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "create",
+      "method": "POST",
+      "route": "/api/v1/attendance/classes/:classId/sessions",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "detail",
+      "method": "GET",
+      "route": "/api/v1/attendance/sessions/:id",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "open",
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:id/open",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "save",
+      "method": "PUT",
+      "route": "/api/v1/attendance/sessions/:id/records",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "finalize",
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:id/finalize",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "reopen",
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:id/reopen",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "audit",
+      "method": "GET",
+      "route": "/api/v1/attendance/sessions/:id/audit",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "mine",
+      "method": "GET",
+      "route": "/api/v1/attendance/me",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "AttendanceController",
+      "handler": "child",
+      "method": "GET",
+      "route": "/api/v1/attendance/children/:studentId",
+      "source": "src/modules/engagement/presentation/attendance.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "sendClassNotification",
+      "method": "POST",
+      "route": "/api/v1/notifications/class",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "sendSystemNotification",
+      "method": "POST",
+      "route": "/api/v1/notifications/system",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "myNotifications",
+      "method": "GET",
+      "route": "/api/v1/notifications/me",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "markNotificationRead",
+      "method": "PATCH",
+      "route": "/api/v1/notifications/:id/read",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "parentOverview",
+      "method": "GET",
+      "route": "/api/v1/parent/overview",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "EngagementController",
+      "handler": "parentChildOverview",
+      "method": "GET",
+      "route": "/api/v1/parent/children/:studentId/overview",
+      "source": "src/modules/engagement/presentation/engagement.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "me",
+      "method": "GET",
+      "route": "/api/v1/permissions/me",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "catalog",
+      "method": "GET",
+      "route": "/api/v1/permissions/catalog",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "policy",
+      "method": "GET",
+      "route": "/api/v1/permissions/policy",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "users",
+      "method": "GET",
+      "route": "/api/v1/permissions/users",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "saveGroup",
+      "method": "POST",
+      "route": "/api/v1/permissions/groups",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "removeGroup",
+      "method": "DELETE",
+      "route": "/api/v1/permissions/groups/:id",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "PermissionsController",
+      "handler": "assign",
+      "method": "PATCH",
+      "route": "/api/v1/permissions/users/:id",
+      "source": "src/modules/permissions/permissions.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getCapabilities",
+      "method": "GET",
+      "route": "/api/v1/study-coach/capabilities",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listMaterials",
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getKnowledgeMap",
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials/:id/knowledge-map",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getMaterial",
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials/:id",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "deleteMaterial",
+      "method": "DELETE",
+      "route": "/api/v1/study-coach/materials/:id",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listInsights",
+      "method": "GET",
+      "route": "/api/v1/study-coach/insights",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "generateInsight",
+      "method": "POST",
+      "route": "/api/v1/study-coach/insights/generate",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getInsight",
+      "method": "GET",
+      "route": "/api/v1/study-coach/insights/:id",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "createMaterialUpload",
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/upload-url",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "confirmMaterialUpload",
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:id/confirm",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "processMaterial",
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:id/process",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "cancelMaterial",
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:id/cancel",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getGenerationJob",
+      "method": "GET",
+      "route": "/api/v1/study-coach/jobs/:id",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listFlashcards",
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "dueFlashcards",
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards/due",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getFlashcard",
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards/:id",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "reviewFlashcard",
+      "method": "POST",
+      "route": "/api/v1/study-coach/flashcards/:id/review",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "completeFlashcardSession",
+      "method": "POST",
+      "route": "/api/v1/study-coach/flashcards/sessions/complete",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listQuizzes",
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listQuizHistory",
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/history",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "exportQuizQuestions",
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/:examId/export",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "listMastery",
+      "method": "GET",
+      "route": "/api/v1/study-coach/mastery",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getConceptMastery",
+      "method": "GET",
+      "route": "/api/v1/study-coach/mastery/concepts/:conceptId",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "startQuiz",
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/:examId/start",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getQuizAttempt",
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/attempts/:attemptId",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "submitQuizAnswer",
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/answers",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "submitQuiz",
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/submit",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "StudyCoachController",
+      "handler": "getQuizResult",
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/result",
+      "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "importUsers",
+      "method": "POST",
+      "route": "/api/v1/users/import",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getDefaultPasswordSettings",
+      "method": "GET",
+      "route": "/api/v1/users/default-password-settings",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "updateDefaultPasswordSettings",
+      "method": "PATCH",
+      "route": "/api/v1/users/default-password-settings",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "create",
+      "method": "POST",
+      "route": "/api/v1/users",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "downloadImportTemplate",
+      "method": "GET",
+      "route": "/api/v1/users/import-template",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "exportUsers",
+      "method": "GET",
+      "route": "/api/v1/users/export",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "findAll",
+      "method": "GET",
+      "route": "/api/v1/users",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getMyStudentOverview",
+      "method": "GET",
+      "route": "/api/v1/users/me/student-overview",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getMyChildren",
+      "method": "GET",
+      "route": "/api/v1/users/me/children",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "listParentStudentLinks",
+      "method": "GET",
+      "route": "/api/v1/users/parent-student-links",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "createParentStudentLinks",
+      "method": "POST",
+      "route": "/api/v1/users/parent-student-links",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getParentLinkSettings",
+      "method": "GET",
+      "route": "/api/v1/users/parent-link-settings",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "updateParentLinkSettings",
+      "method": "PATCH",
+      "route": "/api/v1/users/parent-link-settings",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getParentChildren",
+      "method": "GET",
+      "route": "/api/v1/users/:parentId/children",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "linkParentToStudent",
+      "method": "POST",
+      "route": "/api/v1/users/:parentId/children/:studentId",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "approveParentStudentLink",
+      "method": "PATCH",
+      "route": "/api/v1/users/:parentId/children/:studentId/approve",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "updateParentStudentLink",
+      "method": "PATCH",
+      "route": "/api/v1/users/:parentId/children/:studentId",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "rejectParentStudentLink",
+      "method": "PATCH",
+      "route": "/api/v1/users/:parentId/children/:studentId/reject",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "unlinkParentFromStudent",
+      "method": "DELETE",
+      "route": "/api/v1/users/:parentId/children/:studentId",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "getStudentOverview",
+      "method": "GET",
+      "route": "/api/v1/users/:id/student-overview",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "NOT_PORTED"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "findOne",
+      "method": "GET",
+      "route": "/api/v1/users/:id",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "update",
+      "method": "PATCH",
+      "route": "/api/v1/users/:id",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "updateStatus",
+      "method": "PATCH",
+      "route": "/api/v1/users/:id/status",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    },
+    {
+      "controller": "UsersController",
+      "handler": "updateRole",
+      "method": "PATCH",
+      "route": "/api/v1/users/:id/role",
+      "source": "src/modules/users/presentation/users.controller.ts",
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
+    }
+  ]
+}

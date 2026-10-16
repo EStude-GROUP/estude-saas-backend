@@ -1,0 +1,198 @@
+ Network estude-g01-test-271091_default Creating 
+ Network estude-g01-test-271091_default Created 
+ Container estude-g01-test-271091-redis-1 Creating 
+ Container estude-g01-test-271091-postgres-1 Creating 
+ Container estude-g01-test-271091-postgres-1 Created 
+ Container estude-g01-test-271091-redis-1 Created 
+ Container estude-g01-test-271091-postgres-1 Starting 
+ Container estude-g01-test-271091-redis-1 Starting 
+ Container estude-g01-test-271091-redis-1 Started 
+ Container estude-g01-test-271091-postgres-1 Started 
+ Container estude-g01-test-271091-redis-1 Waiting 
+ Container estude-g01-test-271091-postgres-1 Waiting 
+ Container estude-g01-test-271091-redis-1 Healthy 
+ Container estude-g01-test-271091-postgres-1 Healthy 
+=== RUN   TestG07Exams
+=== RUN   TestG07Exams/g071_defaults_draft_scope_and_server_taxonomy
+2026/10/16 09:59:29 INFO http request request_id=234d238b-78e1-46cb-af1d-e7ab8fd9ac1a method=GET route=/api/v1/teacher-settings/exam-defaults status=200 duration_ms=603
+2026/10/16 09:59:29 INFO http request request_id=be5b1185-d988-4a19-9e59-98130cc501c1 method=PUT route=/api/v1/teacher-settings/exam-defaults status=200 duration_ms=53
+2026/10/16 09:59:29 INFO http request request_id=42c0ee4a-04d3-4007-8706-f2a44decdad3 method=PUT route=/api/v1/teacher-settings/exam-defaults status=400 duration_ms=29
+2026/10/16 09:59:29 INFO http request request_id=a5a48dca-aff4-47b0-b392-03375949f12b method=POST route=/api/v1/exams status=404 duration_ms=33
+2026/10/16 09:59:29 INFO http request request_id=8fb58157-2d00-434e-b469-3d99fda10932 method=POST route=/api/v1/exams status=201 duration_ms=46
+2026/10/16 09:59:29 INFO http request request_id=4eec1f35-4484-4d6b-99c3-c4037a14a099 method=GET route=/api/v1/exams/:id status=404 duration_ms=29
+2026/10/16 09:59:29 INFO http request request_id=608da27f-dc1b-4e5e-bef0-e3f7fc8e769d method=GET route=/api/v1/exams status=200 duration_ms=34
+2026/10/16 09:59:29 INFO http request request_id=0c2340c7-e73e-4da2-89d9-11c8311e51ba method=GET route=/api/v1/exams status=401 duration_ms=11
+=== RUN   TestG07Exams/g071_publish_freezes_recipients_questions_and_grade_source
+2026/10/16 09:59:30 INFO http request request_id=1f7aea05-0793-4b27-a80d-dbaff1e28799 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=94
+2026/10/16 09:59:30 INFO http request request_id=6d95e265-9dd4-4b29-9e77-044ac3f872d7 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=36
+2026/10/16 09:59:30 INFO http request request_id=b62477f8-7f5b-42cc-bc02-77695f624e56 method=GET route=/api/v1/exams/:id status=200 duration_ms=36
+2026/10/16 09:59:30 INFO http request request_id=88c55a7c-8cbb-4ed8-b817-a7a87cf62d72 method=GET route=/api/v1/exams/:id status=200 duration_ms=44
+2026/10/16 09:59:30 INFO http request request_id=05bb4151-f0c8-4e9d-9227-06787ec6ca81 method=GET route=/api/v1/exams/:id status=404 duration_ms=28
+=== RUN   TestG07Exams/g072_concurrent_start_resume_and_stable_student_presentation
+2026/10/16 09:59:30 INFO http request request_id=20d0868f-feb8-4ca7-8a3e-fb9f82799589 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=164
+2026/10/16 09:59:30 INFO http request request_id=a637318b-aba7-41a7-95bf-5406a1a961f0 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=246
+2026/10/16 09:59:30 INFO http request request_id=1d6e8646-9379-40b6-8bc2-b0baa5668b1a method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=78
+2026/10/16 09:59:30 INFO http request request_id=aa2dd7fd-6055-493c-bd32-013c0ae2d0ef method=GET route=/api/v1/exam-attempts/:id status=404 duration_ms=43
+=== RUN   TestG07Exams/g072_autosave_sequences_ignore_stale_and_reject_forged_answers
+2026/10/16 09:59:30 INFO http request request_id=1c945dae-47d1-4a29-bac6-748a4d24e5a3 method=PATCH route=/api/v1/exam-attempts/:id/answer status=200 duration_ms=64
+2026/10/16 09:59:30 INFO http request request_id=1721f5a2-b640-4bc1-a5bd-998580c6c1f4 method=PATCH route=/api/v1/exam-attempts/:id/answer status=200 duration_ms=61
+2026/10/16 09:59:30 INFO http request request_id=7ce13eb2-73f8-4d7f-9edc-424c7d9383ad method=PATCH route=/api/v1/exam-attempts/:id/answer status=400 duration_ms=43
+2026/10/16 09:59:30 INFO http request request_id=7616446e-fcd5-4711-8577-84fb292e8371 method=PATCH route=/api/v1/exam-attempts/:id/answer status=400 duration_ms=25
+=== RUN   TestG07Exams/g072_deadline_rejects_late_payload_and_timer_submit_race_is_atomic
+2026/10/16 09:59:30 INFO http request request_id=54b1b9eb-3ee8-442e-858a-d03ab0f936a7 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=67
+2026/10/16 09:59:31 INFO http request request_id=5f806645-7504-4dca-8d63-629a867ce7da method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=92
+=== RUN   TestG07Exams/g073_highest_finalized_zero_is_published_and_new_draft_is_private
+2026/10/16 09:59:31 INFO http request request_id=f892ab8d-9562-42cd-9ae3-9ada0a024ad0 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=66
+2026/10/16 09:59:31 INFO http request request_id=a662ec72-9200-4489-8b5d-115cad4a3a06 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=72
+2026/10/16 09:59:31 INFO http request request_id=8ab7948f-a687-4885-818e-2f2c90c040a8 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=91
+2026/10/16 09:59:31 INFO http request request_id=b7071543-ea58-4a01-9038-da0d70fed9f3 method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=156
+2026/10/16 09:59:31 INFO http request request_id=81778e65-00c2-4d0b-ad1f-9dfc65d9483c method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=81
+2026/10/16 09:59:31 INFO http request request_id=c47cdce4-bcea-4884-ab5b-daef02a0a9e2 method=POST route=/api/v1/exams/:id/attempts status=400 duration_ms=50
+=== RUN   TestG07Exams/g073_mixed_objective_essay_partial_finalize_and_publication
+2026/10/16 09:59:31 INFO http request request_id=9a1c2f5b-8b65-4feb-b0f6-bd43a68e39e9 method=POST route=/api/v1/exams status=201 duration_ms=99
+2026/10/16 09:59:31 INFO http request request_id=4e2024df-9490-4e41-af06-ce0caac3e0ef method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=98
+2026/10/16 09:59:31 INFO http request request_id=ddac0e01-3687-40bf-b35b-1f7e8f7a34bb method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=88
+2026/10/16 09:59:31 INFO http request request_id=34dcf06c-ae9d-4ecd-8ad1-f472ec76d37c method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=86
+2026/10/16 09:59:32 INFO http request request_id=bd9958cb-b213-4909-b169-4f27927117d0 method=POST route=/api/v1/exam-attempts/:id/finalize status=400 duration_ms=39
+2026/10/16 09:59:32 INFO http request request_id=a0e62d5f-37ef-45d6-a5ec-3342cd87cb86 method=PATCH route=/api/v1/exam-attempts/:id/essay-grades/:questionId status=200 duration_ms=58
+2026/10/16 09:59:32 INFO http request request_id=fed951de-1ef0-4de7-9a91-2fd2c3cceeca method=POST route=/api/v1/exam-attempts/:id/finalize status=201 duration_ms=58
+2026/10/16 09:59:32 INFO http request request_id=fe31bd30-c000-411c-bf02-e64b9e92da1d method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=54
+2026/10/16 09:59:32 INFO http request request_id=68284509-b919-4eda-842e-d46273623209 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=60
+2026/10/16 09:59:32 INFO http request request_id=d05a016b-8d91-43f6-a27d-2368b2a05afc method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=54
+=== RUN   TestG07Exams/g073_regrading_keeps_returned_score_feedback_until_republish
+2026/10/16 09:59:32 INFO http request request_id=10bfcf7b-9783-4048-8d6e-3dcf94c0e084 method=PATCH route=/api/v1/exam-attempts/:id/essay-grades/:questionId status=200 duration_ms=56
+2026/10/16 09:59:32 INFO http request request_id=85426f59-7e93-4024-a1cb-c3cca9c26808 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=48
+2026/10/16 09:59:32 INFO http request request_id=b04e9c34-be03-45ac-9a09-e6437d805564 method=POST route=/api/v1/exam-attempts/:id/finalize status=201 duration_ms=50
+2026/10/16 09:59:32 INFO http request request_id=7620e8cf-ba9a-4eca-803e-c3cc726f9e7e method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=44
+2026/10/16 09:59:32 INFO http request request_id=6869fda4-79ef-4c1e-b0ef-c0ed6978b19c method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=52
+=== RUN   TestG07Exams/g073_deterministic_report_excludes_partial_from_averages
+2026/10/16 09:59:32 INFO http request request_id=7dc3327b-37f6-47e1-aa3b-aa09b2d8a578 method=GET route=/api/v1/exams/:id/class-report status=200 duration_ms=44
+2026/10/16 09:59:32 INFO http request request_id=54239113-94b8-4ade-93c3-5000bc0b7f35 method=GET route=/api/v1/exams/:id/submissions status=200 duration_ms=50
+2026/10/16 09:59:32 INFO http request request_id=aa409543-232e-4957-ac5d-511d872628bd method=GET route=/api/v1/exams/:id/class-report status=403 duration_ms=28
+=== RUN   TestG07Exams/g073_transaction_failure_rolls_back_attempt_source_audit_and_publication
+2026/10/16 09:59:32 INFO http request request_id=b3c67694-4f39-4f92-b536-fe2b591c5f23 method=POST route=/api/v1/exams status=201 duration_ms=43
+2026/10/16 09:59:32 INFO http request request_id=e0ba36d4-e991-48ea-9f12-9805a6e13295 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=60
+2026/10/16 09:59:32 INFO http request request_id=738fc12f-f949-43d5-a745-3f8a0f6ca413 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=63
+2026/10/16 09:59:32 ERROR request failed request_id=23b0bed5-1526-42f2-9bf4-36329b202d99 route=/api/v1/exam-attempts/:id/submit
+2026/10/16 09:59:32 INFO http request request_id=23b0bed5-1526-42f2-9bf4-36329b202d99 method=POST route=/api/v1/exam-attempts/:id/submit status=500 duration_ms=49
+2026/10/16 09:59:32 INFO http request request_id=602f6f2a-d9ce-40d4-bf59-5ed6a484876b method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=59
+2026/10/16 09:59:33 INFO http request request_id=a8a0a85c-85b3-45d9-9cc2-eca5d6e0c2d0 method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=91
+2026/10/16 09:59:33 ERROR request failed request_id=6026781a-7a7d-4fd7-b2ee-5e9b9399b492 route=/api/v1/exams/:id/results/publish
+2026/10/16 09:59:33 INFO http request request_id=6026781a-7a7d-4fd7-b2ee-5e9b9399b492 method=POST route=/api/v1/exams/:id/results/publish status=500 duration_ms=98
+2026/10/16 09:59:33 INFO http request request_id=93e318e0-1dcb-408f-93f3-de60ac982fc8 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=65
+=== RUN   TestG07Exams/g072_expiration_outbox_critical_queue_inbox_and_catch_up
+2026/10/16 09:59:33 INFO http request request_id=18e42b8b-9bb8-4c58-a887-d75a284a3c51 method=POST route=/api/v1/exams status=201 duration_ms=78
+2026/10/16 09:59:33 INFO http request request_id=98fb4f28-0e0c-4982-92fb-cf71bef54426 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=102
+2026/10/16 09:59:33 INFO http request request_id=be52c9c2-c5a1-435d-8974-76e1ed4e3d43 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=97
+2026/10/16 09:59:33 INFO http request request_id=f2cfb35b-d2e6-4e80-8544-9005778aa513 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=90
+2026/10/16 09:59:33 INFO http request request_id=1c3f84da-0318-4de6-875f-e433d0baa1de method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=81
+2026/10/16 09:59:34 INFO http request request_id=083b3b34-cdc1-47b1-949b-5482781b5db5 method=PATCH route=/api/v1/exam-attempts/:id/answer status=200 duration_ms=59
+2026/10/16 09:59:34 INFO http request request_id=1f3526d2-59a0-446a-89eb-94d5d0756437 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=40
+=== RUN   TestG07Exams/g074_correct_key_preserves_old_publication
+2026/10/16 09:59:34 INFO http request request_id=f94c1c1c-1ed9-4bde-aa30-fb5a3b9da08d method=POST route=/api/v1/exams status=201 duration_ms=53
+2026/10/16 09:59:34 INFO http request request_id=bb49f2c5-18de-406b-840c-22a56adeedca method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=108
+2026/10/16 09:59:34 INFO http request request_id=a06330ba-fbfc-413b-911b-48fecafbfd6f method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=90
+2026/10/16 09:59:34 INFO http request request_id=259dd174-1c6a-4ab8-873a-892f52293475 method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=77
+2026/10/16 09:59:34 INFO http request request_id=c15255b1-6205-4c3d-9d8f-6bff3edb4047 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=76
+2026/10/16 09:59:34 INFO http request request_id=db1a3ebd-d9df-4f47-aa82-5a9da16ec106 method=POST route=/api/v1/exams/:id/regrade-answer-key status=201 duration_ms=67
+2026/10/16 09:59:34 INFO http request request_id=3bb23af8-54c3-4d24-aea8-b2197ad42f6f method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=45
+2026/10/16 09:59:34 INFO http request request_id=3a4505bc-e53d-4fd4-a7a3-683e2ead1a69 method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=58
+2026/10/16 09:59:34 INFO http request request_id=255c7ad5-81e2-4bd0-8e9c-cc8fdf869825 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=55
+=== RUN   TestG07Exams/g074_fault_full_credit_exclude_normalize_and_stale_revision
+2026/10/16 09:59:34 INFO http request request_id=f86754a9-753d-47cc-89bf-df01b356c1de method=GET route=/api/v1/exams/:id status=200 duration_ms=40
+2026/10/16 09:59:34 INFO http request request_id=15208ba7-20f0-484d-8335-8b8fa6b6c44d method=POST route=/api/v1/exams/:id/question-resolution status=201 duration_ms=74
+2026/10/16 09:59:34 INFO http request request_id=187d322d-8dc5-40ec-b038-812b0c625ad0 method=POST route=/api/v1/exams/:id/question-resolution status=409 duration_ms=40
+2026/10/16 09:59:35 INFO http request request_id=47a28637-3b5d-49e8-89f0-8b22d0cdf841 method=GET route=/api/v1/exams/:id status=200 duration_ms=37
+2026/10/16 09:59:35 INFO http request request_id=6ff61308-872e-411a-8f8c-5f68ea781a20 method=POST route=/api/v1/exams/:id/question-resolution status=201 duration_ms=58
+2026/10/16 09:59:35 INFO http request request_id=1b228723-7678-469f-857c-80d46f01afff method=GET route=/api/v1/exam-attempts/:id status=200 duration_ms=38
+2026/10/16 09:59:35 INFO http request request_id=cfedf53a-5a6a-4d9d-bdb2-724548c2c51e method=GET route=/api/v1/exams/:id status=200 duration_ms=64
+2026/10/16 09:59:35 INFO http request request_id=09a6bf41-9ec7-4887-a8a8-0eead4fb6029 method=POST route=/api/v1/exams/:id/question-resolution status=400 duration_ms=35
+2026/10/16 09:59:35 INFO http request request_id=32b8f3fa-a30e-4013-89e8-ebc6aec97514 method=POST route=/api/v1/exams/:id/archive status=409 duration_ms=36
+2026/10/16 09:59:35 INFO http request request_id=49ce0462-4992-42f3-a220-dfdd0c200840 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=52
+=== RUN   TestG07Exams/g074_makeup_idempotency_selected_audience_shared_grade_and_archive
+2026/10/16 09:59:35 INFO http request request_id=1d630a7e-2b14-4c80-9a96-3024962be852 method=POST route=/api/v1/exams/:id/makeup status=201 duration_ms=84
+2026/10/16 09:59:35 INFO http request request_id=4ca9c416-37de-49bf-834c-ca8b9bfd58ae method=POST route=/api/v1/exams/:id/makeup status=201 duration_ms=62
+2026/10/16 09:59:35 INFO http request request_id=a01f5295-13c2-4593-a2fe-56071f23108f method=POST route=/api/v1/exams/:id/makeup status=409 duration_ms=80
+2026/10/16 09:59:35 INFO http request request_id=db5e798d-f623-4f7f-a51f-17203cacc309 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=83
+2026/10/16 09:59:35 INFO http request request_id=3e7b3531-6bb1-4813-af29-848890f5cf5d method=GET route=/api/v1/exams/:id status=404 duration_ms=33
+2026/10/16 09:59:35 INFO http request request_id=52a7296f-d92e-497e-9fc2-8c7dca22ea28 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=142
+2026/10/16 09:59:35 INFO http request request_id=bdfbb219-1dda-455d-9c43-fbee25074bb2 method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=121
+2026/10/16 09:59:36 INFO http request request_id=8d73ea0d-a8b0-45a8-8eee-3d14b87a5738 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=64
+2026/10/16 09:59:36 INFO http request request_id=d4e2555e-2a68-4b27-b429-97ed7a45db40 method=POST route=/api/v1/exams/:id/archive status=409 duration_ms=48
+2026/10/16 09:59:36 INFO http request request_id=5f3d79e4-81a7-4e93-87b2-3888bce98622 method=POST route=/api/v1/exams/:id/archive status=201 duration_ms=48
+2026/10/16 09:59:36 INFO http request request_id=5c12eb64-cbb8-45d1-b053-610fcc7ee713 method=POST route=/api/v1/exams/:id/archive status=201 duration_ms=56
+2026/10/16 09:59:36 INFO http request request_id=714a666f-5317-43d6-a8f1-651a692b5f07 method=DELETE route=/api/v1/exams/:id status=409 duration_ms=50
+=== RUN   TestG07Exams/g074_late_enrollment_explicit_exception_and_withdrawn_continuation
+2026/10/16 09:59:36 INFO http request request_id=2703e33c-f54c-4f70-b3f4-a98659ef75de method=POST route=/api/v1/exams status=201 duration_ms=57
+2026/10/16 09:59:36 INFO http request request_id=53fcf879-53fa-4409-8936-250cb9814296 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=74
+2026/10/16 09:59:36 INFO http request request_id=b026c67d-2889-4eca-a299-2023c5bd3eb2 method=POST route=/api/v1/exams/:id/attempts status=404 duration_ms=177
+2026/10/16 09:59:36 INFO http request request_id=d95ffdc6-6f63-4b79-b33a-df8a2f12c125 method=POST route=/api/v1/exams/:id/students/:studentId/exception status=201 duration_ms=91
+2026/10/16 09:59:36 INFO http request request_id=e84a57c1-c890-406e-9248-b5d0745b7825 method=POST route=/api/v1/exams/:id/students/:studentId/exception status=409 duration_ms=55
+2026/10/16 09:59:36 INFO http request request_id=53a335bd-d0c8-41bc-ae1a-e16418aa84e6 method=GET route=/api/v1/exams/:id/learning-exceptions status=200 duration_ms=50
+2026/10/16 09:59:36 INFO http request request_id=dc403509-0fc7-4c2b-93b9-86a5901c872d method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=186
+2026/10/16 09:59:37 INFO http request request_id=9ad71ca3-c61a-428e-a8b8-e3bbb431e525 method=PATCH route=/api/v1/exam-attempts/:id/answer status=200 duration_ms=38
+2026/10/16 09:59:37 INFO http request request_id=1610032b-7c16-497e-861d-8301eddf8f2e method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=79
+2026/10/16 09:59:37 INFO http request request_id=c6fd1420-d8f1-4e8c-8099-7f5c5c637a79 method=POST route=/api/v1/exams/:id/attempts status=404 duration_ms=35
+=== RUN   TestG07Exams/g071_pin_update_delete_started_edit_guard
+2026/10/16 09:59:37 INFO http request request_id=b5c155f3-1ceb-4b49-bde2-a31ddc718443 method=POST route=/api/v1/exams status=201 duration_ms=53
+2026/10/16 09:59:37 INFO http request request_id=0f7db2b3-9fcf-472e-936c-bec3681401c4 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=54
+2026/10/16 09:59:37 INFO http request request_id=7be4aab2-b108-4e34-a686-9ffaa4ec985e method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=63
+2026/10/16 09:59:37 INFO http request request_id=c67de5b4-62ef-469f-bdc1-84f84c5d0bda method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=68
+2026/10/16 09:59:38 INFO http request request_id=eecee03f-1561-40f6-b7f6-0efc399c26c7 method=POST route=/api/v1/exams status=201 duration_ms=1261
+2026/10/16 09:59:39 INFO http request request_id=98bb22ba-3081-4ef9-af6c-2dfd8aae7c63 method=PATCH route=/api/v1/exams/:id status=200 duration_ms=1160
+2026/10/16 09:59:39 INFO http request request_id=349dfbad-2258-4caf-93f6-64f2565ae3c8 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=45
+2026/10/16 09:59:40 INFO http request request_id=9051bcb9-1b12-47ae-9a23-398489b57fe6 method=POST route=/api/v1/exams/:id/attempts status=403 duration_ms=998
+2026/10/16 09:59:41 INFO http request request_id=9d6c9fbe-fbdb-46d3-8dde-3b29b3defcf3 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=1077
+2026/10/16 09:59:42 INFO http request request_id=b30ba451-bf71-4b3e-9d47-253dd80e5040 method=PATCH route=/api/v1/exams/:id status=409 duration_ms=80
+2026/10/16 09:59:42 INFO http request request_id=7f830268-82ae-48ef-a82c-de25e7cff020 method=DELETE route=/api/v1/exams/:id status=409 duration_ms=76
+2026/10/16 09:59:42 INFO http request request_id=4eb97403-775e-4558-931d-36aa12f32234 method=POST route=/api/v1/exams status=201 duration_ms=66
+2026/10/16 09:59:42 INFO http request request_id=f4c400a7-2821-4692-8633-f4a20bb0575e method=DELETE route=/api/v1/exams/:id status=200 duration_ms=35
+2026/10/16 09:59:42 INFO http request request_id=efeace42-557e-49d4-b004-afbfe7bdee28 method=GET route=/api/v1/exams/:id status=404 duration_ms=29
+=== RUN   TestG07Exams/g071_sc033_private_image_published_attempt_survives_bank_delete
+2026/10/16 09:59:42 INFO http request request_id=df253aaf-677b-45f4-a001-781db2082501 method=POST route=/api/v1/exams status=201 duration_ms=31
+2026/10/16 09:59:42 INFO http request request_id=95419cbf-5305-4ca7-891d-68542b601094 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=36
+2026/10/16 09:59:42 INFO http request request_id=e33d21b8-2856-4157-b539-2a2ef4b59d24 method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=50
+2026/10/16 09:59:42 INFO http request request_id=497c2a21-55f6-4c16-a035-5c886eb88444 method=GET route=/api/v1/exam-attempts/:id status=404 duration_ms=21
+=== RUN   TestG07Exams/g074_current_permission_and_assignment_rechecked
+2026/10/16 09:59:42 INFO http request request_id=24ae3f0d-53d0-441e-8337-13a7b3e2a326 method=GET route=/api/v1/exams/:id status=404 duration_ms=22
+2026/10/16 09:59:42 INFO http request request_id=3f9c8270-96db-4a21-addb-7b32663600cb method=GET route=/api/v1/exams/:id status=200 duration_ms=33
+=== RUN   TestG07Exams/g074_term_closure_and_attempt_provenance_guards
+=== RUN   TestG07Exams/g071_change_notifications_frozen_students_and_active_parent_links
+2026/10/16 09:59:42 INFO http request request_id=b62f0b4d-c457-40f0-b3d0-6e29dcbc38d4 method=POST route=/api/v1/exams status=201 duration_ms=43
+2026/10/16 09:59:42 INFO http request request_id=19b4f443-d9d4-4e81-846f-a24d2986ed83 method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=47
+2026/10/16 09:59:42 INFO http request request_id=051cb2ac-57e9-426f-8da8-3b3e7d446c2b method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=31
+2026/10/16 09:59:42 INFO http request request_id=bed48c30-c7a7-42a6-82f5-125f8211370d method=PATCH route=/api/v1/exams/:id status=200 duration_ms=88
+2026/10/16 09:59:43 INFO http request request_id=2397e3cf-c52a-4c9a-aa17-35df54be502f method=DELETE route=/api/v1/exams/:id status=200 duration_ms=42
+--- PASS: TestG07Exams (26.05s)
+    --- PASS: TestG07Exams/g071_defaults_draft_scope_and_server_taxonomy (0.91s)
+    --- PASS: TestG07Exams/g071_publish_freezes_recipients_questions_and_grade_source (0.29s)
+    --- PASS: TestG07Exams/g072_concurrent_start_resume_and_stable_student_presentation (0.37s)
+    --- PASS: TestG07Exams/g072_autosave_sequences_ignore_stale_and_reject_forged_answers (0.20s)
+    --- PASS: TestG07Exams/g072_deadline_rejects_late_payload_and_timer_submit_race_is_atomic (0.25s)
+    --- PASS: TestG07Exams/g073_highest_finalized_zero_is_published_and_new_draft_is_private (0.53s)
+    --- PASS: TestG07Exams/g073_mixed_objective_essay_partial_finalize_and_publication (0.74s)
+    --- PASS: TestG07Exams/g073_regrading_keeps_returned_score_feedback_until_republish (0.26s)
+    --- PASS: TestG07Exams/g073_deterministic_report_excludes_partial_from_averages (0.13s)
+    --- PASS: TestG07Exams/g073_transaction_failure_rolls_back_attempt_source_audit_and_publication (0.55s)
+    --- PASS: TestG07Exams/g072_expiration_outbox_critical_queue_inbox_and_catch_up (0.89s)
+    --- PASS: TestG07Exams/g074_correct_key_preserves_old_publication (0.67s)
+    --- PASS: TestG07Exams/g074_fault_full_credit_exclude_normalize_and_stale_revision (0.49s)
+    --- PASS: TestG07Exams/g074_makeup_idempotency_selected_audience_shared_grade_and_archive (0.95s)
+    --- PASS: TestG07Exams/g074_late_enrollment_explicit_exception_and_withdrawn_continuation (0.92s)
+    --- PASS: TestG07Exams/g071_pin_update_delete_started_edit_guard (5.09s)
+    --- PASS: TestG07Exams/g071_sc033_private_image_published_attempt_survives_bank_delete (0.32s)
+    --- PASS: TestG07Exams/g074_current_permission_and_assignment_rechecked (0.10s)
+    --- PASS: TestG07Exams/g074_term_closure_and_attempt_provenance_guards (0.03s)
+    --- PASS: TestG07Exams/g071_change_notifications_frozen_students_and_active_parent_links (0.31s)
+PASS
+ok  	estude.local/backend/tests/integration	27.221s
+ Container estude-g01-test-271091-redis-1 Stopping 
+ Container estude-g01-test-271091-postgres-1 Stopping 
+ Container estude-g01-test-271091-redis-1 Stopped 
+ Container estude-g01-test-271091-redis-1 Removing 
+ Container estude-g01-test-271091-redis-1 Removed 
+ Container estude-g01-test-271091-postgres-1 Stopped 
+ Container estude-g01-test-271091-postgres-1 Removing 
+ Container estude-g01-test-271091-postgres-1 Removed 
+ Network estude-g01-test-271091_default Removing 
+ Network estude-g01-test-271091_default Removed 

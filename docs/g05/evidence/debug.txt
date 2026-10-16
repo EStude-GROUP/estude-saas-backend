@@ -1,0 +1,174 @@
+ Network estude-g01-test-361673_default Creating 
+ Network estude-g01-test-361673_default Created 
+ Container estude-g01-test-361673-postgres-1 Creating 
+ Container estude-g01-test-361673-redis-1 Creating 
+ Container estude-g01-test-361673-redis-1 Created 
+ Container estude-g01-test-361673-postgres-1 Created 
+ Container estude-g01-test-361673-postgres-1 Starting 
+ Container estude-g01-test-361673-redis-1 Starting 
+ Container estude-g01-test-361673-postgres-1 Started 
+ Container estude-g01-test-361673-redis-1 Started 
+ Container estude-g01-test-361673-redis-1 Waiting 
+ Container estude-g01-test-361673-postgres-1 Waiting 
+ Container estude-g01-test-361673-redis-1 Healthy 
+ Container estude-g01-test-361673-postgres-1 Healthy 
+=== RUN   TestG05Assignments
+2026/10/15 23:26:04 INFO http request request_id=5c3b7e17-c5b4-44b9-a42f-20ecc2a1c860 method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=26
+2026/10/15 23:26:04 INFO http request request_id=444d5fb8-dc2b-49c9-85b3-4cf36c02c99c method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=23
+2026/10/15 23:26:04 INFO http request request_id=bebedfa8-2d19-4694-9e17-c7c86b9909ca method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 23:26:04 INFO http request request_id=294fad06-bb00-470d-a30a-6016f079fbb7 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=20
+=== RUN   TestG05Assignments/draft_crud_permissions_frozen_audience_and_pending_grade_core
+2026/10/15 23:26:04 INFO http request request_id=ac50bf2e-66bd-4f3d-a7f5-04636874ffcc method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=24
+2026/10/15 23:26:04 INFO http request request_id=13ec1e1e-a96c-415c-9990-e2dcc5d4f552 method=GET route=/api/v1/teacher/lessons/:id/assignments status=200 duration_ms=19
+2026/10/15 23:26:04 INFO http request request_id=79c82224-47e6-48ba-aa72-19748d777944 method=GET route=/api/v1/teacher/assignments/:id status=404 duration_ms=13
+2026/10/15 23:26:04 INFO http request request_id=47107790-0338-42dd-9b90-5cef9a1d2e14 method=GET route=/api/v1/teacher/assignments/:id status=403 duration_ms=11
+2026/10/15 23:26:04 INFO http request request_id=75c70cc5-dde3-4766-bbe1-04138b1d3a4d method=GET route=/api/v1/student/assignments/:id status=404 duration_ms=13
+2026/10/15 23:26:04 INFO http request request_id=db68639c-da22-4ebc-a301-528286653884 method=PATCH route=/api/v1/teacher/assignments/:id status=200 duration_ms=31
+2026/10/15 23:26:04 INFO http request request_id=11289d4d-6a29-4195-a197-d46d5c73d5d0 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=33
+2026/10/15 23:26:04 INFO http request request_id=53bc7f2b-80f2-48e7-a298-759a5d8f0b64 method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=19
+2026/10/15 23:26:04 INFO http request request_id=7d9700a0-6058-4aa0-a221-17e669cb321c method=GET route=/api/v1/teacher/assignments/:id/preview status=200 duration_ms=20
+2026/10/15 23:26:04 INFO http request request_id=2b9b244e-5403-4554-9bd1-cdf2831ce3d6 method=GET route=/api/v1/teacher/assignments/:id status=400 duration_ms=8
+2026/10/15 23:26:04 INFO http request request_id=789d154b-3979-41f9-9dc7-685f4b296dad method=PATCH route=/api/v1/teacher/assignments/:id status=409 duration_ms=19
+2026/10/15 23:26:04 INFO http request request_id=dccdb858-4c62-496f-b18b-5448db16b79d method=PATCH route=/api/v1/teacher/assignments/:id status=400 duration_ms=8
+2026/10/15 23:26:04 INFO http request request_id=aec91160-8f68-4274-9fcb-291b495e5f3e method=DELETE route=/api/v1/teacher/assignments/:id status=409 duration_ms=22
+=== RUN   TestG05Assignments/upcoming_preview_and_parent_visibility_no_history_content_bypass
+2026/10/15 23:26:04 INFO http request request_id=239d5f82-6275-4b8b-a0dd-70468ba47b21 method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=22
+2026/10/15 23:26:04 INFO http request request_id=e0bf0751-7a0a-4d11-9d52-69adb4d8fb0d method=PATCH route=/api/v1/teacher/assignments/:id status=200 duration_ms=29
+2026/10/15 23:26:04 INFO http request request_id=ec492a4a-84c2-4431-88a3-42b16ad024d3 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=29
+2026/10/15 23:26:04 INFO http request request_id=474c11b6-0725-4c1c-8e49-de48519b616b method=GET route=/api/v1/student/assignments/:id status=200 duration_ms=21
+2026/10/15 23:26:04 INFO http request request_id=49f5574a-8ce1-442d-acd7-6310f794b495 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=19
+2026/10/15 23:26:04 INFO http request request_id=5a4601eb-62cf-439d-8b70-cdd8b5f8a790 method=GET route=/api/v1/student/assignments/:id status=404 duration_ms=18
+2026/10/15 23:26:04 INFO http request request_id=43ffec7e-b518-4153-ab61-43b15caab48e method=GET route=/api/v1/student/assignments/:id/history status=200 duration_ms=20
+2026/10/15 23:26:04 INFO http request request_id=951a75e3-465d-45d0-86fd-3406a8726e3f method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=19
+=== RUN   TestG05Assignments/concurrent_idempotent_submit_hash_conflict_and_attempt_limit
+2026/10/15 23:26:04 INFO http request request_id=657a3ef0-4bcb-4949-a7db-1787eb7c98e2 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=18
+2026/10/15 23:26:04 INFO http request request_id=8fb58cb6-775c-4b60-b2cc-5adce2571187 method=POST route=/api/v1/student/assignments/:id/submissions status=409 duration_ms=13
+2026/10/15 23:26:04 INFO http request request_id=2220cf43-442c-422a-8fd8-4cca2e8fdd09 method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=30
+2026/10/15 23:26:04 INFO http request request_id=653af3dc-82cc-4503-90b1-9a09307f5681 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=33
+2026/10/15 23:26:04 INFO http request request_id=bca73fc0-14b4-49fe-a165-1ea19a178851 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=24
+2026/10/15 23:26:04 INFO http request request_id=706bb116-6280-485e-a27c-cb5d28c350cf method=POST route=/api/v1/student/assignments/:id/submissions status=409 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=1fe53134-0f54-405a-a66e-dfa17a2b4045 method=POST route=/api/v1/student/assignments/:id/submissions status=400 duration_ms=7
+=== RUN   TestG05Assignments/draft_grade_zero_return_regrade_privacy_and_highest_returned
+2026/10/15 23:26:05 INFO http request request_id=4fed7ced-de31-4bae-a859-b77ef97463e7 method=GET route=/api/v1/teacher/assignment-submissions/:id status=200 duration_ms=16
+2026/10/15 23:26:05 INFO http request request_id=c4d016f4-6761-497b-bb8a-47932e301af4 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=409 duration_ms=15
+2026/10/15 23:26:05 INFO http request request_id=3e6babca-e96d-4a50-abfa-ccb3ed6c5670 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=24
+2026/10/15 23:26:05 INFO http request request_id=ccb8f3ab-4d5a-4166-8c40-37363e0d28a4 method=GET route=/api/v1/student/assignments/:id status=200 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=db65f829-b3c5-45ca-9212-3dc87c4d23d3 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+2026/10/15 23:26:05 INFO http request request_id=6de5f055-8eec-434c-b197-657e3326692e method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=23
+2026/10/15 23:26:05 INFO http request request_id=975cec3d-d95d-4e65-9e53-7215ef4e279c method=GET route=/api/v1/student/assignments/:id status=200 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=0c483c1a-ebce-4318-80b4-854b0db5f2f7 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+2026/10/15 23:26:05 INFO http request request_id=8a1f2fd3-4af5-4060-a17a-4a1a2af89d02 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=c39055e5-e3d5-4722-a454-300cc5566b24 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=21
+2026/10/15 23:26:05 INFO http request request_id=28ce3e43-c339-4892-a6bb-b4b91cf7583a method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+2026/10/15 23:26:05 INFO http request request_id=e3df38bd-d4f5-408a-b63f-249ebfcf3085 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=400 duration_ms=16
+=== RUN   TestG05Assignments/submission_deadline_due_inclusive_cutoff_exclusive_and_retry_after_close
+2026/10/15 23:26:05 INFO http request request_id=a47ad1d4-f4a0-404f-ac08-bf0c552edfd6 method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=6035c145-89bc-4446-8a9d-5d0a31774548 method=PATCH route=/api/v1/teacher/assignments/:id status=200 duration_ms=31
+2026/10/15 23:26:05 INFO http request request_id=2336e8ce-ebf4-4ea5-8afa-0132b5d36d86 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=28
+2026/10/15 23:26:05 INFO http request request_id=93fe9a2c-58a6-4d00-a0b9-04eb48d760d8 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=d308b237-d4db-41f3-b5fc-3647a262a138 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=24
+2026/10/15 23:26:05 INFO http request request_id=da6aa113-5f57-4c39-90eb-6d6a4e5569ae method=POST route=/api/v1/student/assignments/:id/submissions status=409 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=80cd8c4d-f4a1-4c16-a117-b30c7dec3a64 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=13
+=== RUN   TestG05Assignments/private_submission_files_sealed_owner_scope_and_one_attempt_only
+2026/10/15 23:26:05 INFO http request request_id=eda5b031-e606-4ee8-a7c3-12792c684375 method=POST route=/api/v1/student/assignments/:id/files/upload-url status=201 duration_ms=27
+2026/10/15 23:26:05 INFO http request request_id=d24c6f99-f25a-469a-9eb2-3b899ab14c1f method=POST route=/api/v1/student/assignment-files/:id/confirm status=404 duration_ms=12
+2026/10/15 23:26:05 INFO http request request_id=42933671-040b-4232-9507-b8c8dd180583 method=POST route=/api/v1/student/assignment-files/:id/confirm status=201 duration_ms=74
+2026/10/15 23:26:05 INFO http request request_id=e153d286-acdd-4fd5-a8b4-faf7b9b2b966 method=POST route=/api/v1/student/assignment-files/:id/confirm status=201 duration_ms=23
+2026/10/15 23:26:05 INFO http request request_id=cd4c97d1-f3b6-4499-aab7-e8a1f1705518 method=GET route=/api/v1/assignment-files/:id/access status=404 duration_ms=11
+2026/10/15 23:26:05 INFO http request request_id=063ee2e5-da11-46b1-a595-026519daa8e4 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=24
+2026/10/15 23:26:05 INFO http request request_id=7dd04287-579d-4ace-8e81-0d6fd34dc28c method=GET route=/api/v1/assignment-files/:id/access status=200 duration_ms=19
+2026/10/15 23:26:05 INFO http request request_id=fa447b8c-f411-47a2-9da8-a6f52da4704e method=GET route=/api/v1/assignment-files/:id/access status=404 duration_ms=14
+2026/10/15 23:26:05 INFO http request request_id=082632e9-509f-4849-9a4c-51890d051310 method=POST route=/api/v1/student/assignments/:id/submissions status=400 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=8c8a884b-c012-4cb9-9b21-c1a3cc183108 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=21
+2026/10/15 23:26:05 INFO http request request_id=e09c3ae6-eea3-49f1-9f00-33fd7ccd777f method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+=== RUN   TestG05Assignments/late_enrollment_explicit_extension_and_excuse_preserve_history
+2026/10/15 23:26:05 INFO http request request_id=59c86b18-d0ac-4264-88fd-d36cbcebdbd6 method=GET route=/api/v1/student/assignments/:id status=404 duration_ms=12
+2026/10/15 23:26:05 INFO http request request_id=d01fe50b-7a7a-43ba-abfa-016cc15e53ae method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=fc7a6c56-2c0d-4483-9b65-f29d5e9869ac method=POST route=/api/v1/teacher/assignments/:id/recipients/:studentId/exception status=201 duration_ms=32
+2026/10/15 23:26:05 INFO http request request_id=1fd4347f-15b1-4106-8123-6019fa3a6253 method=GET route=/api/v1/student/assignments/:id status=200 duration_ms=21
+2026/10/15 23:26:05 INFO http request request_id=9ec35be7-2bb3-4d4a-b0d0-5c80998071ae method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=19
+2026/10/15 23:26:05 INFO http request request_id=42a9e263-473b-4e8d-8aff-bbacc81c468f method=PATCH route=/api/v1/teacher/assignments/:id/recipients/:studentId/excuse status=200 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=46c2e921-f9a2-4208-a923-2d135939cf63 method=POST route=/api/v1/student/assignments/:id/submissions status=409 duration_ms=20
+2026/10/15 23:26:05 INFO http request request_id=8b4ca5f9-64b5-4ebd-ab5b-eef94ca0c9bb method=PATCH route=/api/v1/teacher/assignments/:id/recipients/:studentId/excuse status=200 duration_ms=18
+=== RUN   TestG05Assignments/source_grade_failure_rolls_back_return_audit_notification_and_outbox
+2026/10/15 23:26:05 INFO http request request_id=e0329d96-d4fa-48c8-9dc0-3bd206fa2e25 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=22
+2026/10/15 23:26:05 INFO http request request_id=58fc944d-8645-4c8c-9389-4112fa372782 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=22
+2026/10/15 23:26:06 INFO http request request_id=8e3515b6-f336-4d54-a943-368e83dcec8f method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+=== RUN   TestG05Assignments/content_guards_reject_unsettled_archive_and_show
+2026/10/15 23:26:06 INFO http request request_id=37e93ade-9ca3-4789-9c4d-9e908154f65e method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=409 duration_ms=18
+2026/10/15 23:26:06 INFO http request request_id=8646b3fd-b0fc-4bb6-a642-0b43359d18df method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=19
+2026/10/15 23:26:06 INFO http request request_id=7a5ac612-524f-45f1-ad92-aa45333e26a5 method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=20
+2026/10/15 23:26:06 INFO http request request_id=d69ea45a-593d-4c47-aa3c-c44894ef1ecb method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=21
+2026/10/15 23:26:06 INFO http request request_id=1b764422-dfee-4cc1-bf5d-04a84636f8da method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=26
+2026/10/15 23:26:06 INFO http request request_id=93fba247-3f9d-46a5-b4b4-8b869822c1ed method=DELETE route=/api/v1/teacher/lessons/:id status=409 duration_ms=20
+2026/10/15 23:26:06 INFO http request request_id=079a3a2a-166f-4571-956a-513f3c6e9437 method=POST route=/api/v1/teacher/lessons/:id/resources status=201 duration_ms=22
+2026/10/15 23:26:06 INFO http request request_id=f0e00fa0-e41e-4bd8-8163-128f09966bba method=POST route=/api/v1/teacher/lesson-resources/:id/show-to-students status=409 duration_ms=19
+=== RUN   TestG05Assignments/never_published_delete_and_foreign_tenant_permission_boundary
+2026/10/15 23:26:06 INFO http request request_id=2fc949e2-394b-4be5-a3e9-39e763cc5c03 method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=21
+2026/10/15 23:26:06 INFO http request request_id=fcff56a8-9157-47a9-b8db-5a5b1019b13f method=DELETE route=/api/v1/teacher/assignments/:id status=200 duration_ms=21
+2026/10/15 23:26:06 INFO http request request_id=56820d5f-7683-4d0e-9cd0-2d7d94ffc68f method=GET route=/api/v1/teacher/assignments/:id status=401 duration_ms=4
+=== RUN   TestG05Assignments/republish_retains_audience_notifications_and_extension_is_monotonic
+2026/10/15 23:26:06 INFO http request request_id=6632c033-1f2c-4ef5-bae3-888bb975cef6 method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=19
+2026/10/15 23:26:06 INFO http request request_id=5d2cb165-660f-40e6-96ce-76a6d68aea8c method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=19
+2026/10/15 23:26:06 INFO http request request_id=554ee4b6-6052-4c0d-9ae6-ceca4e61897d method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=21
+2026/10/15 23:26:06 INFO http request request_id=57b34d5b-3430-460e-a3bd-2af4a4f62687 method=POST route=/api/v1/teacher/assignments/:id/recipients/:studentId/exception status=409 duration_ms=24
+2026/10/15 23:26:06 INFO http request request_id=c427b00c-0d6b-4c32-a151-b71e9ade50b8 method=PATCH route=/api/v1/teacher/assignments/:id status=400 duration_ms=8
+=== RUN   TestG05Assignments/file_validation_total_size_and_unused_quota_cleanup
+2026/10/15 23:26:06 INFO http request request_id=a404610a-6555-4887-ae3b-af1457768ba3 method=POST route=/api/v1/student/assignments/:id/files/upload-url status=400 duration_ms=8
+2026/10/15 23:26:06 INFO http request request_id=19b2c54c-7368-4807-a0a8-5f450fef01dc method=POST route=/api/v1/student/assignments/:id/files/upload-url status=400 duration_ms=7
+2026/10/15 23:26:06 INFO http request request_id=c665e649-59ed-4b19-95b8-9b47efead194 method=POST route=/api/v1/student/assignments/:id/files/upload-url status=400 duration_ms=7
+2026/10/15 23:26:06 INFO http request request_id=db39eac1-4397-430f-9bfe-fec787d93159 method=POST route=/api/v1/student/assignments/:id/files/upload-url status=201 duration_ms=21
+2026/10/15 23:26:06 INFO http request request_id=9b0db8f3-4187-49cb-a91b-a01f63f0b291 method=POST route=/api/v1/student/assignment-files/:id/confirm status=400 duration_ms=38
+2026/10/15 23:26:06 INFO http request request_id=f1d02be2-e0ab-4ba6-bdaa-bf6be7654152 method=POST route=/api/v1/student/assignment-files/:id/confirm status=201 duration_ms=71
+2026/10/15 23:26:06 INFO http request request_id=89379db2-64c1-44e1-a6ec-6d243b584933 method=GET route=/api/v1/assignment-files/:id/access status=404 duration_ms=12
+2026/10/15 23:26:06 INFO http request request_id=4350e67d-b487-4e74-bdb1-f2d06c7ad2bf method=POST route=/api/v1/student/assignments/:id/submissions status=400 duration_ms=20
+2026/10/15 23:26:06 INFO http request request_id=464ebbc6-cdc6-4984-814e-db9e970792cd method=POST route=/api/v1/student/assignments/:id/submissions status=400 duration_ms=21
+=== RUN   TestG05Assignments/source_configuration_reconcile_keeps_draft_and_published_snapshots
+2026/10/15 23:26:06 INFO http request request_id=573e6b89-409a-41b6-95e8-597502d1b597 method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=20
+2026/10/15 23:26:06 INFO http request request_id=7e862374-a809-47f0-9787-4a506ca8e52d method=PATCH route=/api/v1/teacher/assignments/:id status=200 duration_ms=33
+=== RUN   TestG05Assignments/withdraw_rejoin_requires_new_grant_but_own_history_and_files_survive
+2026/10/15 23:26:06 INFO http request request_id=411a07e1-0a72-4b17-90fa-dc186ad5f6a4 method=GET route=/api/v1/student/assignments/:id status=404 duration_ms=15
+2026/10/15 23:26:06 INFO http request request_id=46d72f7b-e120-449c-9b93-93805b081787 method=GET route=/api/v1/student/assignments/:id/history status=200 duration_ms=16
+2026/10/15 23:26:06 INFO http request request_id=45630593-7205-4668-8347-d757744cf0ae method=GET route=/api/v1/student/assignments/history status=200 duration_ms=38
+2026/10/15 23:26:06 INFO http request request_id=85ef44bb-486b-4a13-86cb-c571dfa26565 method=GET route=/api/v1/assignment-files/:id/access status=200 duration_ms=17
+2026/10/15 23:26:06 INFO http request request_id=5d82288c-3e71-44fb-8e62-aa43a4c3d84d method=GET route=/api/v1/student/assignments/:id status=404 duration_ms=19
+2026/10/15 23:26:06 INFO http request request_id=737dec76-774a-4067-ab40-7f7544c07cba method=GET route=/api/v1/student/assignments status=200 duration_ms=41
+=== RUN   TestG05Assignments/registered_closure_validator_blocks_pending_submissions
+2026/10/15 23:26:06 INFO http request request_id=d701e93a-3b54-4130-8237-5939f6b92501 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=22
+2026/10/15 23:26:06 INFO http request request_id=0cc86a3b-0a28-42f8-a238-434ef43d13b7 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=22
+2026/10/15 23:26:06 INFO http request request_id=9efff3e3-ee4f-40d4-9b4d-59d1c3474939 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=24
+2026/10/15 23:26:06 INFO http request request_id=329ea439-282f-415e-bade-484a77a5b837 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+2026/10/15 23:26:06 INFO http request request_id=115add4e-d210-4fa5-876a-e6a5d88fcbe2 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=22
+2026/10/15 23:26:06 INFO http request request_id=bb0c9860-c247-4eb1-9203-ba5a5e5d4389 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=23
+2026/10/15 23:26:07 INFO http request request_id=d4986165-9520-4318-9a9f-c303637982c4 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=409 duration_ms=17
+2026/10/15 23:26:07 INFO http request request_id=a4bf2790-695d-4f5a-959e-b81c558720da method=GET route=/api/v1/teacher/assignments/:id status=200 duration_ms=20
+=== RUN   TestG05Assignments/outbox_inbox_idempotence_and_database_history_protection
+--- PASS: TestG05Assignments (8.21s)
+    --- PASS: TestG05Assignments/draft_crud_permissions_frozen_audience_and_pending_grade_core (0.25s)
+    --- PASS: TestG05Assignments/upcoming_preview_and_parent_visibility_no_history_content_bypass (0.18s)
+    --- PASS: TestG05Assignments/concurrent_idempotent_submit_hash_conflict_and_attempt_limit (0.18s)
+    --- PASS: TestG05Assignments/draft_grade_zero_return_regrade_privacy_and_highest_returned (0.26s)
+    --- PASS: TestG05Assignments/submission_deadline_due_inclusive_cutoff_exclusive_and_retry_after_close (0.17s)
+    --- PASS: TestG05Assignments/private_submission_files_sealed_owner_scope_and_one_attempt_only (0.31s)
+    --- PASS: TestG05Assignments/late_enrollment_explicit_extension_and_excuse_preserve_history (0.18s)
+    --- PASS: TestG05Assignments/source_grade_failure_rolls_back_return_audit_notification_and_outbox (0.09s)
+    --- PASS: TestG05Assignments/content_guards_reject_unsettled_archive_and_show (0.17s)
+    --- PASS: TestG05Assignments/never_published_delete_and_foreign_tenant_permission_boundary (0.05s)
+    --- PASS: TestG05Assignments/republish_retains_audience_notifications_and_extension_is_monotonic (0.10s)
+    --- PASS: TestG05Assignments/file_validation_total_size_and_unused_quota_cleanup (0.25s)
+    --- PASS: TestG05Assignments/source_configuration_reconcile_keeps_draft_and_published_snapshots (0.07s)
+    --- PASS: TestG05Assignments/withdraw_rejoin_requires_new_grant_but_own_history_and_files_survive (0.16s)
+    --- PASS: TestG05Assignments/registered_closure_validator_blocks_pending_submissions (0.20s)
+    --- PASS: TestG05Assignments/outbox_inbox_idempotence_and_database_history_protection (0.02s)
+PASS
+ok  	estude.local/backend/tests/integration	9.277s
+ Container estude-g01-test-361673-redis-1 Stopping 
+ Container estude-g01-test-361673-postgres-1 Stopping 
+ Container estude-g01-test-361673-postgres-1 Stopped 
+ Container estude-g01-test-361673-postgres-1 Removing 
+ Container estude-g01-test-361673-postgres-1 Removed 
+ Container estude-g01-test-361673-redis-1 Stopped 
+ Container estude-g01-test-361673-redis-1 Removing 
+ Container estude-g01-test-361673-redis-1 Removed 
+ Network estude-g01-test-361673_default Removing 
+ Network estude-g01-test-361673_default Removed 

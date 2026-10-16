@@ -1,0 +1,28 @@
+?   	estude.local/backend/cmd/api	[no test files]
+?   	estude.local/backend/cmd/control	[no test files]
+?   	estude.local/backend/cmd/dispatcher	[no test files]
+?   	estude.local/backend/cmd/estude	[no test files]
+?   	estude.local/backend/cmd/provisioner	[no test files]
+?   	estude.local/backend/cmd/scheduler	[no test files]
+?   	estude.local/backend/cmd/worker	[no test files]
+ok  	estude.local/backend/internal/modules/academic	1.103s
+ok  	estude.local/backend/internal/modules/assignments	1.227s
+ok  	estude.local/backend/internal/modules/content	1.273s
+?   	estude.local/backend/internal/modules/control	[no test files]
+ok  	estude.local/backend/internal/modules/gradebook	1.212s
+?   	estude.local/backend/internal/modules/identity	[no test files]
+?   	estude.local/backend/internal/modules/notifications	[no test files]
+ok  	estude.local/backend/internal/modules/questionbank	1.168s
+?   	estude.local/backend/internal/platform/adapters	[no test files]
+ok  	estude.local/backend/internal/platform/config	1.082s
+?   	estude.local/backend/internal/platform/database	[no test files]
+?   	estude.local/backend/internal/platform/jobs	[no test files]
+?   	estude.local/backend/internal/platform/mailer	[no test files]
+?   	estude.local/backend/internal/platform/saas	[no test files]
+ok  	estude.local/backend/internal/platform/security	2.624s
+ok  	estude.local/backend/internal/platform/storage	1.292s
+?   	estude.local/backend/internal/platform/telemetry	[no test files]
+ok  	estude.local/backend/internal/platform/tenancy	1.057s
+ok  	estude.local/backend/internal/transport/httpapi	1.106s
+?   	estude.local/backend/migrations	[no test files]
+ok  	estude.local/backend/tests/integration	1.040s

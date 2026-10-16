@@ -1,0 +1,369 @@
+{
+  "date": "2026-10-15",
+  "status": "PASS",
+  "scope": "Independent estude-saas-admin source/build/runtime; early G12.3 functional and browser acceptance, not whole G12 or production rollout",
+  "applications": {
+    "school": {
+      "source": "../estude-frontend",
+      "port": 8091,
+      "pageRoutes": 104
+    },
+    "saasAdmin": {
+      "source": "../estude-saas-admin",
+      "port": 3005,
+      "pageRoutes": 3,
+      "controlAPI": "same-origin /api/platform/v1 -> Go 8092"
+    }
+  },
+  "counts": {
+    "integrationSubtests": 57,
+    "consoleSubtests": 7,
+    "goUnitTests": 9,
+    "schoolFrontendUnitTests": 257,
+    "adminUnitTests": 7
+  },
+  "integrationCases": [
+    "TestSaaSConsole/operator_cookie_origin_host_and_auth_boundary",
+    "TestSaaSConsole/onboarding_validation_queue_privacy_and_atomic_worker",
+    "TestSaaSConsole/directory_search_pagination_plan_detail_usage_and_audit",
+    "TestSaaSConsole/status_conflict_tenant_revocation_and_reactivation",
+    "TestSaaSConsole/failure_rolls_back_schema_and_erases_hash",
+    "TestSaaSConsole/real_chrome_console",
+    "TestSaaSConsole/logout_revokes_cookie_session",
+    "TestSaaSFoundation/database_roles_and_transaction_isolation",
+    "TestSaaSFoundation/tenant_provisioning_rolls_back_atomically",
+    "TestSaaSFoundation/tenant_bound_login_sessions_and_refresh_reuse",
+    "TestSaaSFoundation/http_host_spoofing_cross_tenant_and_permission_revocation",
+    "TestSaaSFoundation/http_login_cookie_contract_and_strict_json",
+    "TestSaaSFoundation/idempotent_consumer_and_transactional_rollback",
+    "TestSaaSFoundation/consumer_failure_rolls_back_inbox_and_effect",
+    "TestSaaSFoundation/suspension_blocks_requests_and_jobs",
+    "TestSaaSFoundation/real_redis_outbox_worker_end_to_end",
+    "TestG01Platform/operator_credentials_audience_database_roles_and_revision",
+    "TestG01Platform/plan_assignment_and_entitlement",
+    "TestG01Platform/quota_concurrency_idempotency_capture_release",
+    "TestG01Platform/subscription_renewal_revision_and_storage_lifetime_bucket",
+    "TestG01Platform/quota_idempotency_expired_subscription_and_rollback",
+    "TestG01Platform/schema_version_missing_future_checksum_and_upgrade",
+    "TestG01Platform/http_error_envelope_readiness_and_trusted_proxy",
+    "TestG01Platform/control_http_host_portal_separation_and_logout",
+    "TestG01Platform/s3_signed_upload_seal_download_tenant_and_orphan_isolation",
+    "TestG01Platform/smtp_data_acceptance_encryption_dedupe_and_ambiguous_recovery",
+    "TestG01Platform/queue_loss_reconcile_dlq_audited_replay_and_ack_guard",
+    "TestG01Platform/scheduler_concurrency_retention_preserves_unacknowledged_work",
+    "TestG02Identity/default_password_settings_create_three_roles_no_secret_response",
+    "TestG02Identity/account_filters_profile_null_dates_validation_and_tenant_scope",
+    "TestG02Identity/first_login_gate_otp_encrypted_outbox_wrong_attempts_and_atomic_completion",
+    "TestG02Identity/reset_password_no_enumeration_portal_scope_one_use_and_session_revocation",
+    "TestG02Identity/otp_password_snapshot_pending_state_expiry_and_new_password_validation",
+    "TestG02Identity/policy_revision_empty_default_union_protected_manager_and_group_rules",
+    "TestG02Identity/otp_concurrent_consume_and_per_scope_send_limit",
+    "TestG02Identity/default_group_self_lockout_union_and_creation_escalation_guards",
+    "TestG02Identity/concurrent_policy_writers_compare_revision_and_stale_actor_fails",
+    "TestG02Identity/status_and_role_changes_revoke_access_and_refresh",
+    "TestG02Identity/excel_all_templates_atomic_import_formulas_and_filtered_export",
+    "TestG02Identity/avatar_storage_public_facade_tenant_boundary_and_quota_reclaim",
+    "TestG02Identity/refresh_rotation_concurrent_reuse_logout_devices_and_cleanup",
+    "TestG02Identity/append_only_audit_and_registered_portal_isolation",
+    "TestG02Identity/excel_10000_row_limit_batch_outbox_audit_and_formula_safe_export",
+    "TestG03Academic/calendar_local_boundaries_unique_active_and_crud",
+    "TestG03Academic/subjects_thpt_components_and_atomic_import_effects",
+    "TestG03Academic/classes_roster_homeroom_and_enrollment_history",
+    "TestG03Academic/subject_teacher_intervals_role_scope_and_identity_projection",
+    "TestG03Academic/parent_pending_approve_revoke_reject_reactivate_metadata_redaction",
+    "TestG03Academic/all_fifteen_course_routes_stay_paused",
+    "TestG03Academic/concurrent_enrollment_and_parent_decisions_are_serialized",
+    "TestG03Academic/term_gate_shared_writer_excludes_close_and_checks_scope",
+    "TestG03Academic/tenant_rbac_schema_and_immutable_audit_boundaries",
+    "TestG03Academic/parent_read_gate_revocation_and_interval_constraints",
+    "TestG03Academic/subject_import_1000_row_boundary_and_reject_1001_without_writes",
+    "TestG03Academic/prepared_fixture_course_reads_respect_role_status_and_membership",
+    "TestG03Academic/closure_checklist_and_registered_source_validator_share_transaction",
+    "TestG03Academic/transactional_outbox_inbox_invalidation_and_rollback"
+  ],
+  "checks": [
+    "Independent admin npm dependencies/lockfile/Next config and standalone Dockerfile",
+    "Admin lint/typecheck and HTTP proxy/tenant link tests",
+    "Next admin production build and real Chrome against isolated Go/PostgreSQL/Redis fixtures",
+    "No school FE process or test proxy needed by the admin browser fixture",
+    "School frontend build and 257 unit tests after removing embedded admin",
+    "Standalone admin container smoke: root/login redirects, UI 200, Go auth 401, tenant Host/API 404",
+    "Local operator login/me/logout verified through admin container; Go 8090/8092 remained ready"
+  ],
+  "sourceManifest": [
+    {
+      "file": "../README.md",
+      "sha256": "56f6c0e5e60d3ffb2cc41dacb9c2ae01758745a43d779817ead29764e25acc1c"
+    },
+    {
+      "file": "../estude-frontend/.env.example",
+      "sha256": "f4b69c0ebabc20ab2b13149d7580aa150b887973ca12ddc216a5d879857ee612"
+    },
+    {
+      "file": "../estude-frontend/README.md",
+      "sha256": "b01fce382cb04e63be08d503aff73669f258ec2545a140e58d3aba4d0c3ec787"
+    },
+    {
+      "file": "../estude-frontend/app/layout.tsx",
+      "sha256": "9dfba687fe5a43427521dcdfc8c3ffefcf89ce953b6ac64a90f0aceccdb7ecf1"
+    },
+    {
+      "file": "../estude-frontend/middleware.ts",
+      "sha256": "d685dd11c1dd0554273fd7984c4aa4098626c88791e8c127708f27589023ab7d"
+    },
+    {
+      "file": "../estude-frontend/package.json",
+      "sha256": "ed3d0c02d4e390f58850311d354132ade807c4e891a1d7d164a07e3eab710e24"
+    },
+    {
+      "file": "../estude-frontend/scripts/dev-saas-proxy.mjs",
+      "sha256": "a36466509ba38866a40625d4fbd155c416ebe21ccbc592cbd8a609c436e0e1ea"
+    },
+    {
+      "file": "../estude-saas-admin/.dockerignore",
+      "sha256": "e1cd11dc99834c712b4050412dea113d6346be4b6b21484b530ddce80959dbd8"
+    },
+    {
+      "file": "../estude-saas-admin/.env.example",
+      "sha256": "9acd7722a5b3352e6f43f71189742d47bd3619863da387f7250d84b1d742d091"
+    },
+    {
+      "file": "../estude-saas-admin/.github/workflows/ci.yml",
+      "sha256": "7eb7b74af9fb6a588ebc1d0a96c3a1d331320c25fc0682f4b50b4e5a28f3fe0e"
+    },
+    {
+      "file": "../estude-saas-admin/.gitignore",
+      "sha256": "ac74db9cdd2d05d0f8bd4dd8dd026ec2b04b366c30e55c1f922d05002d0f8401"
+    },
+    {
+      "file": "../estude-saas-admin/Dockerfile",
+      "sha256": "fdfa1c3a3c18555671155cb891c1d16f86085cae479fee5071b3776cd67d180c"
+    },
+    {
+      "file": "../estude-saas-admin/README.md",
+      "sha256": "a05a745c94c98f6d04f57a4c130e2b26620ed6da9bb23ee434d943eedfd65dfe"
+    },
+    {
+      "file": "../estude-saas-admin/app/api/platform/v1/[...path]/route.ts",
+      "sha256": "72e6ccc1aa3ffd2d1f5070f631453959a28e2e3ba7576d9a6a250be3f2ceab06"
+    },
+    {
+      "file": "../estude-saas-admin/app/globals.css",
+      "sha256": "9d1995cc6ab8acaccf1c96c08ea47a092e328d067888bf6b9ad0826bdc063ffa"
+    },
+    {
+      "file": "../estude-saas-admin/app/healthz/route.ts",
+      "sha256": "d9c993c03e07fc0df43948dcb4ac09b3406b1f0dfe6cf56e2a8ee42c2470e838"
+    },
+    {
+      "file": "../estude-saas-admin/app/layout.tsx",
+      "sha256": "94d8a2a41f1ab0556708cbfdf3b6badbc825a0461c2a16e8167acdbd2ed7c308"
+    },
+    {
+      "file": "../estude-saas-admin/app/login/page.tsx",
+      "sha256": "5dbf0de15f2edb199719cc0b0b3e9627b66b257e5395cd4744a86337f912261d"
+    },
+    {
+      "file": "../estude-saas-admin/app/page.tsx",
+      "sha256": "5dbf0de15f2edb199719cc0b0b3e9627b66b257e5395cd4744a86337f912261d"
+    },
+    {
+      "file": "../estude-saas-admin/app/platform/page.tsx",
+      "sha256": "752cecb584f8f379a9a875c7d0b39be5d69d1c6fdc0431eaa0c6ca9adb5186bd"
+    },
+    {
+      "file": "../estude-saas-admin/components/platform/console-ui.tsx",
+      "sha256": "200d8617652130a4932dac093e8cea10e2cdda7008d4c3b1755d6bc3af0f5918"
+    },
+    {
+      "file": "../estude-saas-admin/components/platform/platform-console.tsx",
+      "sha256": "5aa111277d732429ce4c3aa68dd1a0a03b4e200e81da35d87c2d4b78c2a5cc74"
+    },
+    {
+      "file": "../estude-saas-admin/components/platform/tenant-panel.tsx",
+      "sha256": "254f955f81d17efb56aaa2165a4f411f347e6d5d435cf825baa34a38e5c527f4"
+    },
+    {
+      "file": "../estude-saas-admin/eslint.config.mjs",
+      "sha256": "71f1fae72a07418085887df1004afeb9159f9516ac9b3ab6c16b316b0db4d15f"
+    },
+    {
+      "file": "../estude-saas-admin/lib/control-proxy.ts",
+      "sha256": "5e88df4be0dd66f2daaaf25b4d6376e63d7db9ad6fa351041b57731946af444d"
+    },
+    {
+      "file": "../estude-saas-admin/lib/platform-api.ts",
+      "sha256": "1f10a78dc3533d09547fa91ddd5586ec910376656faf9947e9bef4a2edb854f0"
+    },
+    {
+      "file": "../estude-saas-admin/lib/tenant-portal.ts",
+      "sha256": "780938a49121e8672f549221497e9e798ef212b4fc4eaf5fd69131e100ad692d"
+    },
+    {
+      "file": "../estude-saas-admin/next.config.mjs",
+      "sha256": "def36ff976ac4aaaf69c5924c6f3bae510a7632623e279eb3f8b887e47f9ee9e"
+    },
+    {
+      "file": "../estude-saas-admin/package-lock.json",
+      "sha256": "7289aa8243b270957f5b68f3c0a5a7fc54c37888762a40ae337611b45da3c9a0"
+    },
+    {
+      "file": "../estude-saas-admin/package.json",
+      "sha256": "27b7f9de4c6764796a5ad323005b00558c0f0b31f6e06cc3f22bd84814795d3a"
+    },
+    {
+      "file": "../estude-saas-admin/postcss.config.mjs",
+      "sha256": "145ed143ef88f2f6174cb922984db91de8b153c5ce209bee6c100c6a7a80e1fd"
+    },
+    {
+      "file": "../estude-saas-admin/scripts/smoke-container.mjs",
+      "sha256": "adfea5de9aefb03c1f96ce0adb132bea994f56185626813e312275b9d60a87dc"
+    },
+    {
+      "file": "../estude-saas-admin/tailwind.config.ts",
+      "sha256": "d52881b04c0990b826d7ba72655e9ff38e556ab4740c4a267369d268c93d24a8"
+    },
+    {
+      "file": "../estude-saas-admin/tests/control-proxy.test.mjs",
+      "sha256": "ecedf786d3caa77002718b683e1767a202043f7aead24dbfbb8fc91163e59278"
+    },
+    {
+      "file": "../estude-saas-admin/tsconfig.json",
+      "sha256": "da1d25b18e99594d0769d64c665f9d56f9c71238ac07e0a21ef173a23e93c6d4"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "sha256": "663f1a2fcf90c03e0c1bdb4212ecca7c8661204e2f19bd6b08c31aaefd2f0e77"
+    },
+    {
+      "file": "README.md",
+      "sha256": "e69ba365c25571ead1452380afeb1ed3a5b2cb6c326e6593a4f7bd33bca31784"
+    },
+    {
+      "file": "cmd/provisioner/main.go",
+      "sha256": "c8e22cca549d516747898b894b7510a991f40a936da388fbe83710d578f7b780"
+    },
+    {
+      "file": "compose.yml",
+      "sha256": "0dc6e90ba458a3cc6c6482475b9f28efcaa7f0b9b5cfb581c7053f45230bd05f"
+    },
+    {
+      "file": "deploy/nginx/default.conf",
+      "sha256": "c8e26be5a5f14a8e0f54ee60975aa4ca4a8c1776afbbef499bc55515b349e1c4"
+    },
+    {
+      "file": "docs/MIGRATION_PLAN.md",
+      "sha256": "7534b0a921c5f4a01670eb2ef1c34635f27baf9076eb1303071d351e57bebc6d"
+    },
+    {
+      "file": "docs/MIGRATION_SCOPE.json",
+      "sha256": "0bd6ddd30ed3c1fef6cedaff5c66968ea3a9ed81938c8d7d1a688ca05ba0a6bd"
+    },
+    {
+      "file": "docs/saas-console/README.md",
+      "sha256": "f50df2e29c23306882332035eabf603d6a557cae6f42b5f11b5ff26447e78bff"
+    },
+    {
+      "file": "docs/saas-console/evidence/acceptance.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "file": "docs/saas-console/evidence/acceptance.txt",
+      "sha256": "8d76b52a38c9c6a4e7553dde537224bd0991289dbcd6303a71493f3e04e21bbe"
+    },
+    {
+      "file": "docs/saas-console/evidence/admin-typecheck.txt",
+      "sha256": "143eccd2dcffe205bde003b90d921c232dbd89387e285ea86c9f93cca5150ba9"
+    },
+    {
+      "file": "docs/saas-console/evidence/admin-unit.txt",
+      "sha256": "d6472e4763f999cf93c960bc086779ecfa3dd92ec8f7f2b8460d7b5a29f850bb"
+    },
+    {
+      "file": "docs/saas-console/evidence/container-smoke.txt",
+      "sha256": "b89d7b9f27de740b6f639f0c0bee3763315f5d7ecd03d1fafcff8444dfd5e35b"
+    },
+    {
+      "file": "docs/saas-console/evidence/desktop.png",
+      "sha256": "d07cb020e21a288c160fddb4686f667bdc068452c53201e1915f439bb7cba14f"
+    },
+    {
+      "file": "docs/saas-console/evidence/docker-build.txt",
+      "sha256": "4b9444755499daa8b522c437cc0869215c9234ac91b01e49d70b684c943abefa"
+    },
+    {
+      "file": "docs/saas-console/evidence/frontend-lint.txt",
+      "sha256": "b28938e28b7d9eb746ed3829e517149f1817544980ceb7d66976f84656b80938"
+    },
+    {
+      "file": "docs/saas-console/evidence/frontend-unit.txt",
+      "sha256": "53b9746dae703944c2a2e869b855d30d93d14348c7a1f642baced5087d4ce76a"
+    },
+    {
+      "file": "docs/saas-console/evidence/go-checks.txt",
+      "sha256": "a0cf8354ae5041026fb1764c27a79f50668039284adc8d43ee658a5939873032"
+    },
+    {
+      "file": "docs/saas-console/evidence/mobile.png",
+      "sha256": "db05e1d2e1f0bc4412f642c8932b0d9b4a6d42ecd5ee4ad2e05cac4854874683"
+    },
+    {
+      "file": "docs/saas-console/evidence/school-build.txt",
+      "sha256": "b59d83b7e2e81d995218c0feabd3d458fd185903b2e8661918bec5fa3f2286da"
+    },
+    {
+      "file": "internal/modules/control/console.go",
+      "sha256": "5265d1571f20629ae40d5480b6ab97b7e57456de23d39d0b8fbba0cfbad03b52"
+    },
+    {
+      "file": "internal/modules/control/service.go",
+      "sha256": "5c3d4385f7f39ea805d6f333aedddc2a85136930c006f7b095992747d0597592"
+    },
+    {
+      "file": "internal/modules/identity/permissions.go",
+      "sha256": "04793731e802974f6a4776cccf3f0f207d6a51c591733fa769c8087b536bc173"
+    },
+    {
+      "file": "internal/transport/httpapi/console.go",
+      "sha256": "3479d4ee1aba203412abaf8c309ed3be58881b4416caf860e239ab7eca4b578d"
+    },
+    {
+      "file": "internal/transport/httpapi/platform.go",
+      "sha256": "98949deb0ffe77a1d094b7db7fde4b3bbf5f5dc12e2df31105fecdaa16a9dc8a"
+    },
+    {
+      "file": "migrations/control/004_saas_console.sql",
+      "sha256": "a0c9f9027efa34f9d2d1a3e530021b4d54c9f7c1697ef707a2b41130286c7e7d"
+    },
+    {
+      "file": "scripts/console/browser.cjs",
+      "sha256": "2abb196976b75c03848788767abeb932dbc4a023900f66025f904f60e4669090"
+    },
+    {
+      "file": "scripts/console/record-evidence.cjs",
+      "sha256": "10859bb83e3ad39af12daa16baff65bacae5a2fa206c994c05f5792bf1bbe674"
+    },
+    {
+      "file": "scripts/plan-migration.cjs",
+      "sha256": "d6d8ad3a1fbfea8ce8335b890dc126a7d0c3152cd09823c892c7f4fd470be152"
+    },
+    {
+      "file": "scripts/setup-console-local.py",
+      "sha256": "a32f42d3d4560f1d3d194036522cb043613281dcdf15e4b39b1c01dcf7dcb44e"
+    },
+    {
+      "file": "scripts/test-console.sh",
+      "sha256": "6ab758c2c4c29bc7297c64204e087aa234a60022d87b3b01bb702063f85f7e12"
+    },
+    {
+      "file": "tests/integration/console_test.go",
+      "sha256": "85e938742543dd1ebd9015eef74935066e36f49c2ed022dfb740cd3c3571bbb7"
+    }
+  ],
+  "limitations": [
+    "Full G12 learning dashboards and parent reports deferred",
+    "LMS job replay remains operator CLI; admin UI tracks provisioning requests",
+    "No payment gateway or production TLS/load/restore acceptance",
+    "Start the separate admin with npm run dev; school frontend is only needed when opening school portals"
+  ]
+}

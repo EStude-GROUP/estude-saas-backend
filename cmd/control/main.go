@@ -1,0 +1,73 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"estude.local/backend/internal/modules/control"
+	"estude.local/backend/internal/platform/config"
+	"estude.local/backend/internal/platform/database"
+	"estude.local/backend/internal/platform/jobs"
+	"estude.local/backend/internal/transport/httpapi"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("control API stopped")
+		os.Exit(1)
+	}
+}
+func run() error {
+	cfg, err := config.LoadControl()
+	if err != nil {
+		return err
+	}
+	if len(cfg.PlatformJWTSecret) < 32 || strings.HasPrefix(cfg.PlatformJWTSecret, "replace-with") || cfg.PlatformJWTSecret == cfg.JWTSecret {
+		return errors.New("PLATFORM_JWT_SECRET must be independent and at least 32 bytes")
+	}
+	dsn := os.Getenv("CONTROL_DATABASE_URL")
+	if dsn == "" {
+		return errors.New("CONTROL_DATABASE_URL required")
+	}
+	db, err := database.Open(dsn)
+	if err != nil {
+		return err
+	}
+	defer database.Close(db)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := database.CheckRuntimeRole(ctx, db, "estude_control"); err != nil {
+		return err
+	}
+	cache, _, err := jobs.Redis(cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer cache.Close()
+	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer}}
+	address := os.Getenv("CONTROL_HTTP_ADDR")
+	if address == "" {
+		address = ":8092"
+	}
+	server := &http.Server{Addr: address, Handler: app.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	errs := make(chan error, 1)
+	go func() { errs <- server.ListenAndServe() }()
+	select {
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return server.Shutdown(shutdown)
+	case err := <-errs:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	}
+}

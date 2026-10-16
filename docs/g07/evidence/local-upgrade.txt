@@ -1,0 +1,244 @@
+G07 local schema upgrade; existing volumes and tenant retained.
+migrate-control
+migrate-tenants
+docker compose --env-file .env --env-file .env.platform-local --profile app up -d --build api worker dispatcher scheduler
+ Image estude-saas-api Building 
+ Image estude-saas-worker Building 
+ Image estude-saas-dispatcher Building 
+ Image estude-saas-scheduler Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.07kB done
+#1 DONE 0.0s
+
+#2 [dispatcher internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.02kB done
+#2 DONE 0.0s
+
+#3 [scheduler internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 1.8s
+
+#4 [api internal] load metadata for docker.io/library/golang:1.25-bookworm
+#4 DONE 1.8s
+
+#5 [dispatcher internal] load .dockerignore
+#5 transferring context: 106B done
+#5 DONE 0.0s
+
+#6 [scheduler stage-1 1/4] FROM docker.io/library/debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
+#6 DONE 0.0s
+
+#7 [scheduler build 1/6] FROM docker.io/library/golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
+#7 DONE 0.0s
+
+#8 [api internal] load build context
+#8 transferring context: 448.35kB 0.0s done
+#8 DONE 0.0s
+
+#9 [dispatcher build 2/6] WORKDIR /src
+#9 CACHED
+
+#10 [dispatcher build 3/6] COPY go.mod go.sum ./
+#10 CACHED
+
+#11 [dispatcher build 4/6] RUN go mod download
+#11 CACHED
+
+#12 [dispatcher build 5/6] COPY . .
+#12 DONE 0.2s
+
+#13 [dispatcher build 6/6] RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/api ./cmd/api  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/worker ./cmd/worker  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/dispatcher ./cmd/dispatcher  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/control ./cmd/control  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/provisioner ./cmd/provisioner  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/scheduler ./cmd/scheduler  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/estude ./cmd/estude
+#13 DONE 37.1s
+
+#14 [api stage-1 3/4] WORKDIR /app
+#14 CACHED
+
+#15 [api stage-1 2/4] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata  && rm -rf /var/lib/apt/lists/*  && useradd --uid 10001 --create-home estude
+#15 CACHED
+
+#16 [api stage-1 4/4] COPY --from=build /out/ /app/
+#16 CACHED
+
+#15 [worker stage-1 2/4] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata  && rm -rf /var/lib/apt/lists/*  && useradd --uid 10001 --create-home estude
+#15 CACHED
+
+#14 [worker stage-1 3/4] WORKDIR /app
+#14 CACHED
+
+#17 [dispatcher] exporting to image
+#17 exporting layers 0.0s done
+#17 writing image sha256:a84f849f90317694d6cc96ba1eb62f673dfbda52ef962f9cd1e67164bdf60c4f 0.0s done
+#17 naming to docker.io/library/estude-saas-dispatcher
+#17 naming to docker.io/library/estude-saas-dispatcher 0.0s done
+#17 DONE 0.1s
+
+#18 [api] exporting to image
+#18 exporting layers 0.0s done
+#18 writing image sha256:cdc9ebc63c625f4372bb2b9226ebd3c442df1495dd3ae19f041cf86e8a1e889c 0.0s done
+#18 naming to docker.io/library/estude-saas-api 0.0s done
+#18 DONE 0.1s
+
+#19 [worker] exporting to image
+#19 exporting layers 0.0s done
+#19 writing image sha256:fe55dea456c112b1d74d5cdbf148668df9cc7b88d1c3b62d559ac1473d709320 0.0s done
+#19 naming to docker.io/library/estude-saas-worker 0.0s done
+#19 DONE 0.1s
+
+#20 [scheduler] exporting to image
+#20 exporting layers 0.0s done
+#20 writing image sha256:312cb20b1d9f94d9e301b1e8080086bdde6615f5417683897d4c6bf34f513e83 0.0s done
+#20 naming to docker.io/library/estude-saas-scheduler 0.0s done
+#20 DONE 0.1s
+
+#21 [dispatcher] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [scheduler] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [api] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [worker] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image estude-saas-worker Built 
+ Image estude-saas-api Built 
+ Image estude-saas-dispatcher Built 
+ Image estude-saas-scheduler Built 
+ Container estude-saas-redis-1 Running 
+ Container estude-saas-postgres-1 Running 
+ Container estude-saas-api-1 Recreate 
+ Container estude-saas-dispatcher-1 Recreate 
+ Container estude-saas-scheduler-1 Recreate 
+ Container estude-saas-worker-1 Recreate 
+ Container estude-saas-dispatcher-1 Recreated 
+ Container estude-saas-scheduler-1 Recreated 
+ Container estude-saas-api-1 Recreated 
+ Container estude-saas-worker-1 Recreated 
+ Container estude-saas-redis-1 Waiting 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-redis-1 Waiting 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-redis-1 Waiting 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-redis-1 Waiting 
+ Container estude-saas-redis-1 Healthy 
+ Container estude-saas-redis-1 Healthy 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-scheduler-1 Starting 
+ Container estude-saas-redis-1 Healthy 
+ Container estude-saas-api-1 Starting 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-dispatcher-1 Starting 
+ Container estude-saas-redis-1 Healthy 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-worker-1 Starting 
+ Container estude-saas-dispatcher-1 Started 
+ Container estude-saas-worker-1 Started 
+ Container estude-saas-scheduler-1 Started 
+ Container estude-saas-api-1 Started 
+docker compose --env-file .env --env-file .env.platform-local --profile control up -d --build control provisioner
+ Image estude-saas-provisioner Building 
+ Image estude-saas-control Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.09kB done
+#1 DONE 0.0s
+
+#2 [provisioner internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.02kB 0.0s done
+#2 DONE 0.0s
+
+#3 [provisioner internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 1.0s
+
+#4 [control internal] load metadata for docker.io/library/golang:1.25-bookworm
+#4 DONE 1.0s
+
+#5 [provisioner internal] load .dockerignore
+#5 transferring context: 106B done
+#5 DONE 0.0s
+
+#6 [control stage-1 1/4] FROM docker.io/library/debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
+#6 DONE 0.0s
+
+#7 [control build 1/6] FROM docker.io/library/golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
+#7 DONE 0.0s
+
+#8 [provisioner internal] load build context
+#8 transferring context: 86.30kB 0.0s done
+#8 DONE 0.0s
+
+#9 [provisioner build 2/6] WORKDIR /src
+#9 CACHED
+
+#10 [provisioner build 3/6] COPY go.mod go.sum ./
+#10 CACHED
+
+#11 [provisioner build 4/6] RUN go mod download
+#11 CACHED
+
+#12 [control build 5/6] COPY . .
+#12 DONE 0.1s
+
+#13 [control build 6/6] RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/api ./cmd/api  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/worker ./cmd/worker  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/dispatcher ./cmd/dispatcher  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/control ./cmd/control  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/provisioner ./cmd/provisioner  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/scheduler ./cmd/scheduler  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/estude ./cmd/estude
+#13 DONE 34.1s
+
+#14 [control stage-1 2/4] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata  && rm -rf /var/lib/apt/lists/*  && useradd --uid 10001 --create-home estude
+#14 CACHED
+
+#15 [control stage-1 3/4] WORKDIR /app
+#15 CACHED
+
+#16 [control stage-1 4/4] COPY --from=build /out/ /app/
+#16 CACHED
+
+#15 [provisioner stage-1 3/4] WORKDIR /app
+#15 CACHED
+
+#14 [provisioner stage-1 2/4] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata  && rm -rf /var/lib/apt/lists/*  && useradd --uid 10001 --create-home estude
+#14 CACHED
+
+#16 [provisioner stage-1 4/4] COPY --from=build /out/ /app/
+#16 CACHED
+
+#17 [provisioner] exporting to image
+#17 exporting layers done
+#17 writing image sha256:66b62b23b61fa4a0e58b924fadff18643dba01d979f099bd62b417039ee87cbb done
+#17 naming to docker.io/library/estude-saas-provisioner done
+#17 DONE 0.0s
+
+#18 [control] exporting to image
+#18 exporting layers done
+#18 writing image sha256:6a1f2ac7d63ea3a73e4d702923c4d8749ef46b937e224540e9b2cbea31b772fc done
+#18 naming to docker.io/library/estude-saas-control done
+#18 DONE 0.0s
+
+#19 [control] resolving provenance for metadata file
+#19 DONE 0.0s
+
+#20 [provisioner] resolving provenance for metadata file
+#20 DONE 0.0s
+ Image estude-saas-provisioner Built 
+ Image estude-saas-control Built 
+ Container estude-saas-redis-1 Running 
+ Container estude-saas-postgres-1 Running 
+ Container estude-saas-provisioner-1 Recreate 
+ Container estude-saas-control-1 Recreate 
+ Container estude-saas-provisioner-1 Recreated 
+ Container estude-saas-control-1 Recreated 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-postgres-1 Waiting 
+ Container estude-saas-redis-1 Waiting 
+ Container estude-saas-redis-1 Healthy 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-provisioner-1 Starting 
+ Container estude-saas-postgres-1 Healthy 
+ Container estude-saas-control-1 Starting 
+ Container estude-saas-provisioner-1 Started 
+ Container estude-saas-control-1 Started 
+PASS: school readiness HTTP 200
+PASS: control readiness HTTP 200
+PASS: demo-school tenant HTTP 200
+PASS: protected exam route HTTP 401
+PASS: all 8 local services running

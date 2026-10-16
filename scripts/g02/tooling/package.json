@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "playwright-core": "1.56.1"
+  },
+  "name": "estude-g02-browser-fixture",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolated Chrome and Next UI acceptance for Go identity"
+}

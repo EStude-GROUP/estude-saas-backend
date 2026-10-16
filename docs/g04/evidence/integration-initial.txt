@@ -1,0 +1,403 @@
+ Network estude-g01-test-254991_default Creating 
+ Network estude-g01-test-254991_default Created 
+ Container estude-g01-test-254991-postgres-1 Creating 
+ Container estude-g01-test-254991-redis-1 Creating 
+ Container estude-g01-test-254991-redis-1 Created 
+ Container estude-g01-test-254991-postgres-1 Created 
+ Container estude-g01-test-254991-postgres-1 Starting 
+ Container estude-g01-test-254991-redis-1 Starting 
+ Container estude-g01-test-254991-redis-1 Started 
+ Container estude-g01-test-254991-postgres-1 Started 
+ Container estude-g01-test-254991-postgres-1 Waiting 
+ Container estude-g01-test-254991-redis-1 Waiting 
+ Container estude-g01-test-254991-redis-1 Healthy 
+ Container estude-g01-test-254991-postgres-1 Healthy 
+=== RUN   TestSaaSConsole
+=== RUN   TestSaaSConsole/operator_cookie_origin_host_and_auth_boundary
+2026/10/15 22:48:36 INFO http request request_id=a706a874-7e80-4ed6-b325-2c7362fede39 method=POST route=/api/platform/v1/login status=200 duration_ms=265
+2026/10/15 22:48:36 INFO http request request_id=1e1f72b8-18d5-433c-a1e6-05cef9ed76bd method=GET route=/api/platform/v1/me status=200 duration_ms=1
+2026/10/15 22:48:36 INFO http request request_id=980d1185-e457-4cf3-b64e-d7d080777837 method=GET route=/api/platform/v1/me status=401 duration_ms=0
+2026/10/15 22:48:36 INFO http request request_id=d88de352-744c-4ae1-ba59-de43af851f34 method=GET route=/api/platform/v1/me status=404 duration_ms=0
+2026/10/15 22:48:36 INFO http request request_id=d515553e-3ed0-4c06-bd1b-91bffe04e2cb method=POST route=/api/platform/v1/logout status=403 duration_ms=0
+2026/10/15 22:48:36 INFO http request request_id=46a9e8b9-d422-4e76-bbdc-fa88f2b48abe method=POST route=/api/platform/v1/logout status=403 duration_ms=0
+=== RUN   TestSaaSConsole/onboarding_validation_queue_privacy_and_atomic_worker
+2026/10/15 22:48:36 INFO http request request_id=da2bb64c-fce8-4874-bf55-d1d18c10b330 method=POST route=/api/platform/v1/tenants status=400 duration_ms=1
+2026/10/15 22:48:36 INFO http request request_id=99a7d620-4781-40a8-b9f1-acaf192d99d3 method=POST route=/api/platform/v1/tenants status=202 duration_ms=230
+2026/10/15 22:48:37 INFO http request request_id=39751c4e-f304-49d7-b42b-933aa1ff6307 method=POST route=/api/platform/v1/tenants status=409 duration_ms=230
+=== RUN   TestSaaSConsole/directory_search_pagination_plan_detail_usage_and_audit
+2026/10/15 22:48:37 INFO http request request_id=d0c68b4e-ebd3-440d-8168-bd133a7536fc method=GET route=/api/platform/v1/tenants status=200 duration_ms=4
+2026/10/15 22:48:37 INFO http request request_id=5fee295e-e3f7-4c8c-b96a-01f1d4dd4813 method=GET route=/api/platform/v1/tenants status=400 duration_ms=1
+2026/10/15 22:48:37 INFO http request request_id=3d0f3020-4c68-4141-92ac-88b125b514a0 method=GET route=/api/platform/v1/overview status=200 duration_ms=2
+2026/10/15 22:48:37 INFO http request request_id=0efa1729-7d91-4e3d-9f5a-cbdbb4dd6e0e method=GET route=/api/platform/v1/plans status=200 duration_ms=5
+2026/10/15 22:48:37 INFO http request request_id=144fbe75-dab0-4697-b3b3-2692380906b5 method=GET route=/api/platform/v1/provision-requests status=200 duration_ms=1
+2026/10/15 22:48:37 INFO http request request_id=6060877a-0ff2-4f58-b475-12da6473419d method=GET route=/api/platform/v1/audits status=200 duration_ms=1
+2026/10/15 22:48:37 INFO http request request_id=ecb930d5-dbc2-4b6a-87f7-94d674b24be9 method=GET route=/api/platform/v1/tenants/:tenantId status=200 duration_ms=2
+2026/10/15 22:48:37 INFO http request request_id=9d9d2407-51e3-4b0b-8361-3a1f90f6bc32 method=GET route=/api/platform/v1/tenants/:tenantId/usage status=200 duration_ms=1
+=== RUN   TestSaaSConsole/status_conflict_tenant_revocation_and_reactivation
+2026/10/15 22:48:37 INFO http request request_id=47b8ef1b-0d4e-4dce-8f9a-176eae74a999 method=PUT route=/api/platform/v1/tenants/:tenantId/status status=200 duration_ms=4
+2026/10/15 22:48:37 INFO http request request_id=8cc74696-e816-4101-a0d4-b5f392d4607b method=PUT route=/api/platform/v1/tenants/:tenantId/status status=409 duration_ms=1
+2026/10/15 22:48:37 INFO http request request_id=12442825-137b-4797-ae34-4014f28227f9 method=PUT route=/api/platform/v1/tenants/:tenantId/status status=200 duration_ms=1
+=== RUN   TestSaaSConsole/failure_rolls_back_schema_and_erases_hash
+=== RUN   TestSaaSConsole/logout_revokes_cookie_session
+2026/10/15 22:48:38 INFO http request request_id=e1cae45f-3be6-4835-94e2-cfa53704232b method=POST route=/api/platform/v1/logout status=200 duration_ms=6
+2026/10/15 22:48:38 INFO http request request_id=297dadad-c5b1-4ad7-9cee-ec6d2104fa3f method=GET route=/api/platform/v1/me status=401 duration_ms=0
+PASS: SaaS console host/cookie/CSRF, onboarding isolation, concurrent provisioner, rollback, lifecycle, plans and audits
+--- PASS: TestSaaSConsole (2.31s)
+    --- PASS: TestSaaSConsole/operator_cookie_origin_host_and_auth_boundary (0.27s)
+    --- PASS: TestSaaSConsole/onboarding_validation_queue_privacy_and_atomic_worker (0.76s)
+    --- PASS: TestSaaSConsole/directory_search_pagination_plan_detail_usage_and_audit (0.02s)
+    --- PASS: TestSaaSConsole/status_conflict_tenant_revocation_and_reactivation (0.01s)
+    --- PASS: TestSaaSConsole/failure_rolls_back_schema_and_erases_hash (0.89s)
+    --- PASS: TestSaaSConsole/logout_revokes_cookie_session (0.01s)
+=== RUN   TestSaaSFoundation
+=== RUN   TestSaaSFoundation/database_roles_and_transaction_isolation
+=== RUN   TestSaaSFoundation/tenant_provisioning_rolls_back_atomically
+=== RUN   TestSaaSFoundation/tenant_bound_login_sessions_and_refresh_reuse
+=== RUN   TestSaaSFoundation/http_host_spoofing_cross_tenant_and_permission_revocation
+2026/10/15 22:48:40 INFO http request request_id=c5cdf889-56fe-42c8-95f1-d3cde3adcd62 method=GET route=/api/v1/auth/me status=403 duration_ms=4
+2026/10/15 22:48:40 INFO http request request_id=98152902-85e6-4115-966d-6b183e95dc07 method=GET route=/api/v1/auth/me status=200 duration_ms=10
+2026/10/15 22:48:40 INFO http request request_id=bf371f73-6908-499b-aacf-5cb23e14160f method=GET route=/api/v1/auth/me status=401 duration_ms=3
+2026/10/15 22:48:40 INFO http request request_id=d0ea19d4-b096-46db-994e-c364b0c43d63 method=GET route=/api/v1/auth/me status=404 duration_ms=0
+2026/10/15 22:48:40 INFO http request request_id=74a865b9-823b-4a54-b4c5-f3caa28c3ae6 method=GET route=/api/v1/permissions/catalog status=200 duration_ms=8
+2026/10/15 22:48:40 INFO http request request_id=f44276e5-4115-4b4b-8ec8-6c56c2d6944c method=GET route=/api/v1/permissions/catalog status=403 duration_ms=6
+2026/10/15 22:48:40 INFO http request request_id=12a0d518-3183-4f82-b70b-7ed509ec9d3a method=GET route=/api/v1/auth/sessions status=200 duration_ms=10
+=== RUN   TestSaaSFoundation/http_login_cookie_contract_and_strict_json
+2026/10/15 22:48:40 INFO http request request_id=4a847239-246f-4941-9700-0f762e45882b method=POST route=/api/v1/auth/:portal/login status=200 duration_ms=231
+2026/10/15 22:48:40 INFO http request request_id=e2d8738f-ae18-4428-8b25-ffb41f74e2f7 method=POST route=/api/v1/auth/:portal/login status=400 duration_ms=4
+2026/10/15 22:48:40 INFO http request request_id=f716a04b-3668-4e0c-891e-4a87472eb83d method=POST route=/api/v1/auth/:portal/login status=400 duration_ms=3
+=== RUN   TestSaaSFoundation/idempotent_consumer_and_transactional_rollback
+=== RUN   TestSaaSFoundation/consumer_failure_rolls_back_inbox_and_effect
+=== RUN   TestSaaSFoundation/suspension_blocks_requests_and_jobs
+2026/10/15 22:48:40 INFO http request request_id=1b725c71-e1f1-4c5f-ae3d-97173c1381bd method=GET route=/api/v1/auth/me status=404 duration_ms=0
+=== RUN   TestSaaSFoundation/real_redis_outbox_worker_end_to_end
+asynq: pid=256581 2026/10/15 15:48:40.628028 INFO: Starting processing
+asynq: pid=256581 2026/10/15 15:48:41.236357 INFO: Starting graceful shutdown
+asynq: pid=256581 2026/10/15 15:48:42.332138 INFO: Waiting for all workers to finish...
+asynq: pid=256581 2026/10/15 15:48:42.332228 INFO: All workers have finished
+asynq: pid=256581 2026/10/15 15:48:42.334411 INFO: Exiting
+--- PASS: TestSaaSFoundation (4.31s)
+    --- PASS: TestSaaSFoundation/database_roles_and_transaction_isolation (0.05s)
+    --- PASS: TestSaaSFoundation/tenant_provisioning_rolls_back_atomically (0.20s)
+    --- PASS: TestSaaSFoundation/tenant_bound_login_sessions_and_refresh_reuse (0.95s)
+    --- PASS: TestSaaSFoundation/http_host_spoofing_cross_tenant_and_permission_revocation (0.05s)
+    --- PASS: TestSaaSFoundation/http_login_cookie_contract_and_strict_json (0.24s)
+    --- PASS: TestSaaSFoundation/idempotent_consumer_and_transactional_rollback (0.03s)
+    --- PASS: TestSaaSFoundation/consumer_failure_rolls_back_inbox_and_effect (0.01s)
+    --- PASS: TestSaaSFoundation/suspension_blocks_requests_and_jobs (0.00s)
+    --- PASS: TestSaaSFoundation/real_redis_outbox_worker_end_to_end (1.74s)
+=== RUN   TestG01Platform
+=== RUN   TestG01Platform/operator_credentials_audience_database_roles_and_revision
+=== RUN   TestG01Platform/plan_assignment_and_entitlement
+=== RUN   TestG01Platform/quota_concurrency_idempotency_capture_release
+=== RUN   TestG01Platform/subscription_renewal_revision_and_storage_lifetime_bucket
+=== RUN   TestG01Platform/quota_idempotency_expired_subscription_and_rollback
+=== RUN   TestG01Platform/schema_version_missing_future_checksum_and_upgrade
+=== RUN   TestG01Platform/http_error_envelope_readiness_and_trusted_proxy
+2026/10/15 22:48:44 INFO http request request_id=677e54bd-3773-48ab-b27c-c2994a2d0493 method=GET route=/api/v1/health status=200 duration_ms=0
+2026/10/15 22:48:44 INFO http request request_id=8d824c44-10a0-4d7f-967c-dcf8785eaee2 method=GET route=/api/v1/health status=503 duration_ms=0
+2026/10/15 22:48:44 INFO http request request_id=24a6a7e9-f6be-4374-8fc8-2a57d1264b23 method=GET route=/api/v1/tenant status=200 duration_ms=8
+2026/10/15 22:48:44 INFO http request request_id=b8da7571-b714-42ef-ab1f-d62b6f53d00a method=GET route=/api/v1/notifications/me status=401 duration_ms=3
+2026/10/15 22:48:44 INFO http request request_id=0c23bbed-919e-4c3c-acbe-7ccb478e328e method=POST route=/api/v1/auth/:portal/login status=200 duration_ms=233
+2026/10/15 22:48:45 INFO http request request_id=05665376-6db3-4820-ba94-3ab5491aff0c method=POST route=/api/v1/auth/:portal/login status=200 duration_ms=225
+2026/10/15 22:48:45 INFO http request request_id=17069aed-47f0-4355-95af-17599d9b3256 method=GET route=/readyz status=503 duration_ms=0
+=== RUN   TestG01Platform/control_http_host_portal_separation_and_logout
+2026/10/15 22:48:45 INFO http request request_id=f580489b-37e5-45d8-87be-030d54a2f252 method=GET route=/api/platform/v1/me status=200 duration_ms=1
+2026/10/15 22:48:45 INFO http request request_id=08209fb1-b440-4c40-8b8b-b2e0e2a93585 method=GET route=/api/platform/v1/me status=404 duration_ms=0
+2026/10/15 22:48:45 INFO http request request_id=cf72a97c-ba7f-482b-9a8b-9fddff1f2f4a method=GET route=/api/platform/v1/me status=401 duration_ms=0
+=== RUN   TestG01Platform/s3_signed_upload_seal_download_tenant_and_orphan_isolation
+=== RUN   TestG01Platform/smtp_data_acceptance_encryption_dedupe_and_ambiguous_recovery
+=== RUN   TestG01Platform/queue_loss_reconcile_dlq_audited_replay_and_ack_guard
+=== RUN   TestG01Platform/scheduler_concurrency_retention_preserves_unacknowledged_work
+--- PASS: TestG01Platform (3.06s)
+    --- PASS: TestG01Platform/operator_credentials_audience_database_roles_and_revision (0.00s)
+    --- PASS: TestG01Platform/plan_assignment_and_entitlement (0.01s)
+    --- PASS: TestG01Platform/quota_concurrency_idempotency_capture_release (0.13s)
+    --- PASS: TestG01Platform/subscription_renewal_revision_and_storage_lifetime_bucket (0.01s)
+    --- PASS: TestG01Platform/quota_idempotency_expired_subscription_and_rollback (0.02s)
+    --- PASS: TestG01Platform/schema_version_missing_future_checksum_and_upgrade (0.10s)
+    --- PASS: TestG01Platform/http_error_envelope_readiness_and_trusted_proxy (0.50s)
+    --- PASS: TestG01Platform/control_http_host_portal_separation_and_logout (0.00s)
+    --- PASS: TestG01Platform/s3_signed_upload_seal_download_tenant_and_orphan_isolation (0.11s)
+    --- PASS: TestG01Platform/smtp_data_acceptance_encryption_dedupe_and_ambiguous_recovery (0.10s)
+    --- PASS: TestG01Platform/queue_loss_reconcile_dlq_audited_replay_and_ack_guard (0.10s)
+    --- PASS: TestG01Platform/scheduler_concurrency_retention_preserves_unacknowledged_work (0.04s)
+=== RUN   TestG02Identity
+=== RUN   TestG02Identity/default_password_settings_create_three_roles_no_secret_response
+2026/10/15 22:48:46 INFO http request request_id=f5196308-3cba-45f4-9cc4-73490aa93e59 method=GET route=/api/v1/users/default-password-settings status=200 duration_ms=11
+2026/10/15 22:48:46 INFO http request request_id=ebda6c9e-4a30-4295-9946-2b34eb37af67 method=POST route=/api/v1/users status=400 duration_ms=10
+2026/10/15 22:48:47 INFO http request request_id=056ee1b8-8a91-4a67-9e6b-b9590e6fcfe8 method=PATCH route=/api/v1/users/default-password-settings status=200 duration_ms=752
+2026/10/15 22:48:47 INFO http request request_id=fad6dfa8-84ce-4311-bdb8-8f65a70da512 method=PATCH route=/api/v1/users/default-password-settings status=400 duration_ms=8
+2026/10/15 22:48:47 INFO http request request_id=7f81e30d-5b7d-4ee5-b5f9-3b29550f2576 method=POST route=/api/v1/users status=201 duration_ms=13
+2026/10/15 22:48:47 INFO http request request_id=eb639b57-e761-4980-a016-24b77b442bdd method=POST route=/api/v1/users status=201 duration_ms=12
+2026/10/15 22:48:47 INFO http request request_id=2170e2cd-f1ae-421e-8e6e-b145cabf85db method=POST route=/api/v1/users status=201 duration_ms=11
+2026/10/15 22:48:47 INFO http request request_id=001eea95-ba67-438e-835c-b5d7698572b6 method=POST route=/api/v1/auth/student/register status=403 duration_ms=2
+=== RUN   TestG02Identity/account_filters_profile_null_dates_validation_and_tenant_scope
+2026/10/15 22:48:47 INFO http request request_id=e1ed76c5-f2c5-4ea8-ae9f-9524329e1754 method=GET route=/api/v1/users status=200 duration_ms=13
+2026/10/15 22:48:47 INFO http request request_id=b99bf846-ef90-4819-ae22-a690d83f2646 method=GET route=/api/v1/users status=400 duration_ms=6
+2026/10/15 22:48:47 INFO http request request_id=fc98e0b3-2925-48fe-83e4-005172c0a079 method=GET route=/api/v1/users status=400 duration_ms=6
+2026/10/15 22:48:47 INFO http request request_id=823233bb-ae04-4293-ab2b-cf2e60bffda0 method=PATCH route=/api/v1/users/:id status=200 duration_ms=13
+2026/10/15 22:48:47 INFO http request request_id=9ce40479-bd3d-4f2f-b680-2b40ff824d61 method=PATCH route=/api/v1/users/:id status=200 duration_ms=13
+2026/10/15 22:48:47 INFO http request request_id=8d1011ce-ceaa-4467-8ae7-126358a54bbe method=PATCH route=/api/v1/users/:id status=400 duration_ms=6
+2026/10/15 22:48:47 INFO http request request_id=c9081b25-9de2-4419-87eb-e1bfe38e89d5 method=GET route=/api/v1/users/:id status=404 duration_ms=13
+2026/10/15 22:48:47 INFO http request request_id=45a3428c-9a11-46f1-a539-caeac861cade method=PATCH route=/api/v1/users/:id/status status=403 duration_ms=11
+2026/10/15 22:48:47 INFO http request request_id=7713e6ea-174b-44a0-ad52-d321675acf2b method=PATCH route=/api/v1/users/:id/role status=403 duration_ms=10
+=== RUN   TestG02Identity/first_login_gate_otp_encrypted_outbox_wrong_attempts_and_atomic_completion
+2026/10/15 22:48:48 INFO http request request_id=e2d01e55-b04c-4c54-b8d3-b4b50df95c16 method=GET route=/api/v1/auth/me status=200 duration_ms=8
+2026/10/15 22:48:48 INFO http request request_id=d232c272-3a8c-4dba-b064-6e52fb259ccf method=GET route=/api/v1/permissions/me status=403 duration_ms=7
+2026/10/15 22:48:48 INFO http request request_id=97a4b2aa-b24a-4047-a4a8-54ff64731da7 method=PATCH route=/api/v1/auth/profile status=403 duration_ms=8
+2026/10/15 22:48:48 INFO http request request_id=3ca68930-cbd4-4e78-bbb7-5902142245b8 method=POST route=/api/v1/auth/student/first-login/request-otp status=200 duration_ms=21
+2026/10/15 22:48:48 INFO http request request_id=c9147126-ce33-4a64-8544-2ccb08c87a7e method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=235
+2026/10/15 22:48:48 INFO http request request_id=98601249-586d-46e1-8d51-91b190050034 method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=237
+2026/10/15 22:48:48 INFO http request request_id=64e3e94b-0ead-4142-afcb-69b282f9f6dd method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=237
+2026/10/15 22:48:49 INFO http request request_id=c3b66719-7dd7-411c-bfbf-843593249a73 method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=236
+2026/10/15 22:48:49 INFO http request request_id=2a9e97e4-6c6b-4137-a353-67a4350dea76 method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=234
+2026/10/15 22:48:49 INFO http request request_id=a21809ab-e5bd-474c-8317-e9e2a1d60574 method=POST route=/api/v1/auth/student/first-login/complete status=400 duration_ms=239
+2026/10/15 22:48:49 INFO http request request_id=99e4430f-9ef0-43c4-81f7-498e218429fc method=POST route=/api/v1/auth/student/first-login/request-otp status=429 duration_ms=11
+2026/10/15 22:48:49 INFO http request request_id=805d103f-13f7-44ec-a787-e1be18b8790e method=POST route=/api/v1/auth/student/first-login/request-otp status=200 duration_ms=14
+2026/10/15 22:48:49 INFO http request request_id=8ae9f27e-20e0-45a3-baa8-8488bfa7f1d7 method=POST route=/api/v1/auth/student/first-login/complete status=200 duration_ms=461
+2026/10/15 22:48:49 INFO http request request_id=b23e5db9-eca8-4efa-bfc6-243e3e620190 method=GET route=/api/v1/auth/me status=401 duration_ms=5
+2026/10/15 22:48:50 INFO http request request_id=14097ff3-90b7-406d-afc5-f084e2990411 method=GET route=/api/v1/permissions/me status=200 duration_ms=14
+=== RUN   TestG02Identity/reset_password_no_enumeration_portal_scope_one_use_and_session_revocation
+2026/10/15 22:48:50 INFO http request request_id=1ee8d254-b166-4ea3-b952-9cb8bbcd46a7 method=POST route=/api/v1/auth/:portal/password-reset/request status=200 duration_ms=10
+2026/10/15 22:48:50 INFO http request request_id=36309f92-54fb-4fd6-b874-2f029397444e method=POST route=/api/v1/auth/:portal/password-reset/request status=200 duration_ms=8
+2026/10/15 22:48:50 INFO http request request_id=14d2ec7a-eefc-4993-9a1b-240bf22f54e9 method=POST route=/api/v1/auth/:portal/password-reset/confirm status=400 duration_ms=229
+2026/10/15 22:48:50 INFO http request request_id=d05da8fd-4218-45b7-b281-cb828b6a9665 method=POST route=/api/v1/auth/:portal/password-reset/confirm status=400 duration_ms=239
+2026/10/15 22:48:51 INFO http request request_id=5573520c-dff8-4044-b1a0-be806a0479ee method=POST route=/api/v1/auth/:portal/password-reset/confirm status=200 duration_ms=465
+2026/10/15 22:48:51 INFO http request request_id=0dc701f7-11ec-42ca-9ffa-f2d4a5a1cfc3 method=POST route=/api/v1/auth/:portal/password-reset/confirm status=400 duration_ms=231
+2026/10/15 22:48:51 INFO http request request_id=795183ad-6c3f-4a74-9dfb-8b36f508d4db method=GET route=/api/v1/auth/me status=401 duration_ms=5
+2026/10/15 22:48:52 INFO http request request_id=05fc4103-b0bc-4af8-8703-d1925fba5f7a method=PATCH route=/api/v1/auth/profile status=200 duration_ms=15
+2026/10/15 22:48:52 INFO http request request_id=a37ab203-14b7-46b0-99b2-42906a04c917 method=PATCH route=/api/v1/auth/:portal/change-password status=200 duration_ms=683
+2026/10/15 22:48:52 INFO http request request_id=7f438865-98a6-41d5-9707-6ce9c65a4bcb method=GET route=/api/v1/auth/me status=401 duration_ms=10
+=== RUN   TestG02Identity/otp_password_snapshot_pending_state_expiry_and_new_password_validation
+=== RUN   TestG02Identity/policy_revision_empty_default_union_protected_manager_and_group_rules
+2026/10/15 22:48:54 INFO http request request_id=63f91bb4-78c0-4c4b-b973-8fa8c89cdb8d method=GET route=/api/v1/permissions/catalog status=200 duration_ms=9
+2026/10/15 22:48:54 INFO http request request_id=ef6c5430-5158-4ee9-a5ab-16aff8bf0355 method=GET route=/api/v1/permissions/policy status=200 duration_ms=11
+2026/10/15 22:48:54 INFO http request request_id=01bd8f7a-c4eb-48cf-a54e-7087a94f031b method=POST route=/api/v1/permissions/groups status=201 duration_ms=25
+2026/10/15 22:48:54 INFO http request request_id=a032c491-dbf6-4827-bbc5-e9d6cd56bbc8 method=POST route=/api/v1/permissions/groups status=409 duration_ms=16
+2026/10/15 22:48:54 INFO http request request_id=7dd57b2c-1a16-4d64-8b90-f3a42bb72627 method=PATCH route=/api/v1/permissions/users/:id status=200 duration_ms=25
+2026/10/15 22:48:54 INFO http request request_id=c2e476aa-b825-40aa-8b5f-1b2ec4f311b5 method=PATCH route=/api/v1/permissions/users/:id status=200 duration_ms=24
+2026/10/15 22:48:54 INFO http request request_id=db3d8816-680b-4763-8d46-51ceadbbec39 method=PATCH route=/api/v1/permissions/users/:id status=200 duration_ms=26
+2026/10/15 22:48:54 INFO http request request_id=19082a27-6d39-4ece-b8dd-86709ba02ec1 method=DELETE route=/api/v1/permissions/groups/:id status=409 duration_ms=17
+2026/10/15 22:48:55 INFO http request request_id=cdd73a56-404e-45c3-9e97-5ec9db2defa5 method=PATCH route=/api/v1/users/:id status=403 duration_ms=11
+2026/10/15 22:48:55 INFO http request request_id=8a30ad2b-e37e-43fa-b169-992d4bdaa808 method=PATCH route=/api/v1/permissions/users/:id status=403 duration_ms=18
+2026/10/15 22:48:55 INFO http request request_id=b220310c-7831-41ec-b55d-e2c2ad5c33fd method=PATCH route=/api/v1/permissions/users/:id status=200 duration_ms=25
+2026/10/15 22:48:55 INFO http request request_id=8bba9e18-d611-4d79-a371-65fcd6875390 method=PATCH route=/api/v1/users/:id status=403 duration_ms=7
+2026/10/15 22:48:55 INFO http request request_id=302d0c90-428d-4296-a9e6-0ac431579949 method=DELETE route=/api/v1/permissions/groups/:id status=200 duration_ms=27
+2026/10/15 22:48:55 INFO http request request_id=0a61701e-9c87-45ff-abc5-63022e12e4ea method=GET route=/api/v1/permissions/users status=200 duration_ms=13
+2026/10/15 22:48:55 INFO http request request_id=b66da7fa-fd34-4439-a66a-5c2c660a2fe7 method=DELETE route=/api/v1/permissions/groups/:id status=400 duration_ms=13
+=== RUN   TestG02Identity/otp_concurrent_consume_and_per_scope_send_limit
+=== RUN   TestG02Identity/default_group_self_lockout_union_and_creation_escalation_guards
+=== RUN   TestG02Identity/concurrent_policy_writers_compare_revision_and_stale_actor_fails
+=== RUN   TestG02Identity/status_and_role_changes_revoke_access_and_refresh
+2026/10/15 22:48:56 INFO http request request_id=b1c8a604-24ec-4e03-b9c7-4f1920899f83 method=PATCH route=/api/v1/users/:id/status status=200 duration_ms=14
+2026/10/15 22:48:56 INFO http request request_id=4a9bcb1a-3f7b-43ea-9e21-b172c3c18a03 method=GET route=/api/v1/auth/me status=401 duration_ms=5
+2026/10/15 22:48:56 INFO http request request_id=9d4501bc-f32d-4c03-a489-2eb7c96da1a6 method=PATCH route=/api/v1/users/:id/status status=200 duration_ms=12
+2026/10/15 22:48:57 INFO http request request_id=59bd539d-2ecc-426e-a817-33c7cec2d3ba method=PATCH route=/api/v1/users/:id/role status=200 duration_ms=13
+2026/10/15 22:48:57 INFO http request request_id=e704c07c-8750-4479-8c28-61a59d570822 method=GET route=/api/v1/auth/me status=401 duration_ms=5
+=== RUN   TestG02Identity/excel_all_templates_atomic_import_formulas_and_filtered_export
+2026/10/15 22:48:57 INFO http request request_id=81734039-014e-4b02-9247-05bad5fa3d57 method=GET route=/api/v1/users/import-template status=200 duration_ms=25
+2026/10/15 22:48:57 INFO http request request_id=aaeced9a-c3cb-42f2-a6dd-62556f84abe3 method=GET route=/api/v1/users/import-template status=200 duration_ms=25
+2026/10/15 22:48:57 INFO http request request_id=489c2e4b-cee5-4f8a-a606-1bceaa62bd50 method=GET route=/api/v1/users/import-template status=200 duration_ms=22
+2026/10/15 22:48:57 INFO http request request_id=2c04620c-3d55-44aa-8528-a0b596853a96 method=POST route=/api/v1/users/import status=201 duration_ms=25
+2026/10/15 22:48:57 INFO http request request_id=a3331fd5-990b-4e99-bf62-f9a13f50c04d method=GET route=/api/v1/users/export status=200 duration_ms=25
+=== RUN   TestG02Identity/avatar_storage_public_facade_tenant_boundary_and_quota_reclaim
+2026/10/15 22:48:57 INFO http request request_id=4237858c-5d46-4298-8e89-64541e4e4546 method=POST route=/api/v1/auth/profile/avatar status=201 duration_ms=42
+2026/10/15 22:48:57 INFO http request request_id=4c85d146-65a9-4867-8443-7394c6974b56 method=GET route=/api/v1/auth/avatars/:userId status=200 duration_ms=9
+2026/10/15 22:48:57 INFO http request request_id=a2b99bf2-0db6-4e85-835c-190bddb77e8b method=GET route=/api/v1/auth/avatars/:userId status=404 duration_ms=5
+2026/10/15 22:48:57 INFO http request request_id=676137fd-7cf6-47de-acc0-780f0d751bed method=DELETE route=/api/v1/auth/profile/avatar status=200 duration_ms=12
+2026/10/15 22:48:57 INFO http request request_id=656296c9-2137-479e-b1e2-960248259dfa method=GET route=/api/v1/auth/avatars/:userId status=404 duration_ms=5
+=== RUN   TestG02Identity/refresh_rotation_concurrent_reuse_logout_devices_and_cleanup
+2026/10/15 22:48:58 INFO http request request_id=8463462a-60c6-4a46-9953-097cc1e8131c method=GET route=/api/v1/auth/sessions status=200 duration_ms=11
+2026/10/15 22:48:58 INFO http request request_id=768615ed-e174-4c21-b6d8-c4510984a4a0 method=DELETE route=/api/v1/auth/:portal/sessions/:sessionId status=200 duration_ms=11
+2026/10/15 22:48:58 INFO http request request_id=11c636a8-6ab8-4ee7-bced-392ae49219c0 method=GET route=/api/v1/auth/me status=401 duration_ms=5
+2026/10/15 22:48:58 INFO http request request_id=0c3dbe59-f6bc-4068-84fe-4273f2c56a31 method=POST route=/api/v1/auth/:portal/logout-all status=200 duration_ms=11
+2026/10/15 22:48:58 INFO http request request_id=c7fc2edc-877f-45fc-903d-59747eafeca1 method=GET route=/api/v1/auth/me status=401 duration_ms=4
+2026/10/15 22:48:58 INFO http request request_id=c2ae7877-b40a-4ee2-90fa-f3607f806f7d method=POST route=/api/v1/auth/:portal/logout status=200 duration_ms=11
+2026/10/15 22:48:58 INFO http request request_id=b5662ef5-9ee8-4146-b9ea-6cde7b7b4117 method=GET route=/api/v1/auth/me status=401 duration_ms=5
+=== RUN   TestG02Identity/append_only_audit_and_registered_portal_isolation
+2026/10/15 22:48:58 INFO http request request_id=cdfb390f-753f-4bcf-a9e2-051518d31d40 method=GET route=/api/v1/users status=403 duration_ms=7
+=== RUN   TestG02Identity/excel_10000_row_limit_batch_outbox_audit_and_formula_safe_export
+    g02_test.go:833: Imported 10000 accounts with audit/outbox in 4.33177819s
+--- PASS: TestG02Identity (21.48s)
+    --- PASS: TestG02Identity/default_password_settings_create_three_roles_no_secret_response (0.83s)
+    --- PASS: TestG02Identity/account_filters_profile_null_dates_validation_and_tenant_scope (0.35s)
+    --- PASS: TestG02Identity/first_login_gate_otp_encrypted_outbox_wrong_attempts_and_atomic_completion (2.48s)
+    --- PASS: TestG02Identity/reset_password_no_enumeration_portal_scope_one_use_and_session_revocation (2.60s)
+    --- PASS: TestG02Identity/otp_password_snapshot_pending_state_expiry_and_new_password_validation (1.94s)
+    --- PASS: TestG02Identity/policy_revision_empty_default_union_protected_manager_and_group_rules (0.52s)
+    --- PASS: TestG02Identity/otp_concurrent_consume_and_per_scope_send_limit (0.60s)
+    --- PASS: TestG02Identity/default_group_self_lockout_union_and_creation_escalation_guards (0.42s)
+    --- PASS: TestG02Identity/concurrent_policy_writers_compare_revision_and_stale_actor_fails (0.30s)
+    --- PASS: TestG02Identity/status_and_role_changes_revoke_access_and_refresh (0.53s)
+    --- PASS: TestG02Identity/excel_all_templates_atomic_import_formulas_and_filtered_export (0.29s)
+    --- PASS: TestG02Identity/avatar_storage_public_facade_tenant_boundary_and_quota_reclaim (0.11s)
+    --- PASS: TestG02Identity/refresh_rotation_concurrent_reuse_logout_devices_and_cleanup (1.07s)
+    --- PASS: TestG02Identity/append_only_audit_and_registered_portal_isolation (0.01s)
+    --- PASS: TestG02Identity/excel_10000_row_limit_batch_outbox_audit_and_formula_safe_export (8.24s)
+=== RUN   TestG03Academic
+=== RUN   TestG03Academic/calendar_local_boundaries_unique_active_and_crud
+2026/10/15 22:49:11 INFO http request request_id=ce23cad7-f054-4696-975b-a4b71ee2e8f3 method=POST route=/api/v1/academic-years status=201 duration_ms=19
+2026/10/15 22:49:11 INFO http request request_id=26443b59-a732-4f9f-847e-f8afd223ebb0 method=GET route=/api/v1/academic-years status=200 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=6b63fc84-eaa3-434d-8841-bca180032dba method=PATCH route=/api/v1/academic-years/:id status=200 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=3dd91fe6-0f0e-4cef-ad63-9c5e41d57ab7 method=POST route=/api/v1/academic-years status=409 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=790d3346-7411-4813-815a-53b91aab868d method=GET route=/api/v1/terms status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=b11ca90a-6aaa-431b-b812-b557533eef66 method=PATCH route=/api/v1/terms/:id status=200 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=2ccbefeb-c2c4-4e5d-a591-532a5b607e7f method=PATCH route=/api/v1/terms/:id status=409 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=39df9466-1c7a-492e-b99b-46f7dfa77540 method=PATCH route=/api/v1/terms/:id status=400 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=df58f837-aa29-4b15-a3c9-d3809eb1bb10 method=PATCH route=/api/v1/academic-years/:id status=400 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=81a8886b-4b0d-4368-8afe-b33c4c101df8 method=PATCH route=/api/v1/academic-years/:id status=409 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=3149d353-81c2-4c43-916a-ccfd79cc5e3d method=POST route=/api/v1/academic-years status=201 duration_ms=14
+2026/10/15 22:49:11 INFO http request request_id=f6fd66b7-6268-4efb-a8e3-b56f0d2688a3 method=GET route=/api/v1/terms status=200 duration_ms=11
+2026/10/15 22:49:11 INFO http request request_id=712e7ea5-90e7-4fe5-b2c1-9b8b8f97a64a method=DELETE route=/api/v1/terms/:id status=200 duration_ms=14
+2026/10/15 22:49:11 INFO http request request_id=3f99cf24-39a5-40eb-a52a-aa815f187fee method=POST route=/api/v1/terms status=201 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=1a74ddfd-942b-47b6-a056-3cd4c01966a3 method=DELETE route=/api/v1/academic-years/:id status=200 duration_ms=12
+=== RUN   TestG03Academic/subjects_thpt_components_and_atomic_import_effects
+2026/10/15 22:49:11 INFO http request request_id=cef8f114-d585-4111-97d1-3e67d1419166 method=POST route=/api/v1/subjects status=201 duration_ms=15
+2026/10/15 22:49:11 INFO http request request_id=0a3cef2f-1f2e-46d7-b5a6-192d33b8c72c method=POST route=/api/v1/subjects status=201 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=a1118a20-d2c0-4d05-917b-bd183c295019 method=PATCH route=/api/v1/subjects/:id status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=7458e333-1d66-4e09-9ce7-fe0efefb4194 method=GET route=/api/v1/subjects status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=b8481db0-094f-48e2-ae19-d2b1442d3797 method=POST route=/api/v1/subjects status=409 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=1c25a483-1ee0-4ead-bd1a-c9246c0c363c method=POST route=/api/v1/grade-components status=201 duration_ms=17
+2026/10/15 22:49:11 INFO http request request_id=6d417780-e49a-463e-ac97-ef0fbb9b0c52 method=POST route=/api/v1/grade-components status=201 duration_ms=14
+2026/10/15 22:49:11 INFO http request request_id=f5695017-0081-4f9f-b670-cf0426ddf865 method=POST route=/api/v1/grade-components status=201 duration_ms=14
+2026/10/15 22:49:11 INFO http request request_id=ca17061d-bd43-41e8-98b8-335df335b99c method=GET route=/api/v1/grade-components status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=d206f1c5-1b46-4d2a-a5ca-002c1dd81b98 method=POST route=/api/v1/grade-components/validate status=201 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=faabe08d-907f-46d5-abfe-b13d12147c08 method=PATCH route=/api/v1/grade-components/:id status=200 duration_ms=14
+2026/10/15 22:49:11 INFO http request request_id=b437b5b2-ca65-44ef-a5e0-46c643cf2be5 method=PATCH route=/api/v1/grade-components/:id status=400 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=d8e4030f-45fa-42f4-ace7-c1f397ef4c9d method=DELETE route=/api/v1/grade-components/:id status=200 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=01e88e20-b71b-44aa-9448-b59afac3ddc9 method=POST route=/api/v1/grade-components/validate status=400 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=0908bf3b-f955-44c8-9776-e805a41a6c31 method=PATCH route=/api/v1/grade-components/:id status=400 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=9f3c8b56-3bfc-43df-93c0-a2f3848c2115 method=GET route=/api/v1/subjects/import-template status=200 duration_ms=22
+2026/10/15 22:49:11 INFO http request request_id=a244ee8a-34b1-490d-a6d9-8262ff75a999 method=POST route=/api/v1/subjects/import status=400 duration_ms=8
+2026/10/15 22:49:11 INFO http request request_id=70257afd-46e6-47ae-9422-aa875fa6cb85 method=POST route=/api/v1/subjects/import status=201 duration_ms=23
+2026/10/15 22:49:11 INFO http request request_id=00946693-20a9-4989-8942-c2a7220cdab7 method=GET route=/api/v1/subjects status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=c7398981-c03d-4e08-93f6-e77f2308e694 method=DELETE route=/api/v1/subjects/:id status=200 duration_ms=13
+=== RUN   TestG03Academic/classes_roster_homeroom_and_enrollment_history
+2026/10/15 22:49:11 INFO http request request_id=19b7deae-34cb-4d8d-92c1-fb9920234cc5 method=POST route=/api/v1/classes status=201 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=d5c572ee-361e-4ecc-a9c9-e9b1190e59c6 method=POST route=/api/v1/classes status=201 duration_ms=13
+2026/10/15 22:49:11 INFO http request request_id=4de5109f-ce2a-4631-ac0e-47605292ea5a method=GET route=/api/v1/classes status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=27575135-1940-428f-9a8f-f824fca2d051 method=PATCH route=/api/v1/classes/:id status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=4f7657f2-017b-482b-8bf0-5892409036e2 method=GET route=/api/v1/classes/:id/available-students status=200 duration_ms=12
+2026/10/15 22:49:11 INFO http request request_id=4f375892-0821-4203-a010-646ccbc69403 method=POST route=/api/v1/classes/:id/students status=201 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=66cbd690-7ecb-4ea5-bd15-2ea029793af9 method=POST route=/api/v1/classes/:id/students status=409 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=21eddcca-8b51-47f2-9d5f-7329e3e6f4f0 method=POST route=/api/v1/classes/:id/students status=201 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=63722276-2e02-4332-b444-56a26d7a0e14 method=DELETE route=/api/v1/classes/:id/students/:studentId status=200 duration_ms=16
+2026/10/15 22:49:12 INFO http request request_id=6758432a-51e3-4bb0-b104-bab2525ad659 method=POST route=/api/v1/classes/:id/students status=201 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=d2610660-e48c-4f83-bebc-86b069a92dd9 method=POST route=/api/v1/classes/:id/teachers status=201 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=985202b4-9cc5-438f-8220-cd18f8140407 method=POST route=/api/v1/classes/:id/teachers status=201 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=a6a0b6d5-f328-472e-903b-33b609f4cb61 method=DELETE route=/api/v1/classes/:id/teachers/:teacherId status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=83791b01-a02b-4e9f-bfba-b9c171bb256d method=POST route=/api/v1/classes/:id/teachers status=201 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=22f4b714-8f87-4953-86f3-f1c5884ae0aa method=GET route=/api/v1/classes/:id/roster status=200 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=d452f4a6-f368-4816-96e8-da7444707631 method=DELETE route=/api/v1/academic-years/:id status=409 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=38828512-4f81-4508-8216-5653202dbece method=POST route=/api/v1/classes status=201 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=eb6fff6e-2321-4ce8-9d62-304367c6329b method=DELETE route=/api/v1/classes/:id status=200 duration_ms=13
+=== RUN   TestG03Academic/subject_teacher_intervals_role_scope_and_identity_projection
+2026/10/15 22:49:12 INFO http request request_id=41433605-5b7e-4798-85f2-78e0068cebcf method=POST route=/api/v1/subject-teacher-assignments status=201 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=a70b4267-86b9-4667-ac8b-d84cef1fe243 method=GET route=/api/v1/subject-teacher-assignments status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=e60a6aa3-2b63-4755-b114-4deb39dc8bfd method=GET route=/api/v1/teacher/assigned-classes status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=be1592be-65af-4b13-a0d2-ce8702cfb40f method=GET route=/api/v1/teacher/assigned-classes/:id status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=7e1f889f-1c8c-4d8d-a849-3a90e413569c method=GET route=/api/v1/teacher/assigned-classes/:id/roster status=200 duration_ms=16
+2026/10/15 22:49:12 INFO http request request_id=5706523f-a4ec-4d74-b0a9-f0ecceb0005e method=GET route=/api/v1/teacher/students status=200 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=748cb20e-5364-434a-9395-10766cd345ec method=GET route=/api/v1/teacher/assigned-classes/:id/roster status=404 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=17c94b5b-58e9-4305-9d93-ca04aed58a97 method=GET route=/api/v1/auth/me status=200 duration_ms=8
+2026/10/15 22:49:12 INFO http request request_id=d7b530f2-0f32-4ff2-bc21-f8c6a22c1cd1 method=GET route=/api/v1/auth/me status=200 duration_ms=8
+2026/10/15 22:49:12 INFO http request request_id=7928c073-37fe-4071-9fb4-b5cba606c6a3 method=PATCH route=/api/v1/subject-teacher-assignments/:id status=200 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=a86f40d3-6876-4dc8-87ce-5f83fcd6ea64 method=DELETE route=/api/v1/subject-teacher-assignments/:id status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=ee5acb61-3da9-4f0d-a73f-5ae18254a799 method=POST route=/api/v1/subject-teacher-assignments status=201 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=957fe31a-18db-495c-9826-bb87c37bcf7c method=GET route=/api/v1/teacher/assigned-classes/:id/roster status=404 duration_ms=13
+=== RUN   TestG03Academic/parent_pending_approve_revoke_reject_reactivate_metadata_redaction
+2026/10/15 22:49:12 INFO http request request_id=fcb8af23-1540-4ffb-b632-91fb31c7379a method=GET route=/api/v1/users/parent-link-settings status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=c0f39e4e-c38c-4daf-933d-d46ef0800d86 method=PATCH route=/api/v1/users/parent-link-settings status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=c401b127-d2f1-44fa-b4b6-1a4e327be7a3 method=POST route=/api/v1/users/parent-student-links status=201 duration_ms=17
+2026/10/15 22:49:12 INFO http request request_id=868b662e-36eb-46f9-80cd-e8c60f79e711 method=GET route=/api/v1/users/me/children status=200 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=2e0de486-952a-42cd-8a7a-b8f08427613d method=PATCH route=/api/v1/users/:id/children/:studentId/approve status=200 duration_ms=15
+2026/10/15 22:49:12 INFO http request request_id=ca19e525-5b5e-49d8-80f9-52d51c94bac3 method=PATCH route=/api/v1/users/:id/children/:studentId/approve status=409 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=35cc78d0-77ca-4539-8166-6fc67a8236f2 method=GET route=/api/v1/users/me/children status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=3e518df6-cefb-4342-a0a5-2f1a9f9a9ffa method=GET route=/api/v1/users/:id/children status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=f4aec55c-1803-41db-95d2-8ba483b28443 method=PATCH route=/api/v1/users/:id/children/:studentId status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=b87bbe57-9dd1-4907-a109-e63718126d3c method=GET route=/api/v1/users/parent-student-links status=200 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=127ba4bd-b356-40c1-b5d6-130dcc277498 method=DELETE route=/api/v1/users/:id/children/:studentId status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=e2b9ffe7-2255-4ae2-b5b9-9e356f3b835b method=GET route=/api/v1/users/me/children status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=9d581d26-115a-4aae-9458-b2d398dfdd9d method=POST route=/api/v1/users/:id/children/:studentId status=201 duration_ms=15
+2026/10/15 22:49:12 INFO http request request_id=ded5c1e8-6df7-4612-a4db-d5ef4c5d73d6 method=PATCH route=/api/v1/users/:id/children/:studentId/reject status=200 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=00327634-6ee1-4a2d-ad1c-cc4f2a4c951b method=POST route=/api/v1/users/:id/children/:studentId status=201 duration_ms=15
+2026/10/15 22:49:12 INFO http request request_id=e35279b0-6417-4095-8723-cdf1d388fd06 method=PATCH route=/api/v1/users/:id/children/:studentId/approve status=200 duration_ms=15
+2026/10/15 22:49:12 INFO http request request_id=b2b672ac-cac4-4ce3-9619-63597c25827e method=POST route=/api/v1/users/parent-student-links status=403 duration_ms=6
+2026/10/15 22:49:12 INFO http request request_id=e7d1a019-dbd4-40c3-b398-f0d62baed561 method=GET route=/api/v1/users/me/children status=200 duration_ms=12
+=== RUN   TestG03Academic/all_fifteen_course_routes_stay_paused
+2026/10/15 22:49:12 INFO http request request_id=26c0b4da-aa29-4f0f-8752-9f83540de1f3 method=GET route=/api/v1/course-offerings/readiness status=200 duration_ms=10
+2026/10/15 22:49:12 INFO http request request_id=5cf1d42a-f433-4f6a-999e-c405a7d185fc method=GET route=/api/v1/course-offerings status=200 duration_ms=12
+2026/10/15 22:49:12 INFO http request request_id=bccfafb0-71c8-4387-9b1b-2ef63372c444 method=GET route=/api/v1/course-offerings/my-history status=200 duration_ms=13
+2026/10/15 22:49:12 INFO http request request_id=dbee6ea5-9093-4898-b66e-8e466afedf9d method=GET route=/api/v1/course-offerings/my-history status=403 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=4f5207c7-eec6-4a1d-afef-1d8526a9e5fd method=GET route=/api/v1/course-offerings/:id status=404 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=385d9d4a-14f6-4775-9524-a837003f33e1 method=GET route=/api/v1/course-offerings/:id/members status=404 duration_ms=10
+2026/10/15 22:49:12 INFO http request request_id=30d7433f-95d4-4d2e-8292-b29c53e4d393 method=POST route=/api/v1/course-offerings status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=9e96e99d-4713-4b44-8899-5f78646fded3 method=PATCH route=/api/v1/course-offerings/:id status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=bacddbd4-de6e-43a3-ae1f-a0ad606a1a4f method=POST route=/api/v1/course-offerings/:id/teachers status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=a8e373dd-efac-40b1-9691-f02ed8341069 method=POST route=/api/v1/course-offerings/:id/primary-teacher status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=9d8de3bf-2ceb-46f1-836a-25bb74b4e9a5 method=DELETE route=/api/v1/course-offerings/:id/teachers/:teacherId status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=f40e4a09-ab04-43bc-8e74-7f0c5ebcf588 method=POST route=/api/v1/course-offerings/:id/students status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=9716183b-eaeb-4908-a6a4-5db7210a9e42 method=DELETE route=/api/v1/course-offerings/:id/students/:studentId status=409 duration_ms=11
+2026/10/15 22:49:12 INFO http request request_id=324b6fa3-ad45-4f88-aef6-b40572886d65 method=POST route=/api/v1/course-offerings/:id/open status=409 duration_ms=10
+2026/10/15 22:49:12 INFO http request request_id=fc407b42-5c00-479b-9266-63c23e933c2f method=POST route=/api/v1/course-offerings/:id/close status=409 duration_ms=10
+2026/10/15 22:49:12 INFO http request request_id=fe1e063b-d0e5-46f1-abcc-360d7b34b95c method=POST route=/api/v1/course-offerings/:id/archive status=409 duration_ms=11
+=== RUN   TestG03Academic/concurrent_enrollment_and_parent_decisions_are_serialized
+=== RUN   TestG03Academic/term_gate_shared_writer_excludes_close_and_checks_scope
+2026/10/15 22:49:12 INFO http request request_id=cc3a74fb-1788-419e-9c26-725da592e014 method=PATCH route=/api/v1/terms/:id status=200 duration_ms=14
+2026/10/15 22:49:12 INFO http request request_id=77540ffc-db94-4191-8dff-071320caae92 method=PATCH route=/api/v1/terms/:id status=409 duration_ms=11
+=== RUN   TestG03Academic/tenant_rbac_schema_and_immutable_audit_boundaries
+2026/10/15 22:49:12 INFO http request request_id=31487219-73fc-49b7-ac3d-fe933ed0d50a method=POST route=/api/v1/users/:id/children/:studentId status=201 duration_ms=16
+2026/10/15 22:49:12 INFO http request request_id=e7713402-1589-4377-bcf3-818b1c2a0246 method=GET route=/api/v1/classes/:id/roster status=401 duration_ms=3
+2026/10/15 22:49:12 INFO http request request_id=fa3fc3c5-84cc-420e-bfbc-d865b6b26043 method=POST route=/api/v1/classes/:id/students status=403 duration_ms=8
+2026/10/15 22:49:12 INFO http request request_id=b0215239-3e6b-49f6-ac84-310758898471 method=GET route=/api/v1/classes status=400 duration_ms=7
+2026/10/15 22:49:13 INFO http request request_id=2469c941-46db-4844-a526-77a875109484 method=GET route=/api/v1/users/parent-student-links status=400 duration_ms=8
+2026/10/15 22:49:13 INFO http request request_id=d390e53c-ed51-4862-a2f0-08e222ad10e6 method=POST route=/api/v1/subjects status=400 duration_ms=7
+=== RUN   TestG03Academic/parent_read_gate_revocation_and_interval_constraints
+=== RUN   TestG03Academic/subject_import_1000_row_boundary_and_reject_1001_without_writes
+2026/10/15 22:49:13 INFO http request request_id=1c2a9a8f-775b-459f-bc1f-7531759a4f22 method=POST route=/api/v1/subjects/import status=400 duration_ms=6
+2026/10/15 22:49:14 INFO http request request_id=7e9588a7-a449-4ba4-a9d2-7974154ad53b method=POST route=/api/v1/subjects/import status=201 duration_ms=995
+2026/10/15 22:49:14 INFO http request request_id=f3a68ae6-2c54-4ae5-a69c-d4840cce5770 method=POST route=/api/v1/subjects/import status=400 duration_ms=182
+=== RUN   TestG03Academic/prepared_fixture_course_reads_respect_role_status_and_membership
+2026/10/15 22:49:14 INFO http request request_id=1a2dc0a9-bf8f-453d-80c5-42d7d839850b method=GET route=/api/v1/course-offerings/:id status=200 duration_ms=14
+2026/10/15 22:49:14 INFO http request request_id=57ac822e-d987-498d-9c1d-f4352cb76d54 method=GET route=/api/v1/course-offerings/:id status=200 duration_ms=14
+2026/10/15 22:49:14 INFO http request request_id=80d2cd87-beb0-4229-8793-23fe2e895903 method=GET route=/api/v1/course-offerings/:id status=404 duration_ms=12
+2026/10/15 22:49:14 INFO http request request_id=08c47bdb-695d-4d55-88e2-462955e0a55f method=GET route=/api/v1/course-offerings/:id status=404 duration_ms=11
+2026/10/15 22:49:14 INFO http request request_id=5e98d595-7819-4586-9461-5e8af450278b method=GET route=/api/v1/course-offerings/:id/members status=200 duration_ms=15
+2026/10/15 22:49:14 INFO http request request_id=248cd520-ff83-4e38-a532-4df91b779cae method=GET route=/api/v1/course-offerings/:id/members status=403 duration_ms=11
+2026/10/15 22:49:14 INFO http request request_id=184755f7-2963-42fe-aa84-c608181723df method=GET route=/api/v1/course-offerings/:id status=200 duration_ms=13
+2026/10/15 22:49:14 INFO http request request_id=b010fda9-5ce2-462c-b635-dacc5c83b0d0 method=GET route=/api/v1/course-offerings/:id status=404 duration_ms=11
+2026/10/15 22:49:14 INFO http request request_id=ef7f0f1e-6b7e-41ff-9d0f-f31be21a304f method=GET route=/api/v1/course-offerings/my-history status=200 duration_ms=12
+2026/10/15 22:49:14 INFO http request request_id=16aa783d-7b2a-4e73-a663-378b8b0ad307 method=GET route=/api/v1/course-offerings/my-history status=200 duration_ms=14
+2026/10/15 22:49:14 INFO http request request_id=06344ec2-d543-4dce-b12d-ece5e1ee176e method=POST route=/api/v1/course-offerings/:id/open status=409 duration_ms=11
+=== RUN   TestG03Academic/closure_checklist_and_registered_source_validator_share_transaction
+2026/10/15 22:49:14 INFO http request request_id=c20a6dcd-ec52-492c-9854-df66b624a7a3 method=GET route=/api/v1/terms/:id/closure-checklist status=200 duration_ms=11
+=== RUN   TestG03Academic/transactional_outbox_inbox_invalidation_and_rollback
+    g03_test.go:812: Canonical academic domain events validated with atomic inbox invalidation
+2026/10/15 22:49:14 INFO http request request_id=24ec9776-989a-4871-bd3b-b2f7d995609d method=POST route=/api/v1/academic-years status=400 duration_ms=12
+--- PASS: TestG03Academic (7.96s)
+    --- PASS: TestG03Academic/calendar_local_boundaries_unique_active_and_crud (0.20s)
+    --- PASS: TestG03Academic/subjects_thpt_components_and_atomic_import_effects (0.30s)
+    --- PASS: TestG03Academic/classes_roster_homeroom_and_enrollment_history (0.26s)
+    --- PASS: TestG03Academic/subject_teacher_intervals_role_scope_and_identity_projection (0.18s)
+    --- PASS: TestG03Academic/parent_pending_approve_revoke_reject_reactivate_metadata_redaction (0.25s)
+    --- PASS: TestG03Academic/all_fifteen_course_routes_stay_paused (0.19s)
+    --- PASS: TestG03Academic/concurrent_enrollment_and_parent_decisions_are_serialized (0.04s)
+    --- PASS: TestG03Academic/term_gate_shared_writer_excludes_close_and_checks_scope (0.13s)
+    --- PASS: TestG03Academic/tenant_rbac_schema_and_immutable_audit_boundaries (0.07s)
+    --- PASS: TestG03Academic/parent_read_gate_revocation_and_interval_constraints (0.10s)
+    --- PASS: TestG03Academic/subject_import_1000_row_boundary_and_reject_1001_without_writes (1.48s)
+    --- PASS: TestG03Academic/prepared_fixture_course_reads_respect_role_status_and_membership (0.16s)
+    --- PASS: TestG03Academic/closure_checklist_and_registered_source_validator_share_transaction (0.03s)
+    --- PASS: TestG03Academic/transactional_outbox_inbox_invalidation_and_rollback (0.05s)
+PASS
+ok  	estude.local/backend/tests/integration	40.207s
+ Container estude-g01-test-254991-postgres-1 Stopping 
+ Container estude-g01-test-254991-redis-1 Stopping 
+ Container estude-g01-test-254991-redis-1 Stopped 
+ Container estude-g01-test-254991-redis-1 Removing 
+ Container estude-g01-test-254991-redis-1 Removed 
+ Container estude-g01-test-254991-postgres-1 Stopped 
+ Container estude-g01-test-254991-postgres-1 Removing 
+ Container estude-g01-test-254991-postgres-1 Removed 
+ Network estude-g01-test-254991_default Removing 
+ Network estude-g01-test-254991_default Removed 

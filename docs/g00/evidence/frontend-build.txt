@@ -1,0 +1,137 @@
+
+> estude-frontend@1.0.0 build
+> next build
+
+   ▲ Next.js 15.5.21
+   - Environments: .env
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 18.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/77) ...
+   Generating static pages (19/77) 
+   Generating static pages (38/77) 
+   Generating static pages (57/77) 
+ ✓ Generating static pages (77/77)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                       Size  First Load JS
+┌ ƒ /                                                            167 B         106 kB
+├ ○ /_not-found                                                1.01 kB         103 kB
+├ ○ /about                                                       167 B         106 kB
+├ ○ /admin                                                       148 B         102 kB
+├ ○ /admin/academic-data                                         159 B         259 kB
+├ ○ /admin/accounts                                              160 B         259 kB
+├ ○ /admin/classes                                               160 B         259 kB
+├ ○ /admin/course-offerings                                      160 B         259 kB
+├ ○ /admin/dashboard                                             160 B         259 kB
+├ ○ /admin/login                                                 172 B         119 kB
+├ ○ /admin/parent-student-links                                  160 B         259 kB
+├ ○ /admin/settings                                              148 B         102 kB
+├ ○ /admin/settings/ai-question                                  160 B         259 kB
+├ ○ /admin/settings/attendance                                   160 B         259 kB
+├ ○ /admin/settings/default-passwords                            160 B         259 kB
+├ ○ /admin/settings/notifications                                160 B         259 kB
+├ ○ /admin/settings/parent-links                                 159 B         259 kB
+├ ○ /admin/settings/performance                                  160 B         259 kB
+├ ○ /admin/settings/permissions                                  160 B         259 kB
+├ ○ /admin/settings/security                                     159 B         259 kB
+├ ○ /admin/settings/sessions                                     131 B         116 kB
+├ ○ /admin/subject-assignments                                   160 B         259 kB
+├ ○ /admin/subjects                                              160 B         259 kB
+├ ○ /admin/users                                                 160 B         259 kB
+├ ○ /admin/users/parents                                         159 B         259 kB
+├ ○ /admin/users/students                                        160 B         259 kB
+├ ƒ /admin/users/students/[id]                                   160 B         259 kB
+├ ○ /admin/users/teachers                                        160 B         259 kB
+├ ○ /dashboard                                                 1.73 kB         113 kB
+├ ○ /first-login/setup                                         1.32 kB         112 kB
+├ ○ /help                                                      5.72 kB         111 kB
+├ ○ /icon.svg                                                      0 B            0 B
+├ ƒ /login                                                       182 B         119 kB
+├ ○ /parent                                                      148 B         102 kB
+├ ○ /parent/dashboard                                            139 B         135 kB
+├ ƒ /parent/dashboard/[studentId]                                140 B         135 kB
+├ ○ /parent/forgot-password                                      131 B         114 kB
+├ ○ /parent/login                                                182 B         119 kB
+├ ○ /parent/settings/sessions                                    131 B         116 kB
+├ ○ /register                                                    148 B         102 kB
+├ ○ /student                                                     148 B         102 kB
+├ ○ /student/activity                                          4.17 kB         136 kB
+├ ○ /student/assignments                                         815 B         132 kB
+├ ƒ /student/assignments/[id]                                    814 B         132 kB
+├ ƒ /student/attempts/[id]                                     2.15 kB         149 kB
+├ ƒ /student/attempts/[id]/result                              2.15 kB         149 kB
+├ ƒ /student/attempts/[id]/study                                 202 B         154 kB
+├ ○ /student/calendar                                            501 B         128 kB
+├ ○ /student/courses                                             212 B         185 kB
+├ ƒ /student/courses/[classId]/[subjectId]                       212 B         185 kB
+├ ○ /student/dashboard                                         2.64 kB         135 kB
+├ ○ /student/exams                                             2.15 kB         149 kB
+├ ƒ /student/exams/[id]                                        2.15 kB         149 kB
+├ ○ /student/forgot-password                                     131 B         114 kB
+├ ○ /student/grades                                            1.32 kB         129 kB
+├ ○ /student/learning-plans                                      145 B         138 kB
+├ ƒ /student/learning-plans/[id]                                 145 B         138 kB
+├ ƒ /student/learning-plans/[id]/practice                       2.9 kB         156 kB
+├ ○ /student/login                                               182 B         119 kB
+├ ○ /student/review                                            2.27 kB         113 kB
+├ ○ /student/review/flashcards                                   141 B         129 kB
+├ ○ /student/review/quiz                                         141 B         133 kB
+├ ○ /student/settings/sessions                                   131 B         116 kB
+├ ○ /student/study-coach                                         16 kB         152 kB
+├ ○ /student/study-coach/insights                                141 B         134 kB
+├ ○ /student/study-coach/mastery                                 148 B         102 kB
+├ ƒ /student/study-coach/materials/[materialId]                7.27 kB         130 kB
+├ ƒ /student/study-coach/materials/[materialId]/flashcards       141 B         129 kB
+├ ƒ /student/study-coach/materials/[materialId]/insights         140 B         134 kB
+├ ƒ /student/study-coach/materials/[materialId]/knowledge-map  6.66 kB         130 kB
+├ ƒ /student/study-coach/materials/[materialId]/mastery        8.72 kB         132 kB
+├ ƒ /student/study-coach/materials/[materialId]/quiz             140 B         133 kB
+├ ƒ /student/study-coach/practice-results/[practiceAttemptId]  4.67 kB         132 kB
+├ ƒ /student/study-coach/practice/[attemptId]                  1.74 kB         155 kB
+├ ○ /teacher                                                     148 B         102 kB
+├ ○ /teacher/attendance                                        6.12 kB         142 kB
+├ ○ /teacher/classes                                             160 B         259 kB
+├ ƒ /teacher/classes/[id]                                        159 B         259 kB
+├ ƒ /teacher/cohorts/[cohortId]                                5.82 kB         142 kB
+├ ○ /teacher/courses                                             160 B         259 kB
+├ ○ /teacher/dashboard                                           160 B         259 kB
+├ ○ /teacher/exams                                               211 B         193 kB
+├ ƒ /teacher/exams/[id]                                          212 B         193 kB
+├ ƒ /teacher/exams/[id]/analysis                               9.26 kB         145 kB
+├ ƒ /teacher/exams/[id]/edit                                     211 B         193 kB
+├ ƒ /teacher/exams/[id]/improvement                            4.17 kB         140 kB
+├ ƒ /teacher/exams/[id]/subject-support                          201 B         154 kB
+├ ƒ /teacher/exams/[id]/submissions                            3.21 kB         162 kB
+├ ƒ /teacher/exams/[id]/submissions/[attemptId]                3.21 kB         162 kB
+├ ○ /teacher/exams/new                                           212 B         193 kB
+├ ○ /teacher/forgot-password                                     131 B         114 kB
+├ ƒ /teacher/learning-plans/[id]                               10.2 kB         146 kB
+├ ○ /teacher/learning-support                                  5.55 kB         146 kB
+├ ƒ /teacher/learning-support/[classId]/[subjectId]            1.18 kB         155 kB
+├ ○ /teacher/login                                               182 B         119 kB
+├ ○ /teacher/materials                                           160 B         259 kB
+├ ○ /teacher/notifications                                     6.84 kB         143 kB
+├ ○ /teacher/question-bank                                     9.23 kB         152 kB
+├ ƒ /teacher/question-bank/[id]/edit                             202 B         143 kB
+├ ○ /teacher/question-bank/generate                            12.5 kB         148 kB
+├ ○ /teacher/question-bank/new                                   202 B         143 kB
+├ ○ /teacher/settings/exam-defaults                             4.6 kB         140 kB
+├ ○ /teacher/settings/sessions                                   131 B         116 kB
+├ ○ /teacher/students                                            160 B         259 kB
+├ ƒ /teacher/students/[id]                                       160 B         259 kB
+└ ○ /teacher/support-requests                                  5.28 kB         137 kB
++ First Load JS shared by all                                   102 kB
+  ├ chunks/1255-f5767ca0d1da046a.js                              46 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js                        54.2 kB
+  └ other shared chunks (total)                                1.94 kB
+
+
+ƒ Middleware                                                   34.5 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

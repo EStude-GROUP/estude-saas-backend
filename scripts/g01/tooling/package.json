@@ -1,0 +1,1 @@
+{"name":"estude-g01-storage-fixture","private":true,"version":"1.0.0","description":"Isolated S3 protocol fixture for integration tests only","devDependencies":{"s3rver":"3.7.1"}}

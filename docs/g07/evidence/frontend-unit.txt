@@ -1,0 +1,1779 @@
+TAP version 13
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: recovery awaits the server, validates passwords and keeps the form on an invalid OTP
+ok 1 - recovery awaits the server, validates passwords and keeps the form on an invalid OTP
+  ---
+  duration_ms: 333.309492
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: first login verifies the exact email, invalidates the code after editing email, and logs out only after success
+ok 2 - first login verifies the exact email, invalidates the code after editing email, and logs out only after success
+  ---
+  duration_ms: 171.273422
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: restoring a first-login session renders the mandatory popup before loading student workspace data
+ok 3 - restoring a first-login session renders the mandatory popup before loading student workspace data
+  ---
+  duration_ms: 142.529624
+  type: 'test'
+  ...
+# Subtest: AI question workspace uses the available draft and generation endpoints
+ok 4 - AI question workspace uses the available draft and generation endpoints
+  ---
+  duration_ms: 779.07742
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: approves only pending questions and disables the batch button when none remain
+ok 5 - approves only pending questions and disables the batch button when none remain
+  ---
+  duration_ms: 1017.815017
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not warn on navigation after all generated questions have been approved
+ok 6 - does not warn on navigation after all generated questions have been approved
+  ---
+  duration_ms: 317.914384
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps the leave warning when approval fails and questions remain pending
+ok 7 - keeps the leave warning when approval fails and questions remain pending
+  ---
+  duration_ms: 510.899223
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retains the full pending batch after failure and retries it with one request
+ok 8 - retains the full pending batch after failure and retries it with one request
+  ---
+  duration_ms: 531.605569
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: blocks duplicate batch clicks, per-question actions and generation while approving
+ok 9 - blocks duplicate batch clicks, per-question actions and generation while approving
+  ---
+  duration_ms: 372.15274
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: requires finishing an unsaved edit before batch approval
+ok 10 - requires finishing an unsaved edit before batch approval
+  ---
+  duration_ms: 463.536601
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not offer batch approval without the approval permission
+ok 11 - does not offer batch approval without the approval permission
+  ---
+  duration_ms: 392.419783
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: approves generated questions into the folder opened from the question bank
+ok 12 - approves generated questions into the folder opened from the question bank
+  ---
+  duration_ms: 262.347733
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: saves configuration, pending question ids and unfinished edits without approving
+ok 13 - saves configuration, pending question ids and unfinished edits without approving
+  ---
+  duration_ms: 218.828609
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: restores a saved workspace and reopens unfinished edits with the current server status
+ok 14 - restores a saved workspace and reopens unfinished edits with the current server status
+  ---
+  duration_ms: 220.198282
+  type: 'test'
+  ...
+# Subtest: failed question updates retain the editor, and failed draft saves keep unsaved changes
+ok 15 - failed question updates retain the editor, and failed draft saves keep unsaved changes
+  ---
+  duration_ms: 166.161819
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher creates draft inside the selected lesson with separate due/cutoff policy
+ok 16 - teacher creates draft inside the selected lesson with separate due/cutoff policy
+  ---
+  duration_ms: 865.709014
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher preview does not publish
+ok 17 - teacher preview does not publish
+  ---
+  duration_ms: 570.261574
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher publishes with revision without implicitly publishing the lesson
+ok 18 - teacher publishes with revision without implicitly publishing the lesson
+  ---
+  duration_ms: 253.397166
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher edits and closes an assignment with unchanged lifecycle semantics
+ok 19 - teacher edits and closes an assignment with unchanged lifecycle semantics
+  ---
+  duration_ms: 532.805765
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher submission filter delegates to the server and preserves summary
+ok 20 - teacher submission filter delegates to the server and preserves summary
+  ---
+  duration_ms: 314.723819
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher saves draft grade and separately returns result using current revision
+ok 21 - teacher saves draft grade and separately returns result using current revision
+  ---
+  duration_ms: 174.868986
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher cannot hide failed publication behind a success label
+ok 22 - teacher cannot hide failed publication behind a success label
+  ---
+  duration_ms: 114.847338
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student double click produces one request and displays server late/time result
+ok 23 - student double click produces one request and displays server late/time result
+  ---
+  duration_ms: 157.647136
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student network retry keeps the same key and content
+ok 24 - student network retry keeps the same key and content
+  ---
+  duration_ms: 117.245294
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student uploads and submits file references rather than client storage keys
+ok 25 - student uploads and submits file references rather than client storage keys
+  ---
+  duration_ms: 123.905115
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student sees returned zero but waiting work is not zero
+ok 26 - student sees returned zero but waiting work is not zero
+  ---
+  duration_ms: 99.788714
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student transfer uses authorized own history and disables new submission
+ok 27 - student transfer uses authorized own history and disables new submission
+  ---
+  duration_ms: 74.043404
+  type: 'test'
+  ...
+# Subtest: student can explicitly browse historical assignment list
+ok 28 - student can explicitly browse historical assignment list
+  ---
+  duration_ms: 116.325994
+  type: 'test'
+  ...
+# Subtest: actual key helper survives refresh without retaining submission text in storage
+ok 29 - actual key helper survives refresh without retaining submission text in storage
+  ---
+  duration_ms: 112.655046
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: save sends the version loaded by this tab, not a silently refreshed version
+ok 30 - save sends the version loaded by this tab, not a silently refreshed version
+  ---
+  duration_ms: 722.457377
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: finalize includes dirty marks and uses the version returned by that save
+ok 31 - finalize includes dirty marks and uses the version returned by that save
+  ---
+  duration_ms: 376.560789
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: clean finalize still checks the displayed version without an unnecessary save
+ok 32 - clean finalize still checks the displayed version without an unnecessary save
+  ---
+  duration_ms: 183.957997
+  type: 'test'
+  ...
+# Subtest: conflict preserves unsaved marks and does not retry or finalize until explicit reload
+ok 33 - conflict preserves unsaved marks and does not retry or finalize until explicit reload
+  ---
+  duration_ms: 288.087168
+  type: 'test'
+  ...
+# Subtest: two browser contexts serialize cookie rotation without token persistence
+ok 34 - two browser contexts serialize cookie rotation without token persistence
+  ---
+  duration_ms: 707.338791
+  type: 'test'
+  ...
+# Subtest: one tab keeps a single refresh flight
+ok 35 - one tab keeps a single refresh flight
+  ---
+  duration_ms: 259.051233
+  type: 'test'
+  ...
+# Subtest: logout propagates to a sibling tab and blocks an in-flight refresh from restoring access
+ok 36 - logout propagates to a sibling tab and blocks an in-flight refresh from restoring access
+  ---
+  duration_ms: 554.44359
+  type: 'test'
+  ...
+# Subtest: logout scope does not clear another portal
+ok 37 - logout scope does not clear another portal
+  ---
+  duration_ms: 173.329684
+  type: 'test'
+  ...
+# Subtest: Go mode fails safely when cross-tab locks are unavailable
+ok 38 - Go mode fails safely when cross-tab locks are unavailable
+  ---
+  duration_ms: 99.945676
+  type: 'test'
+  ...
+# Subtest: existing backend configuration keeps its fallback and login reopens a logged-out tab
+ok 39 - existing backend configuration keeps its fallback and login reopens a logged-out tab
+  ---
+  duration_ms: 290.717093
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: hides chat without read permission and does not open a socket
+ok 40 - hides chat without read permission and does not open a socket
+  ---
+  duration_ms: 745.297623
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: waits for join acknowledgement before fetching history or enabling send
+ok 41 - waits for join acknowledgement before fetching history or enabling send
+  ---
+  duration_ms: 627.727571
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows a rejected join and never marks the room online
+ok 42 - shows a rejected join and never marks the room online
+  ---
+  duration_ms: 573.939224
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reconnects, fetches every catch-up page and merges overlapping live events
+ok 43 - reconnects, fetches every catch-up page and merges overlapping live events
+  ---
+  duration_ms: 413.424556
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retains the same message ID on timeout retry and renders the acknowledged message
+ok 44 - retains the same message ID on timeout retry and renders the acknowledged message
+  ---
+  duration_ms: 261.287385
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: loads older messages with timestamp and ID without dropping equal timestamps
+ok 45 - loads older messages with timestamp and ID without dropping equal timestamps
+  ---
+  duration_ms: 191.333584
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: ignores late history and clears drafts when switching classes
+ok 46 - ignores late history and clears drafts when switching classes
+  ---
+  duration_ms: 174.135255
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reconnects with rotated credentials and closes chat on logout
+ok 47 - reconnects with rotated credentials and closes chat on logout
+  ---
+  duration_ms: 184.045106
+  type: 'test'
+  ...
+# Subtest: ignores a history response from an interrupted connection
+ok 48 - ignores a history response from an interrupted connection
+  ---
+  duration_ms: 106.1202
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: refreshes a nearly expired realtime token once for concurrent callers
+ok 49 - refreshes a nearly expired realtime token once for concurrent callers
+  ---
+  duration_ms: 129.202587
+  type: 'test'
+  ...
+# Subtest: uses a valid realtime token without rotating its session
+ok 50 - uses a valid realtime token without rotating its session
+  ---
+  duration_ms: 72.958215
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps uploaded attachments when retrying an unacknowledged send
+ok 51 - keeps uploaded attachments when retrying an unacknowledged send
+  ---
+  duration_ms: 147.896175
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not send a message if attachment upload fails and lets the user edit
+ok 52 - does not send a message if attachment upload fails and lets the user edit
+  ---
+  duration_ms: 145.402359
+  type: 'test'
+  ...
+# Subtest: does not rotate again when a stale HTTP request returns 401 after realtime refresh
+ok 53 - does not rotate again when a stale HTTP request returns 401 after realtime refresh
+  ---
+  duration_ms: 51.306174
+  type: 'test'
+  ...
+# Subtest: enables older history when an initially empty class fills while disconnected
+ok 54 - enables older history when an initially empty class fills while disconnected
+  ---
+  duration_ms: 312.665509
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: assigns selected library materials to the current class topic without selecting attached files
+ok 55 - assigns selected library materials to the current class topic without selecting attached files
+  ---
+  duration_ms: 601.988567
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher creates a topic in draft with class/subject context and explicit windows
+ok 56 - teacher creates a topic in draft with class/subject context and explicit windows
+  ---
+  duration_ms: 1338.581693
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher uploads a file directly from a topic without opening a lesson or library
+ok 57 - teacher uploads a file directly from a topic without opening a lesson or library
+  ---
+  duration_ms: 547.216046
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher may keep an uploaded file private without any publish call
+ok 58 - teacher may keep an uploaded file private without any publish call
+  ---
+  duration_ms: 338.339735
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: failed sharing keeps the uploaded file private and explains the next action
+ok 59 - failed sharing keeps the uploaded file private and explains the next action
+  ---
+  duration_ms: 284.665674
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: virtual legacy lesson does not call assignment API before it exists in the database
+ok 60 - virtual legacy lesson does not call assignment API before it exists in the database
+  ---
+  duration_ms: 341.228354
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: library failure stays local and does not block a new lesson file
+ok 61 - library failure stays local and does not block a new lesson file
+  ---
+  duration_ms: 452.084946
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the only lesson opens with its topic; publication is still separate
+ok 62 - the only lesson opens with its topic; publication is still separate
+  ---
+  duration_ms: 593.273767
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher sees compact controls and one document listing for the selected lesson
+ok 63 - teacher sees compact controls and one document listing for the selected lesson
+  ---
+  duration_ms: 246.673537
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher can switch lessons when a topic has more than one
+ok 64 - teacher can switch lessons when a topic has more than one
+  ---
+  duration_ms: 156.00749
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the single upload button targets the selected lesson instead of the topic default
+ok 65 - the single upload button targets the selected lesson instead of the topic default
+  ---
+  duration_ms: 159.311995
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: legacy projected lessons use the topic endpoint, not a nonexistent lesson id
+ok 66 - legacy projected lessons use the topic endpoint, not a nonexistent lesson id
+  ---
+  duration_ms: 151.931808
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the single upload button is disabled for an archived selected lesson
+ok 67 - the single upload button is disabled for an archived selected lesson
+  ---
+  duration_ms: 181.418859
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the action menu closes on outside pointer or Escape, but not an inside pointer
+ok 68 - the action menu closes on outside pointer or Escape, but not an inside pointer
+  ---
+  duration_ms: 341.236421
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: lesson add dialog shows only the selected source of learning material
+ok 69 - lesson add dialog shows only the selected source of learning material
+  ---
+  duration_ms: 277.220577
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the automatically opened lesson is used when adding a learning link
+ok 70 - the automatically opened lesson is used when adding a learning link
+  ---
+  duration_ms: 302.855994
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher is not told a file is visible while its topic is hidden
+ok 71 - teacher is not told a file is visible while its topic is hidden
+  ---
+  duration_ms: 278.145961
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a file still uploading cannot be shown to students
+ok 72 - a file still uploading cannot be shown to students
+  ---
+  duration_ms: 204.028014
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: one teacher action shares the selected document through the atomic endpoint
+ok 73 - one teacher action shares the selected document through the atomic endpoint
+  ---
+  duration_ms: 185.128492
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher preview displays drafts and never publishes them
+ok 74 - teacher preview displays drafts and never publishes them
+  ---
+  duration_ms: 165.461097
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher archive preserves lesson and resources
+ok 75 - teacher archive preserves lesson and resources
+  ---
+  duration_ms: 211.915625
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reorder sends all sibling IDs in new order
+ok 76 - reorder sends all sibling IDs in new order
+  ---
+  duration_ms: 336.161707
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: server errors remain visible instead of claiming successful publication
+ok 77 - server errors remain visible instead of claiming successful publication
+  ---
+  duration_ms: 353.07286
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student view contains only published content and no teacher controls
+ok 78 - student view contains only published content and no teacher controls
+  ---
+  duration_ms: 88.798158
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student sees one open lesson and a readable document card
+ok 79 - student sees one open lesson and a readable document card
+  ---
+  duration_ms: 165.661033
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student opens a resource only through the authorized resource endpoint
+ok 80 - student opens a resource only through the authorized resource endpoint
+  ---
+  duration_ms: 165.384205
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student video renders from a protected URL
+ok 81 - student video renders from a protected URL
+  ---
+  duration_ms: 99.479944
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student audio renders from a protected URL
+ok 82 - student audio renders from a protected URL
+  ---
+  duration_ms: 134.736
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student image renders from a protected URL
+ok 83 - student image renders from a protected URL
+  ---
+  duration_ms: 125.80527
+  type: 'test'
+  ...
+# Subtest: legacy response without lessons keeps material access working
+ok 84 - legacy response without lessons keeps material access working
+  ---
+  duration_ms: 54.135482
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# (node:211028) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reopening a saved report never calls AI and hides model metadata
+ok 85 - reopening a saved report never calls AI and hides model metadata
+  ---
+  duration_ms: 965.461707
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows exam-risk only and hides learning guidance when no course material is attached
+ok 86 - shows exam-risk only and hides learning guidance when no course material is attached
+  ---
+  duration_ms: 453.715262
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: waits for explicit confirmation before the first analysis, resumes polling after reload, then displays the persisted result
+ok 87 - waits for explicit confirmation before the first analysis, resumes polling after reload, then displays the persisted result
+  ---
+  duration_ms: 356.821591
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: new data requires explicit refresh, with the saved report preserved through processing and failure
+ok 88 - new data requires explicit refresh, with the saved report preserved through processing and failure
+  ---
+  duration_ms: 573.22051
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not start AI for an empty exam
+ok 89 - does not start AI for an empty exam
+  ---
+  duration_ms: 257.079861
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not read or start analysis without permission
+ok 90 - does not read or start analysis without permission
+  ---
+  duration_ms: 142.410779
+  type: 'test'
+  ...
+# Subtest: turns a weak-topic insight into an assignment for the suggested student group
+ok 91 - turns a weak-topic insight into an assignment for the suggested student group
+  ---
+  duration_ms: 109.66903
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher class report separates students from attempts and supports reviewed comments
+ok 92 - teacher class report separates students from attempts and supports reviewed comments
+  ---
+  duration_ms: 1929.078847
+  type: 'test'
+  ...
+# Subtest: exam picker includes teacher questions without a subject but excludes other subjects
+ok 93 - exam picker includes teacher questions without a subject but excludes other subjects
+  ---
+  duration_ms: 2.270869
+  type: 'test'
+  ...
+# Subtest: exam picker keeps a previously selected legacy question visible while editing
+ok 94 - exam picker keeps a previously selected legacy question visible while editing
+  ---
+  duration_ms: 0.367528
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: recovery is hidden before exam end or without permission
+ok 95 - recovery is hidden before exam end or without permission
+  ---
+  duration_ms: 962.784261
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: roster loads lazily and only selected students reach the separate-paper wizard
+ok 96 - roster loads lazily and only selected students reach the separate-paper wizard
+  ---
+  duration_ms: 261.360771
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: question resolution sends FULL_CREDIT, source version and reason; requires explicit result return
+ok 97 - question resolution sends FULL_CREDIT, source version and reason; requires explicit result return
+  ---
+  duration_ms: 128.072963
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: question resolution sends EXCLUDE, source version and reason; requires explicit result return
+ok 98 - question resolution sends EXCLUDE, source version and reason; requires explicit result return
+  ---
+  duration_ms: 170.245888
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: question resolution sends CORRECT_KEY, source version and reason; requires explicit result return
+ok 99 - question resolution sends CORRECT_KEY, source version and reason; requires explicit result return
+  ---
+  duration_ms: 138.726616
+  type: 'test'
+  ...
+# Subtest: 409 rejection is visible without success or result-return action
+ok 100 - 409 rejection is visible without success or result-return action
+  ---
+  duration_ms: 205.888565
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: loads statistics and opens the dedicated AI tab without starting an inline analysis
+ok 101 - loads statistics and opens the dedicated AI tab without starting an inline analysis
+  ---
+  duration_ms: 851.121047
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps the AI tab accessible to view any saved report even without current submissions
+ok 102 - keeps the AI tab accessible to view any saved report even without current submissions
+  ---
+  duration_ms: 89.159867
+  type: 'test'
+  ...
+# Subtest: does not fetch statistics without submission permission
+ok 103 - does not fetch statistics without submission permission
+  ---
+  duration_ms: 96.909055
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: lists each submitted student once, selects highest finalized score and opens that attempt
+ok 104 - lists each submitted student once, selects highest finalized score and opens that attempt
+  ---
+  duration_ms: 1083.315513
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows an empty state when only active attempts exist
+ok 105 - shows an empty state when only active attempts exist
+  ---
+  duration_ms: 181.915635
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows scores below five out of ten in red
+ok 106 - shows scores below five out of ten in red
+  ---
+  duration_ms: 231.037542
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not fetch submissions without permission
+ok 107 - does not fetch submissions without permission
+  ---
+  duration_ms: 159.922706
+  type: 'test'
+  ...
+# Subtest: reports a load failure and allows retry
+ok 108 - reports a load failure and allows retry
+  ---
+  duration_ms: 270.910635
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: official report preserves the full-year selection and resets class when year changes
+ok 109 - official report preserves the full-year selection and resets class when year changes
+  ---
+  duration_ms: 512.200822
+  type: 'test'
+  ...
+# Subtest: formatting distinguishes zero, missing assessments and comment results
+ok 110 - formatting distinguishes zero, missing assessments and comment results
+  ---
+  duration_ms: 221.260386
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a class without a gradebook asks admin to configure it
+ok 111 - a class without a gradebook asks admin to configure it
+  ---
+  duration_ms: 872.141709
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: admin configures the class gradebook for a selected subject and term
+ok 112 - admin configures the class gradebook for a selected subject and term
+  ---
+  duration_ms: 146.714273
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: grade table paginates filtered students and resets the page on search
+ok 113 - grade table paginates filtered students and resets the page on search
+  ---
+  duration_ms: 317.269395
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher edits the class table, sends zero distinctly from blank, and keeps a conflicting draft
+ok 114 - teacher edits the class table, sends zero distinctly from blank, and keeps a conflicting draft
+  ---
+  duration_ms: 245.155701
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: locked semester displays a read-only roster
+ok 115 - locked semester displays a read-only roster
+  ---
+  duration_ms: 258.82647
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: completed school year keeps the gradebook read-only
+ok 116 - completed school year keeps the gradebook read-only
+  ---
+  duration_ms: 153.128927
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: legacy gradebook response without year metadata still renders
+ok 117 - legacy gradebook response without year metadata still renders
+  ---
+  duration_ms: 231.64799
+  type: 'test'
+  ...
+# Subtest: teacher previews an Excel import before saving a class batch
+ok 118 - teacher previews an Excel import before saving a class batch
+  ---
+  duration_ms: 168.342536
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: renders zero separately from unpublished/missing grades
+ok 119 - renders zero separately from unpublished/missing grades
+  ---
+  duration_ms: 2.830415
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows the published average, coverage and filters instead of official weighted grades
+ok 120 - shows the published average, coverage and filters instead of official weighted grades
+  ---
+  duration_ms: 702.544339
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not display the previous child or accept their late response after switching
+ok 121 - does not display the previous child or accept their late response after switching
+  ---
+  duration_ms: 206.030935
+  type: 'test'
+  ...
+# Subtest: removes results when access is denied
+ok 122 - removes results when access is denied
+  ---
+  duration_ms: 271.174068
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not load roster until opened and does not load when permission is absent
+ok 123 - does not load roster until opened and does not load when permission is absent
+  ---
+  duration_ms: 318.421453
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: assignment: sends explicit Vietnam instants and current revision for only selected student
+ok 124 - assignment: sends explicit Vietnam instants and current revision for only selected student
+  ---
+  duration_ms: 206.816102
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: exam: sends explicit Vietnam instants and current revision for only selected student
+ok 125 - exam: sends explicit Vietnam instants and current revision for only selected student
+  ---
+  duration_ms: 159.029746
+  type: 'test'
+  ...
+# Subtest: shows server rejection without claiming success and leaves form editable
+ok 126 - shows server rejection without claiming success and leaves form editable
+  ---
+  duration_ms: 143.582974
+  type: 'test'
+  ...
+# Subtest: teacher AI review sends the target and optimistic version; student feedback stays scoped to own attempt
+ok 127 - teacher AI review sends the target and optimistic version; student feedback stays scoped to own attempt
+  ---
+  duration_ms: 754.073709
+  type: 'test'
+  ...
+# Subtest: plan draft, publish and student task actions use distinct endpoints
+ok 128 - plan draft, publish and student task actions use distinct endpoints
+  ---
+  duration_ms: 411.796119
+  type: 'test'
+  ...
+# Subtest: teacher can open a created learning plan with the support permission
+ok 129 - teacher can open a created learning plan with the support permission
+  ---
+  duration_ms: 61.355518
+  type: 'test'
+  ...
+# Subtest: student can open assigned learning plans with the study permission
+ok 130 - student can open assigned learning plans with the study permission
+  ---
+  duration_ms: 21.060064
+  type: 'test'
+  ...
+# Subtest: multi-class support and cohort delivery use scoped endpoints
+ok 131 - multi-class support and cohort delivery use scoped endpoints
+  ---
+  duration_ms: 276.983401
+  type: 'test'
+  ...
+# Subtest: learning support overview sends the selected time range
+ok 132 - learning support overview sends the selected time range
+  ---
+  duration_ms: 200.206674
+  type: 'test'
+  ...
+# Subtest: reassessment, review, profiles and class report keep phases and scope explicit
+ok 133 - reassessment, review, profiles and class report keep phases and scope explicit
+  ---
+  duration_ms: 145.826828
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: groups at-risk students by topic and creates one cohort draft for the selection
+ok 134 - groups at-risk students by topic and creates one cohort draft for the selection
+  ---
+  duration_ms: 852.026098
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows exam risk groups but no plan composer without attached material
+ok 135 - shows exam risk groups but no plan composer without attached material
+  ---
+  duration_ms: 439.212556
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: offers the subject material when questions have no topic
+ok 136 - offers the subject material when questions have no topic
+  ---
+  duration_ms: 381.92503
+  type: 'test'
+  ...
+# Subtest: shows material choices even when the cached report still says no material
+ok 137 - shows material choices even when the cached report still says no material
+  ---
+  duration_ms: 257.999336
+  type: 'test'
+  ...
+# Subtest: teacher support inbox exposes unread, status and reply workflows
+ok 138 - teacher support inbox exposes unread, status and reply workflows
+  ---
+  duration_ms: 19.172993
+  type: 'test'
+  ...
+# Subtest: student support keeps the current page and renders conversation history
+ok 139 - student support keeps the current page and renders conversation history
+  ---
+  duration_ms: 10.464349
+  type: 'test'
+  ...
+# Subtest: teacher support inbox is protected by the existing submissions permission
+ok 140 - teacher support inbox is protected by the existing submissions permission
+  ---
+  duration_ms: 11.512671
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material plan practice saves the scored attempt and reloads threshold progress
+ok 141 - material plan practice saves the scored attempt and reloads threshold progress
+  ---
+  duration_ms: 323.796527
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: landing page only selects a child and opens a separate URL
+ok 142 - landing page only selects a child and opens a separate URL
+  ---
+  duration_ms: 441.421528
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: child page uses its URL id for overview and grades and offers return to the picker
+ok 143 - child page uses its URL id for overview and grades and offers return to the picker
+  ---
+  duration_ms: 130.339387
+  type: 'test'
+  ...
+# Subtest: unknown child is never replaced with the first linked child
+ok 144 - unknown child is never replaced with the first linked child
+  ---
+  duration_ms: 54.187807
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: parent sees the dedicated reviewed learning alert even when it is outside the ordinary notification list
+ok 145 - parent sees the dedicated reviewed learning alert even when it is outside the ordinary notification list
+  ---
+  duration_ms: 564.546208
+  type: 'test'
+  ...
+# Subtest: parent attendance filtering keeps students separate and sections show their own content
+ok 146 - parent attendance filtering keeps students separate and sections show their own content
+  ---
+  duration_ms: 93.567577
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: selects a parent with all descendants and stops offering subfolders at level three
+ok 147 - selects a parent with all descendants and stops offering subfolders at level three
+  ---
+  duration_ms: 31.287309
+  type: 'test'
+  ...
+# Subtest: teacher navigation never points to Admin pages despite overlapping permissions
+ok 148 - teacher navigation never points to Admin pages despite overlapping permissions
+  ---
+  duration_ms: 1.997227
+  type: 'test'
+  ...
+# Subtest: Admin pages keep their permissions and Teacher pages remain role-bound
+ok 149 - Admin pages keep their permissions and Teacher pages remain role-bound
+  ---
+  duration_ms: 0.316482
+  type: 'test'
+  ...
+# Subtest: SaaS portal selection supports the configured school domain in production
+ok 150 - SaaS portal selection supports the configured school domain in production
+  ---
+  duration_ms: 123.477849
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student analysis loader reuses saved data and creates only when missing
+ok 151 - student analysis loader reuses saved data and creates only when missing
+  ---
+  duration_ms: 103.943571
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student and teacher share all analysis details; only the student can send feedback
+ok 152 - student and teacher share all analysis details; only the student can send feedback
+  ---
+  duration_ms: 363.743665
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher analysis sections stay collapsed until the teacher opens them
+ok 153 - teacher analysis sections stay collapsed until the teacher opens them
+  ---
+  duration_ms: 608.53972
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: assessment-only comparison keeps observed data and hides old AI advice
+ok 154 - assessment-only comparison keeps observed data and hides old AI advice
+  ---
+  duration_ms: 297.327081
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: unclassified questions do not recreate the removed topic-results section
+ok 155 - unclassified questions do not recreate the removed topic-results section
+  ---
+  duration_ms: 123.36875
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher receives the effective student report without loading planning data
+ok 156 - teacher receives the effective student report without loading planning data
+  ---
+  duration_ms: 235.903317
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher can request a fresh analysis for the opened submission
+ok 157 - teacher can request a fresh analysis for the opened submission
+  ---
+  duration_ms: 310.633591
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: missing analysis is created for the selected submission
+ok 158 - missing analysis is created for the selected submission
+  ---
+  duration_ms: 385.896545
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: permission errors do not generate analyses and can be retried
+ok 159 - permission errors do not generate analyses and can be retried
+  ---
+  duration_ms: 293.090211
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: late response for another student cannot replace the selected student's analysis
+ok 160 - late response for another student cannot replace the selected student's analysis
+  ---
+  duration_ms: 354.351997
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher handles a topic through one entry action and completed actions disappear
+ok 161 - teacher handles a topic through one entry action and completed actions disappear
+  ---
+  duration_ms: 148.389206
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: rejecting a suggested topic requires and stores the teacher comment
+ok 162 - rejecting a suggested topic requires and stores the teacher comment
+  ---
+  duration_ms: 44.358588
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: no source-backed topic match stays explicit and never confirms a topic automatically
+ok 163 - no source-backed topic match stays explicit and never confirms a topic automatically
+  ---
+  duration_ms: 55.125614
+  type: 'test'
+  ...
+# Subtest: opening an unclassified report starts source-backed topic matching automatically
+ok 164 - opening an unclassified report starts source-backed topic matching automatically
+  ---
+  duration_ms: 160.641865
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: manual submit drains an in-flight autosave and ignores double confirmation
+ok 165 - manual submit drains an in-flight autosave and ignores double confirmation
+  ---
+  duration_ms: 1476.696555
+  type: 'test'
+  ...
+# Subtest: after expiry a failed auto-submit still offers an enabled retry without reopening answers
+ok 166 - after expiry a failed auto-submit still offers an enabled retry without reopening answers
+  ---
+  duration_ms: 891.891305
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: AVAILABLE is not sufficient to show a start button when the server denies it
+ok 167 - AVAILABLE is not sufficient to show a start button when the server denies it
+  ---
+  duration_ms: 1305.203064
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: an owned continuation opens its exact attempt without issuing a new start request
+ok 168 - an owned continuation opens its exact attempt without issuing a new start request
+  ---
+  duration_ms: 786.395697
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a locked/review-only attempt has no resume button
+ok 169 - a locked/review-only attempt has no resume button
+  ---
+  duration_ms: 433.002628
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: catalog historical entries navigate to history without creating an attempt
+ok 170 - catalog historical entries navigate to history without creating an attempt
+  ---
+  duration_ms: 426.289734
+  type: 'test'
+  ...
+# Subtest: only an explicit canStart grant allows the start action
+ok 171 - only an explicit canStart grant allows the start action
+  ---
+  duration_ms: 165.3535
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: learning plan renders friendly task statuses and a readable progress layout
+ok 172 - learning plan renders friendly task statuses and a readable progress layout
+  ---
+  duration_ms: 617.494316
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the teacher-assigned support link stays hidden for a 7/10 student
+ok 173 - the teacher-assigned support link stays hidden for a 7/10 student
+  ---
+  duration_ms: 1533.043869
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the teacher-assigned support link opens an assigned plan for a weak result
+ok 174 - the teacher-assigned support link opens an assigned plan for a weak result
+  ---
+  duration_ms: 587.741605
+  type: 'test'
+  ...
+# Subtest: a weak result without an assigned plan has no teacher-plan link
+ok 175 - a weak result without an assigned plan has no teacher-plan link
+  ---
+  duration_ms: 442.447075
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: loads a stable session, reveals the answer, and advances only after review succeeds
+ok 176 - loads a stable session, reveals the answer, and advances only after review succeeds
+  ---
+  duration_ms: 798.645434
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: resumes the remaining stable queue and progress from browser storage
+ok 177 - resumes the remaining stable queue and progress from browser storage
+  ---
+  duration_ms: 284.851242
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps the card on network failure and retries with the same clientEventId
+ok 178 - keeps the card on network failure and retries with the same clientEventId
+  ---
+  duration_ms: 277.603343
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows a retryable loading error and the empty queue state
+ok 179 - shows a retryable loading error and the empty queue state
+  ---
+  duration_ms: 247.430159
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: offers all-card practice when no card is due and loads it explicitly
+ok 180 - offers all-card practice when no card is due and loads it explicitly
+  ---
+  duration_ms: 216.526596
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: scopes the flashcard queue and browser session to the selected material
+ok 181 - scopes the flashcard queue and browser session to the selected material
+  ---
+  duration_ms: 190.671459
+  type: 'test'
+  ...
+# Subtest: counts one completed flashcard session instead of individual cards
+ok 182 - counts one completed flashcard session instead of individual cards
+  ---
+  duration_ms: 250.600762
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material library renders lifecycle allow-list states and paginates through the real service contract
+ok 183 - material library renders lifecycle allow-list states and paginates through the real service contract
+  ---
+  duration_ms: 588.797615
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material library cancels an active AI job and offers processing again
+ok 184 - material library cancels an active AI job and offers processing again
+  ---
+  duration_ms: 276.589122
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material library deletes a failed material but never offers delete for ready content
+ok 185 - material library deletes a failed material but never offers delete for ready content
+  ---
+  duration_ms: 156.154564
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material library handles loading and empty without inventing local materials
+ok 186 - material library handles loading and empty without inventing local materials
+  ---
+  duration_ms: 200.67311
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material detail consumes readyForStudy and capability gates study navigation
+ok 187 - material detail consumes readyForStudy and capability gates study navigation
+  ---
+  duration_ms: 147.894498
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material detail presents a safe 404 state
+ok 188 - material detail presents a safe 404 state
+  ---
+  duration_ms: 69.840185
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material detail presents a safe 409 state
+ok 189 - material detail presents a safe 409 state
+  ---
+  duration_ms: 58.288332
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: material detail presents a safe 503 state
+ok 190 - material detail presents a safe 503 state
+  ---
+  duration_ms: 73.061312
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: knowledge map renders an accessible accordion and a natural Vietnamese relation
+ok 191 - knowledge map renders an accessible accordion and a natural Vietnamese relation
+  ---
+  duration_ms: 68.086544
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: knowledge map handles 404 as a product state
+ok 192 - knowledge map handles 404 as a product state
+  ---
+  duration_ms: 49.044947
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: knowledge map handles 409 as a product state
+ok 193 - knowledge map handles 409 as a product state
+  ---
+  duration_ms: 75.212919
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: knowledge map handles 503 as a product state
+ok 194 - knowledge map handles 503 as a product state
+  ---
+  duration_ms: 59.941675
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: knowledge map accepts a successful empty map
+ok 195 - knowledge map accepts a successful empty map
+  ---
+  duration_ms: 73.604699
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: capability contract prevents disabled material and knowledge-map requests
+ok 196 - capability contract prevents disabled material and knowledge-map requests
+  ---
+  duration_ms: 161.622768
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: upload validates PDF then executes authorize, upload, confirm, process and refetch
+ok 197 - upload validates PDF then executes authorize, upload, confirm, process and refetch
+  ---
+  duration_ms: 114.087155
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: upload exposes a safe upload failure
+ok 198 - upload exposes a safe upload failure
+  ---
+  duration_ms: 72.349371
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: upload exposes a safe confirm failure
+ok 199 - upload exposes a safe confirm failure
+  ---
+  duration_ms: 83.371223
+  type: 'test'
+  ...
+# Subtest: upload exposes a safe network failure
+ok 200 - upload exposes a safe network failure
+  ---
+  duration_ms: 50.801173
+  type: 'test'
+  ...
+# Subtest: production material UI does not reference forbidden internal fields or provider credentials
+ok 201 - production material UI does not reference forbidden internal fields or provider credentials
+  ---
+  duration_ms: 1.252964
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: uses the available question bank, starts once on double click, and renders an answer-safe snapshot
+ok 202 - uses the available question bank, starts once on double click, and renders an answer-safe snapshot
+  ---
+  duration_ms: 1228.119655
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: supports single, multiple and true-false interaction with progress and final result
+ok 203 - supports single, multiple and true-false interaction with progress and final result
+  ---
+  duration_ms: 320.826128
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: supports fill-in-the-blank without revealing accepted answers before submission
+ok 204 - supports fill-in-the-blank without revealing accepted answers before submission
+  ---
+  duration_ms: 199.859783
+  type: 'test'
+  ...
+# Subtest: sends only the field required by each answer type
+ok 205 - sends only the field required by each answer type
+  ---
+  duration_ms: 43.864114
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: exports an answer-safe printable question sheet
+ok 206 - exports an answer-safe printable question sheet
+  ---
+  duration_ms: 241.30972
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retries a failed answer with the same clientEventId and prevents double submit
+ok 207 - retries a failed answer with the same clientEventId and prevents double submit
+  ---
+  duration_ms: 162.67597
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: always opens the quiz hub instead of restoring an old result and handles an empty question bank
+ok 208 - always opens the quiz hub instead of restoring an old result and handles an empty question bank
+  ---
+  duration_ms: 324.144311
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retries final submission with one stable event ID and blocks double click
+ok 209 - retries final submission with one stable event ID and blocks double click
+  ---
+  duration_ms: 104.702266
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps quiz content in the selected material and lets students mark questions to revisit
+ok 210 - keeps quiz content in the selected material and lets students mark questions to revisit
+  ---
+  duration_ms: 209.210854
+  type: 'test'
+  ...
+# Subtest: shows completed attempts in history and opens a result only on request
+ok 211 - shows completed attempts in history and opens a result only on request
+  ---
+  duration_ms: 281.367467
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: exam review combines required and optional review into one table
+ok 212 - exam review combines required and optional review into one table
+  ---
+  duration_ms: 4.375897
+  type: 'test'
+  ...
+# Subtest: practice history lives inside the practice tab and opens dedicated pages
+ok 213 - practice history lives inside the practice tab and opens dedicated pages
+  ---
+  duration_ms: 1.065283
+  type: 'test'
+  ...
+# Subtest: student study progress shows the AI evaluation after self-study
+ok 214 - student study progress shows the AI evaluation after self-study
+  ---
+  duration_ms: 0.466603
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: mastery explains evidence, shows filter counts and filters locally
+ok 215 - mastery explains evidence, shows filter counts and filters locally
+  ---
+  duration_ms: 489.554751
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: mastery gives neutral next steps before there is enough evidence
+ok 216 - mastery gives neutral next steps before there is enough evidence
+  ---
+  duration_ms: 200.677959
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Study Coach groups mastery by material instead of mixing concepts
+ok 217 - Study Coach groups mastery by material instead of mixing concepts
+  ---
+  duration_ms: 257.955788
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: insights render safe ready/fallback states, preserve action order and prevent duplicate generation
+ok 218 - insights render safe ready/fallback states, preserve action order and prevent duplicate generation
+  ---
+  duration_ms: 636.783584
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: insights distinguish document scope and treat the backend disabled flag as product state
+ok 219 - insights distinguish document scope and treat the backend disabled flag as product state
+  ---
+  duration_ms: 182.920837
+  type: 'test'
+  ...
+# Subtest: insights with no evidence show objective guidance instead of strengths or weaknesses
+ok 220 - insights with no evidence show objective guidance instead of strengths or weaknesses
+  ---
+  duration_ms: 165.678186
+  type: 'test'
+  ...
+# Subtest: Study Coach production UI does not reference forbidden learning internals or direct AI providers
+ok 221 - Study Coach production UI does not reference forbidden learning internals or direct AI providers
+  ---
+  duration_ms: 2.632124
+  type: 'test'
+  ...
+# Subtest: student Study Coach routes reuse the student study permission
+ok 222 - student Study Coach routes reuse the student study permission
+  ---
+  duration_ms: 38.856343
+  type: 'test'
+  ...
+# Subtest: document-scoped learning pages preserve the selected material context
+ok 223 - document-scoped learning pages preserve the selected material context
+  ---
+  duration_ms: 0.978311
+  type: 'test'
+  ...
+# Subtest: practice actions send the current attempt id and use the server methods
+ok 224 - practice actions send the current attempt id and use the server methods
+  ---
+  duration_ms: 690.614513
+  type: 'test'
+  ...
+# Subtest: teacher evidence selection sends the selected evidence and expected version
+ok 225 - teacher evidence selection sends the selected evidence and expected version
+  ---
+  duration_ms: 356.775916
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher can inspect a source and select a baseline with the current version
+ok 226 - teacher can inspect a source and select a baseline with the current version
+  ---
+  duration_ms: 379.988963
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: an unclassified question is excluded from progress tracking
+ok 227 - an unclassified question is excluded from progress tracking
+  ---
+  duration_ms: 69.860323
+  type: 'test'
+  ...
+# Subtest: student opens an old submitted attempt without changing the current one
+ok 228 - student opens an old submitted attempt without changing the current one
+  ---
+  duration_ms: 35.326568
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher opens source evidence and explicitly saves reason with the pinned version
+ok 229 - teacher opens source evidence and explicitly saves reason with the pinned version
+  ---
+  duration_ms: 635.263969
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: conflicting baseline selection keeps the review and reason for retry
+ok 230 - conflicting baseline selection keeps the review and reason for retry
+  ---
+  duration_ms: 199.399243
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: partial evidence is inspectable and cannot be selected as a baseline
+ok 231 - partial evidence is inspectable and cannot be selected as a baseline
+  ---
+  duration_ms: 109.634425
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: without submission permission no evidence is loaded
+ok 232 - without submission permission no evidence is loaded
+  ---
+  duration_ms: 62.780528
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: student views the historical attempt from its own immutable snapshot
+ok 233 - student views the historical attempt from its own immutable snapshot
+  ---
+  duration_ms: 36.513009
+  type: 'test'
+  ...
+# Subtest: student chooses between wrong-question and source-region practice
+ok 234 - student chooses between wrong-question and source-region practice
+  ---
+  duration_ms: 57.55484
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shows an unread study reminder and opens its review action
+ok 235 - shows an unread study reminder and opens its review action
+  ---
+  duration_ms: 305.830063
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: preloaded subject report renders without requesting it again
+ok 236 - preloaded subject report renders without requesting it again
+  ---
+  duration_ms: 625.882682
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher reviews evidence and edits message before explicitly sending to linked parents
+ok 237 - teacher reviews evidence and edits message before explicitly sending to linked parents
+  ---
+  duration_ms: 448.4957
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not offer sending to unlinked parents
+ok 238 - does not offer sending to unlinked parents
+  ---
+  duration_ms: 225.823047
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keeps the reviewed message when stale data rejects sending
+ok 239 - keeps the reviewed message when stale data rejects sending
+  ---
+  duration_ms: 223.761341
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: does not load subject data without permission
+ok 240 - does not load subject data without permission
+  ---
+  duration_ms: 293.941429
+  type: 'test'
+  ...
+# Subtest: labels exam-only risk when the subject has no ready attached material
+ok 241 - labels exam-only risk when the subject has no ready attached material
+  ---
+  duration_ms: 184.51584
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: below-average submission can open AI analysis from the second tab
+ok 242 - below-average submission can open AI analysis from the second tab
+  ---
+  duration_ms: 1515.777256
+  type: 'test'
+  ...
+# Subtest: average submission can open its personal AI analysis
+ok 243 - average submission can open its personal AI analysis
+  ---
+  duration_ms: 525.480325
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher courses come from current assignments and link to the exact class and subject
+ok 244 - teacher courses come from current assignments and link to the exact class and subject
+  ---
+  duration_ms: 163.557129
+  type: 'test'
+  ...
+# Subtest: teacher with no subject assignment sees an honest empty state
+ok 245 - teacher with no subject assignment sees an honest empty state
+  ---
+  duration_ms: 58.025541
+  type: 'test'
+  ...
+# Subtest: course deep link selects only an assigned subject
+ok 246 - course deep link selects only an assigned subject
+  ---
+  duration_ms: 7.899921
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher sees draft tasks and can approve the plan
+ok 247 - teacher sees draft tasks and can approve the plan
+  ---
+  duration_ms: 824.449854
+  type: 'test'
+  ...
+# Subtest: teacher can review practice questions, correct answers, and explanations
+ok 248 - teacher can review practice questions, correct answers, and explanations
+  ---
+  duration_ms: 387.07216
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: teacher sees exam analyses, practice rounds and document viewing separately
+ok 249 - teacher sees exam analyses, practice rounds and document viewing separately
+  ---
+  duration_ms: 1148.07933
+  type: 'test'
+  ...
+# Subtest: teacher can retry a failed AI study activity review
+ok 250 - teacher can retry a failed AI study activity review
+  ---
+  duration_ms: 260.12863
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: stays in the workspace and warns on reload while changes remain unsaved
+ok 251 - stays in the workspace and warns on reload while changes remain unsaved
+  ---
+  duration_ms: 348.67204
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: save failure keeps the page, modal and pending navigation
+ok 252 - save failure keeps the page, modal and pending navigation
+  ---
+  duration_ms: 166.371287
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: save then leave consumes only the temporary history entry even after dirty becomes false
+ok 253 - save then leave consumes only the temporary history entry even after dirty becomes false
+  ---
+  duration_ms: 196.908215
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Back shows the popup, Stay restores the same URL, discard returns to the previous page
+ok 254 - Back shows the popup, Stay restores the same URL, discard returns to the previous page
+  ---
+  duration_ms: 60.780897
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: clean workspaces do not prevent navigation or warn on reload
+ok 255 - clean workspaces do not prevent navigation or warn on reload
+  ---
+  duration_ms: 67.155735
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: closes a pending leave popup when work is completed while it is open
+ok 256 - closes a pending leave popup when work is completed while it is open
+  ---
+  duration_ms: 88.771981
+  type: 'test'
+  ...
+# Subtest: StrictMode retains the history guard without opening a popup during mount
+ok 257 - StrictMode retains the history guard without opening a popup during mount
+  ---
+  duration_ms: 169.253903
+  type: 'test'
+  ...
+1..257
+# tests 257
+# suites 0
+# pass 257
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11823.875137

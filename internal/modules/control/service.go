@@ -1,0 +1,283 @@
+// Package control owns SaaS operator credentials and platform metadata. It never
+// selects a tenant schema and cannot impersonate a school account.
+package control
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"estude.local/backend/internal/platform/saas"
+	"estude.local/backend/internal/platform/security"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+var ErrAuth = errors.New("invalid platform session")
+
+type Service struct {
+	DB             *gorm.DB
+	Secret, Issuer string
+}
+type Operator struct {
+	ID           uuid.UUID `json:"id"`
+	AccountName  string    `json:"accountName"`
+	PasswordHash string    `json:"-"`
+	Active       bool      `json:"active"`
+}
+
+func (Operator) TableName() string { return "platform.operators" }
+
+type Session struct {
+	ID         uuid.UUID
+	OperatorID uuid.UUID
+	ExpiresAt  time.Time
+	RevokedAt  *time.Time
+}
+
+func (Session) TableName() string { return "platform.operator_sessions" }
+
+type Claims struct {
+	SessionID uuid.UUID `json:"sessionId"`
+	Kind      string    `json:"kind"`
+	jwt.RegisteredClaims
+}
+type Principal struct {
+	Operator Operator
+	Session  Session
+}
+
+func (s *Service) Login(ctx context.Context, account, password string) (string, error) {
+	var result string
+	if len(account) > 50 || len(password) > 128 {
+		return result, ErrAuth
+	}
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var op Operator
+		if err := tx.Where("account_name = ? AND active", strings.ToLower(strings.TrimSpace(account))).Take(&op).Error; err != nil {
+			security.VerifyPassword(security.DummyHash, password)
+			return ErrAuth
+		}
+		if !security.VerifyPassword(op.PasswordHash, password) {
+			return ErrAuth
+		}
+		session := Session{ID: uuid.New(), OperatorID: op.ID, ExpiresAt: time.Now().Add(15 * time.Minute)}
+		if err := tx.Create(&session).Error; err != nil {
+			return err
+		}
+		claims := Claims{SessionID: session.ID, Kind: "platform_access", RegisteredClaims: jwt.RegisteredClaims{Subject: op.ID.String(), Issuer: s.Issuer, Audience: jwt.ClaimStrings{"estude-platform"}, ID: uuid.NewString(), IssuedAt: jwt.NewNumericDate(time.Now()), ExpiresAt: jwt.NewNumericDate(session.ExpiresAt)}}
+		var err error
+		result, err = jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.Secret))
+		if err != nil {
+			return err
+		}
+		return audit(tx, op.ID, uuid.Nil, "LOGIN")
+	})
+	return result, err
+}
+func (s *Service) Authenticate(ctx context.Context, token string) (Principal, error) {
+	var p Principal
+	var c Claims
+	t, err := jwt.ParseWithClaims(token, &c, func(*jwt.Token) (any, error) { return []byte(s.Secret), nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(s.Issuer), jwt.WithAudience("estude-platform"), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
+	if err != nil || !t.Valid || c.Kind != "platform_access" || c.SessionID == uuid.Nil {
+		return p, ErrAuth
+	}
+	id, err := uuid.Parse(c.Subject)
+	if err != nil || id == uuid.Nil {
+		return p, ErrAuth
+	}
+	if err := s.DB.WithContext(ctx).Where("id=? AND operator_id=? AND revoked_at IS NULL AND expires_at>now()", c.SessionID, id).Take(&p.Session).Error; err != nil {
+		return p, ErrAuth
+	}
+	if err := s.DB.WithContext(ctx).Where("id=? AND active", id).Take(&p.Operator).Error; err != nil {
+		return p, ErrAuth
+	}
+	return p, nil
+}
+func (s *Service) Logout(ctx context.Context, p Principal) error {
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&Session{}).Where("id=?", p.Session.ID).Update("revoked_at", time.Now()).Error; err != nil {
+			return err
+		}
+		return audit(tx, p.Operator.ID, uuid.Nil, "LOGOUT")
+	})
+}
+func CreateOperator(tx *gorm.DB, account, password string) error {
+	account = strings.ToLower(strings.TrimSpace(account))
+	if !regexp.MustCompile(`^[a-z0-9._-]{3,50}$`).MatchString(account) {
+		return saas.ErrInvalid
+	}
+	hash, err := security.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	op := Operator{ID: uuid.New(), AccountName: account, PasswordHash: hash, Active: true}
+	if err := tx.Create(&op).Error; err != nil {
+		return err
+	}
+	return audit(tx, op.ID, uuid.Nil, "OPERATOR_CREATE")
+}
+func audit(tx *gorm.DB, operator, tenant uuid.UUID, action string) error {
+	var tid any
+	if tenant != uuid.Nil {
+		tid = tenant
+	}
+	return tx.Exec(`INSERT INTO platform.operator_audits(id,operator_id,tenant_id,action,operation_id) VALUES(?,?,?,?,?)`, uuid.New(), operator, tid, action, uuid.New()).Error
+}
+
+type Plan struct {
+	ID       uuid.UUID        `json:"id"`
+	Code     string           `json:"code"`
+	Name     string           `json:"name"`
+	Active   bool             `json:"active"`
+	Limits   map[string]int64 `json:"limits" gorm:"-"`
+	Features map[string]bool  `json:"features" gorm:"-"`
+}
+
+func (Plan) TableName() string { return "platform.plans" }
+
+type PlanInput struct {
+	Code     string           `json:"code"`
+	Name     string           `json:"name"`
+	Limits   map[string]int64 `json:"limits"`
+	Features map[string]bool  `json:"features"`
+}
+
+func (s *Service) CreatePlan(ctx context.Context, p Principal, in PlanInput) (Plan, error) {
+	plan := Plan{ID: uuid.New(), Code: in.Code, Name: strings.TrimSpace(in.Name), Active: true}
+	valid := regexp.MustCompile(`^[a-z][a-z0-9_]{1,63}$`)
+	if !valid.MatchString(plan.Code) || len(plan.Name) < 2 || len(plan.Name) > 120 || len(in.Limits) > 40 || len(in.Features) > 40 {
+		return plan, saas.ErrInvalid
+	}
+	for k, n := range in.Limits {
+		if !valid.MatchString(k) || n < 0 || n > 1000000000000 {
+			return plan, saas.ErrInvalid
+		}
+	}
+	for k := range in.Features {
+		if !valid.MatchString(k) {
+			return plan, saas.ErrInvalid
+		}
+	}
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&plan).Error; err != nil {
+			return err
+		}
+		for k, n := range in.Limits {
+			if err := tx.Exec(`INSERT INTO platform.plan_limits VALUES(?,?,?)`, plan.ID, k, n).Error; err != nil {
+				return err
+			}
+		}
+		for k, b := range in.Features {
+			if err := tx.Exec(`INSERT INTO platform.plan_features VALUES(?,?,?)`, plan.ID, k, b).Error; err != nil {
+				return err
+			}
+		}
+		return audit(tx, p.Operator.ID, uuid.Nil, "PLAN_CREATE")
+	})
+	plan.Limits, plan.Features = in.Limits, in.Features
+	return plan, err
+}
+
+type Subscription struct {
+	TenantID    uuid.UUID `json:"tenantId"`
+	PlanID      uuid.UUID `json:"planId"`
+	Status      string    `json:"status"`
+	PeriodStart time.Time `json:"periodStart"`
+	PeriodEnd   time.Time `json:"periodEnd"`
+	Revision    int64     `json:"revision"`
+}
+
+func (Subscription) TableName() string { return "platform.tenant_subscriptions" }
+
+type SubscriptionInput struct {
+	PlanID           uuid.UUID `json:"planId"`
+	Status           string    `json:"status"`
+	ExpectedRevision int64     `json:"expectedRevision"`
+}
+
+func (s *Service) SetSubscription(ctx context.Context, p Principal, tenant uuid.UUID, in SubscriptionInput) error {
+	if tenant == uuid.Nil || in.PlanID == uuid.Nil || !map[string]bool{"ACTIVE": true, "TRIAL": true, "SUSPENDED": true, "EXPIRED": true}[in.Status] {
+		return saas.ErrInvalid
+	}
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var sub Subscription
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("tenant_id=?", tenant).Take(&sub).Error; err != nil {
+			return err
+		}
+		if sub.Revision != in.ExpectedRevision {
+			return saas.ErrConflict
+		}
+		var plan Plan
+		if err := tx.Where("id=? AND active", in.PlanID).Take(&plan).Error; err != nil {
+			return err
+		}
+		if sub.PlanID != in.PlanID {
+			var n int64
+			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u LEFT JOIN platform.plan_limits l ON l.plan_id=? AND l.resource=u.resource WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=?) AND (u.reserved>0 OR u.used>coalesce(l.max_amount,0))`, in.PlanID, tenant, sub.PeriodStart).Scan(&n).Error; err != nil {
+				return err
+			}
+			if n > 0 {
+				return saas.ErrConflict
+			}
+		}
+		if err := tx.Model(&sub).Where("tenant_id=?", tenant).Updates(map[string]any{"plan_id": in.PlanID, "status": in.Status, "revision": sub.Revision + 1}).Error; err != nil {
+			return err
+		}
+		return audit(tx, p.Operator.ID, tenant, "SUBSCRIPTION_UPDATE")
+	})
+}
+
+type SettingsInput struct {
+	DisplayName      string `json:"displayName"`
+	PrimaryColor     string `json:"primaryColor"`
+	ExpectedRevision int64  `json:"expectedRevision"`
+}
+
+func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID, in SettingsInput) error {
+	if len(strings.TrimSpace(in.DisplayName)) < 2 || len(in.DisplayName) > 150 || !regexp.MustCompile(`^#[0-9a-fA-F]{6}$`).MatchString(in.PrimaryColor) {
+		return saas.ErrInvalid
+	}
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		r := tx.Exec(`UPDATE platform.tenant_settings SET display_name=?,primary_color=?,revision=revision+1 WHERE tenant_id=? AND revision=?`, in.DisplayName, in.PrimaryColor, tenant, in.ExpectedRevision)
+		if r.Error != nil {
+			return r.Error
+		}
+		if r.RowsAffected != 1 {
+			return saas.ErrConflict
+		}
+		return audit(tx, p.Operator.ID, tenant, "SETTINGS_UPDATE")
+	})
+}
+
+type RenewInput struct {
+	PeriodStart      string    `json:"periodStart"`
+	PeriodEnd        time.Time `json:"periodEnd"`
+	ExpectedRevision int64     `json:"expectedRevision"`
+}
+
+// Renewal cannot reset an in-flight billing period. Late reservations retain the
+// original usage bucket and settle there; persistent storage never resets.
+func (s *Service) Renew(ctx context.Context, p Principal, tenant uuid.UUID, in RenewInput) error {
+	start, err := time.Parse("2006-01-02", in.PeriodStart)
+	if err != nil || !in.PeriodEnd.After(time.Now()) || !in.PeriodEnd.After(start) || in.PeriodEnd.Sub(start) > 367*24*time.Hour {
+		return saas.ErrInvalid
+	}
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var sub Subscription
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("tenant_id=?", tenant).Take(&sub).Error; err != nil {
+			return err
+		}
+		if sub.Revision != in.ExpectedRevision || time.Now().Before(sub.PeriodEnd) || start.Before(sub.PeriodEnd) || !start.After(sub.PeriodStart) {
+			return saas.ErrConflict
+		}
+		if err := tx.Model(&sub).Where("tenant_id=?", tenant).Updates(map[string]any{"period_start": start, "period_end": in.PeriodEnd, "status": "ACTIVE", "revision": sub.Revision + 1}).Error; err != nil {
+			return err
+		}
+		return audit(tx, p.Operator.ID, tenant, "SUBSCRIPTION_RENEW")
+	})
+}

@@ -1,0 +1,247 @@
+
+> estude-backend@1.0.0 test
+> jest --runInBand --silent
+
+PASS src/modules/assessment/application/services/assessment.service.spec.ts (24.234 s)
+PASS src/modules/academic-data/application/services/content.service.spec.ts
+PASS src/modules/assignments/application/assignment.service.spec.ts
+PASS src/modules/assessment/application/services/learning-intervention.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-quiz.service.spec.ts (14.116 s)
+PASS src/modules/academic-data/application/services/gradebook.service.spec.ts
+PASS src/modules/engagement/application/services/attendance.service.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-read.service.spec.ts
+PASS src/modules/assessment/application/services/study-topic-suggestions.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:25 PM    WARN [StudyAnalysisService] Topic suggestion AI unavailable; using grounded material fallback (504 Deadline expired before operation could complete.)
+PASS src/modules/study-coach/application/services/study-coach-flashcard.service.spec.ts
+PASS src/modules/assessment/application/services/study-activity.service.spec.ts
+PASS src/modules/assessment/application/services/subject-support.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:27 PM    WARN [SubjectSupportService] Không thể tổng hợp lớp/môn class-a/history: Report unavailable
+PASS src/modules/assessment/application/services/study-analysis.service.spec.ts
+PASS src/modules/study-coach/application/services/concept-mastery.service.spec.ts
+PASS src/modules/assessment/application/services/exam-recovery.spec.ts
+PASS src/modules/users/application/services/users.service.spec.ts
+PASS src/modules/auth/application/services/account-recovery.service.spec.ts
+[Nest] 20698  - 10/06/2026, 3:00:00 PM    WARN [AccountRecoveryService] Không thể gửi OTP khôi phục. Kiểm tra kết nối và cấu hình Gmail SMTP.
+PASS src/database/migrations/study-coach-index-migration.spec.ts
+PASS src/modules/permissions/permissions.spec.ts
+PASS src/modules/study-coach/application/services/learning-insight.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=1b992a8ac6df0ff3331456b6 scope=DOCUMENT hash=be5c79a61e3a status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=53fc0244c7b7d6f273cc717b scope=DOCUMENT hash=a4e96d276cdc status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=6ad45fbb243b1e9d8d58c96d scope=DOCUMENT hash=9be1edfbc33b status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=a4de90735d19b8555e7f215e scope=DOCUMENT hash=a70aefc263da status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=FAILED latencyMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=FAILED latencyMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=FAILED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=4c0e5166f57749d50ceb97fc scope=DOCUMENT hash=14063a1e9733 status=COMPLETED latencyMs=5
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [LearningInsightService] insight=04cbdf7ff4f57886354f1eed scope=DOCUMENT hash=21a3c0cb353b status=COMPLETED latencyMs=5
+PASS src/modules/study-coach/application/services/learning-summary.service.spec.ts
+PASS src/modules/class-chat/application/services/class-chat.service.spec.ts
+PASS src/modules/assessment/application/services/class-report-ai.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [ClassReportAiService] Không thể tạo phân tích lớp bằng Gemini, dùng phân tích dự phòng: provider unavailable
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [ClassReportAiService] Không thể tạo phân tích danh sách bài kiểm tra bằng Gemini, dùng phân tích dự phòng: provider unavailable
+PASS src/modules/assessment/application/services/gemini-question.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=review_answers attempt=1 quantity=1 durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=1 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=1 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=1 quantity=1 status=failed durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=1 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=1 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=validate_questions attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=1 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=review_answers attempt=1 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM     LOG [GeminiQuestionService] stage=generate_questions attempt=2 quantity=1 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=review_answers attempt=2 quantity=1 status=failed durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=study_support attempt=1 status=failed reason=[
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "array",
+    "inclusive": true,
+    "exact": false,
+    "message": "Array must contain at least 1 element(s)",
+    "path": [
+      "areas"
+    ]
+  }
+]
+[Nest] 20698  - 10/15/2026, 1:40:35 PM    WARN [GeminiQuestionService] stage=study_support attempt=2 status=failed reason=[
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "array",
+    "inclusive": true,
+    "exact": false,
+    "message": "Array must contain at least 1 element(s)",
+    "path": [
+      "areas"
+    ]
+  }
+]
+PASS src/modules/academic-data/application/services/internal-results.service.spec.ts
+PASS src/modules/class-chat/presentation/class-chat.gateway.spec.ts
+PASS src/modules/calendar/calendar.service.spec.ts
+PASS src/modules/engagement/application/services/attendance-term-concurrency.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-worker.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini completed job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach validation completed job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job completed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 totalMs=1 transactionMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 code=AI_RATE_LIMIT retryable=true totalMs=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 code=AI_RATE_LIMIT retryable=true totalMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=2
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=2 code=AI_RATE_LIMIT retryable=true totalMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=3
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini completed job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach validation completed job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job completed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=3 totalMs=1 transactionMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach PDF extracted job=507f1f77bcf86cd799439010 hash=96f22fc1e7ec durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini started job=507f1f77bcf86cd799439010
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach Gemini completed job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 code=INVALID_AI_OUTPUT retryable=false totalMs=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 code=STALE_LEASE retryable=false totalMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach job claimed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1
+[Nest] 20698  - 10/15/2026, 1:40:41 PM     LOG [StudyCoachWorkerService] Study Coach S3 loaded job=507f1f77bcf86cd799439010 durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:41 PM    WARN [StudyCoachWorkerService] Study Coach job failed worker=worker-a job=507f1f77bcf86cd799439010 material=507f1f77bcf86cd799439011 attempt=1 code=STALE_LEASE retryable=false totalMs=0
+PASS src/modules/academic-data/application/services/academic-calendar.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-output-validator.service.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-material.service.spec.ts
+PASS src/modules/auth/application/services/auth.service.spec.ts
+PASS src/modules/academic-data/domain/academic-work-boundary.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-generation.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:43 PM     LOG [StudyCoachGenerationService] Study Coach job queued job=507f1f77bcf86cd799439013 material=507f1f77bcf86cd799439012 generationVersion=1 enqueueMs=1
+[Nest] 20698  - 10/15/2026, 1:40:43 PM     LOG [StudyCoachGenerationService] Study Coach job cancelled job=507f1f77bcf86cd799439013 material=507f1f77bcf86cd799439012
+PASS src/modules/assessment/application/services/ai-question-approval.spec.ts
+PASS src/modules/study-coach/application/services/ai-generation-job.service.spec.ts
+PASS src/modules/courses/course.service.spec.ts
+PASS src/modules/study-coach/domain/study-coach-domain.spec.ts
+PASS src/modules/assessment/application/services/study-practice-material.spec.ts
+PASS src/modules/academic-data/domain/exam-academic-boundary.spec.ts
+PASS src/modules/assessment/application/services/material-rag.service.spec.ts
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=download status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=extract_text status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 pages=4 textPages=2 chunks=2
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_documents status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=persist_chunks status=ok durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_query status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=search_chunks status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=download status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=extract_text status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 pages=1 textPages=0 chunks=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 cache=hit chunks=17
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_query status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=search_chunks status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=download status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=extract_text status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 pages=1 textPages=1 chunks=1
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_documents status=ok durationMs=1
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=persist_chunks status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_query status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=embed_query status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=search_chunks status=ok durationMs=0
+[Nest] 20698  - 10/15/2026, 1:40:45 PM     LOG [MaterialRagService] material=material-1 stage=search_chunks status=ok durationMs=0
+PASS src/modules/study-coach/application/dto/study-coach.dto.spec.ts
+PASS src/modules/assessment/domain/exam-learning-access.spec.ts
+PASS src/modules/assessment/domain/learning-improvement.spec.ts
+PASS src/modules/study-coach/domain/study-coach-quiz.spec.ts
+PASS src/modules/academic-data/application/services/unified-gradebook.service.spec.ts
+PASS src/modules/assessment/domain/study-topic-mapping.spec.ts
+PASS src/modules/assessment/application/services/ai-question-generation.service.spec.ts
+PASS src/modules/engagement/application/services/engagement.service.spec.ts
+PASS src/modules/assignments/domain/assignment-rules.spec.ts
+PASS src/modules/academic-data/domain/grade-calculation.spec.ts
+PASS src/modules/study-coach/application/validation/learning-insight.schema.spec.ts
+PASS src/modules/users/application/services/student-overview.service.spec.ts
+PASS src/modules/assessment/application/services/ai-question-draft.spec.ts
+PASS src/modules/assessment/application/services/learning-support-request.service.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-bundle-persistence.service.spec.ts
+PASS src/modules/courses/course-class-enrollment.spec.ts
+PASS src/modules/assessment/application/dto/ai-question.dto.spec.ts
+PASS src/modules/assessment/application/services/difficulty-settings.service.spec.ts
+PASS src/modules/assessment/domain/learning-evidence.spec.ts
+PASS src/modules/academic-data/application/services/homeroom-access.spec.ts
+PASS src/modules/assessment/domain/subject-support.spec.ts
+PASS src/modules/study-coach/domain/study-coach-mastery.spec.ts
+PASS src/modules/study-coach/study-coach-schema.spec.ts
+PASS src/modules/assessment/application/services/study-review-reminder.service.spec.ts
+PASS src/modules/calendar/calendar.spec.ts
+PASS src/modules/academic-data/infrastructure/s3-submission-privacy.spec.ts
+PASS src/modules/assessment/application/services/question-folders.spec.ts
+PASS src/modules/calendar/learning-exceptions.spec.ts
+PASS src/modules/study-coach/infrastructure/gemini-study-coach-content-generator.service.spec.ts
+PASS src/modules/assessment/application/services/study-course-materials.spec.ts
+PASS src/modules/academic-data/domain/course-resource-file-policy.spec.ts
+PASS src/modules/auth/infrastructure/repositories/prisma-auth.repository.spec.ts
+PASS src/modules/assessment/application/services/learning-improvement.service.spec.ts
+PASS src/modules/assessment/application/services/learning-profile.spec.ts
+PASS src/modules/auth/infrastructure/strategies/jwt-access.strategy.spec.ts
+PASS src/modules/engagement/domain/attendance-time.spec.ts
+PASS src/modules/auth/infrastructure/services/gmail-otp-mailer.spec.ts
+PASS src/modules/assessment/application/validators/generated-question.validator.spec.ts
+PASS src/modules/assessment/application/validators/study-support.validator.spec.ts
+PASS src/modules/academic-data/domain/internal-results.spec.ts
+PASS src/modules/academic-data/domain/unified-grade-projection.spec.ts
+PASS src/modules/study-coach/application/services/document-extraction.service.spec.ts
+PASS src/modules/study-coach/application/services/study-coach-capability.service.spec.ts
+PASS src/modules/academic-data/application/services/progress-makeup.spec.ts
+PASS src/modules/study-coach/infrastructure/gemini-learning-insight.service.spec.ts
+PASS src/modules/users/infrastructure/repositories/parent-link-verification.spec.ts
+PASS src/modules/study-coach/application/services/document-preprocessing.service.spec.ts
+PASS src/common/guards/student-setup.guard.spec.ts
+PASS src/modules/study-coach/application/dto/study-coach-read.dto.spec.ts
+PASS src/modules/study-coach/application/dto/learning-insight.dto.spec.ts
+PASS src/modules/auth/infrastructure/services/jwt-token.service.spec.ts
+PASS src/modules/engagement/application/dto/attendance.dto.spec.ts
+PASS src/modules/assessment/domain/study-material-section.spec.ts
+PASS src/modules/assessment/application/dto/question.dto.spec.ts
+PASS src/common/interceptors/response.interceptor.spec.ts
+PASS src/database/migrations/learning-intervention-indexes.spec.ts
+PASS src/modules/academic-data/domain/academic-dates.spec.ts
+PASS src/modules/study-coach/application/services/document-normalization.service.spec.ts
+PASS src/common/utils/vietnamese-text.util.spec.ts
+
+Test Suites: 101 passed, 101 total
+Tests:       1127 passed, 1127 total
+Snapshots:   0 total
+Time:        79.782 s

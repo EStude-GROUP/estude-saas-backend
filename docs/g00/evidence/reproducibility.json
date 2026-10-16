@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-15",
+  "status": "PASS",
+  "checkedArtifacts": [
+    "openapi.target.json",
+    "api-contract-matrix.json",
+    "data-model.json",
+    "schema.target.sql",
+    "source-inventory.json",
+    "source-snapshot.json",
+    "fixtures.json",
+    "acceptance-catalog.json",
+    "call-graph.json",
+    "API_MATRIX.md",
+    "MODEL_MATRIX.md",
+    "ACCEPTANCE.md"
+  ],
+  "assertion": "Regeneration produces identical SHA-256 and retains G00 acceptance; no runtime API acceptance added."
+}

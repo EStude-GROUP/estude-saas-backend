@@ -1,0 +1,348 @@
+{
+  "date": "2026-10-15",
+  "phase": "G01",
+  "status": "PASS",
+  "scope": "Isolated development acceptance of SaaS foundation and adapters; no production provider/deployment acceptance",
+  "checks": [
+    {
+      "name": "go-checks",
+      "command": "go vet ./... && go test -race -count=1 ./... && go build ./cmd/...",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/go-checks.txt",
+      "sha256": "b1bc4b5e7664caec46d781a3e3ff35b2af7bdb5db0e82bd66c78c43983f40576"
+    },
+    {
+      "name": "integration",
+      "command": "bash scripts/test-g01.sh",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/integration.txt",
+      "sha256": "533f6354a1ec17401d30d59ef240df6eaf9b4b5c3ffdb0ea88c6e268bdd8ba19"
+    },
+    {
+      "name": "docker-build",
+      "command": "docker build -t estude-go:local .",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/docker-build.txt",
+      "sha256": "7be251eda5a54200c61ee6213c60a86e2893689840a7122c6ec3c8e377af8be8"
+    },
+    {
+      "name": "container-smoke",
+      "command": "bash scripts/smoke-container.sh",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/container-smoke.txt",
+      "sha256": "4f504032a0c2ebcbc237de8c2ade85c8c17b90ff14a4f354bae59fda2eba8942"
+    },
+    {
+      "name": "frontend-unit",
+      "command": "node --test tests/*.test.cjs (frontend)",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/frontend-unit.txt",
+      "sha256": "b93668543440530dc24e16d2cc11c4830fa29044b6edaa288187aaf3f95744f6"
+    },
+    {
+      "name": "frontend-typecheck",
+      "command": "tsc --noEmit --incremental false (frontend)",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/frontend-typecheck.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "frontend-lint",
+      "command": "eslint lib/saas-context.ts (frontend)",
+      "exitCode": 0,
+      "status": "PASS",
+      "log": "docs/g01/evidence/frontend-lint.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "integration": {
+    "foundation": [
+      "database_roles_and_transaction_isolation",
+      "tenant_provisioning_rolls_back_atomically",
+      "tenant_bound_login_sessions_and_refresh_reuse",
+      "http_host_spoofing_cross_tenant_and_permission_revocation",
+      "http_login_cookie_contract_and_strict_json",
+      "idempotent_consumer_and_transactional_rollback",
+      "consumer_failure_rolls_back_inbox_and_effect",
+      "suspension_blocks_requests_and_jobs",
+      "real_redis_outbox_worker_end_to_end"
+    ],
+    "g01": [
+      "operator_credentials_audience_database_roles_and_revision",
+      "plan_assignment_and_entitlement",
+      "quota_concurrency_idempotency_capture_release",
+      "subscription_renewal_revision_and_storage_lifetime_bucket",
+      "quota_idempotency_expired_subscription_and_rollback",
+      "schema_version_missing_future_checksum_and_upgrade",
+      "http_error_envelope_readiness_and_trusted_proxy",
+      "control_http_host_portal_separation_and_logout",
+      "s3_signed_upload_seal_download_tenant_and_orphan_isolation",
+      "smtp_data_acceptance_encryption_dedupe_and_ambiguous_recovery",
+      "queue_loss_reconcile_dlq_audited_replay_and_ack_guard",
+      "scheduler_concurrency_retention_preserves_unacknowledged_work"
+    ],
+    "total": 21,
+    "postgres": "17 isolated tmpfs",
+    "redis": "7.4 isolated",
+    "storage": "S3rver 3.7.1 loopback, strict signatures; MinIO Go SDK 7.0.95",
+    "smtp": "TCP fixture including DATA accepted and lost acceptance response"
+  },
+  "counts": {
+    "unitTests": 7,
+    "frontendTests": 250
+  },
+  "assertions": [
+    "001 migrations unchanged",
+    "Existing frontend auth API URL unchanged",
+    "No live MongoDB/S3/SMTP or payment provider used"
+  ],
+  "sourceManifest": [
+    {
+      "file": "cmd/api/main.go",
+      "sha256": "15c47cf6479d3910bca00c136c340a95da9781b4dd9183fb3aabe65c4edc2a43"
+    },
+    {
+      "file": "cmd/control/main.go",
+      "sha256": "284f8d00c5e2495cfd9a7abadb1531bd0735163268b57cde74a1c0fb78b66277"
+    },
+    {
+      "file": "cmd/dispatcher/main.go",
+      "sha256": "ead8e5e368ec7fe544a3951d775626aef025be86f6abab1dc2dd509195b60778"
+    },
+    {
+      "file": "cmd/estude/main.go",
+      "sha256": "94ed305231eba00362da2b3a3bc38f6205ca37eb22ee743356efd0717ded9e08"
+    },
+    {
+      "file": "cmd/scheduler/main.go",
+      "sha256": "fcd3e87c7f046c5ac95ef71132c7ca3d98380ec13d7f4b9031135040cf56b0d9"
+    },
+    {
+      "file": "cmd/worker/main.go",
+      "sha256": "1430c6a8a094033a16aa0d5e2a775bb6821f00597bd0d6496e6ff6da682ca596"
+    },
+    {
+      "file": "internal/modules/control/service.go",
+      "sha256": "bcdad310095d19b6f516e6484048bc6df0c445f1ff7e005239f7b3d3645f4928"
+    },
+    {
+      "file": "internal/modules/identity/catalog.json",
+      "sha256": "86fca2562385138e51e1fdfd8f0c8dd34038cd183e6fe1970b07eac130161f34"
+    },
+    {
+      "file": "internal/modules/identity/events.go",
+      "sha256": "bdcefcc25a96de52c0529ffb79f2f41849fc2f4484cdb9f91933a098d486e5f7"
+    },
+    {
+      "file": "internal/modules/identity/model.go",
+      "sha256": "621c6718e1f006720395230d218d758c4c255a7c04a2027c54d944b80871ce0c"
+    },
+    {
+      "file": "internal/modules/identity/permissions.go",
+      "sha256": "a3efb99e4546c78eadec591b93dd81c9426b4f7d02619af0011341894555a111"
+    },
+    {
+      "file": "internal/modules/identity/service.go",
+      "sha256": "f8a0f825656aad4b9fbca5a67da366509e783e648108952cdf43b540391165e5"
+    },
+    {
+      "file": "internal/modules/notifications/handler.go",
+      "sha256": "d6a018c9808460d55267d3f4d708c7f7df344570ceb54e768aa31f081a274a03"
+    },
+    {
+      "file": "internal/platform/adapters/adapters.go",
+      "sha256": "fd27a712697136d20c22a8cf52b314e6c27701e5730f88463a400e9a5f417946"
+    },
+    {
+      "file": "internal/platform/config/config.go",
+      "sha256": "6b46cd0599b8a12ad3d7c35f06a4ee7981e74004b8e73c2d9aebb62efde7d601"
+    },
+    {
+      "file": "internal/platform/config/config_test.go",
+      "sha256": "a4bb27ef48321226c41fd516e3cea0afb03a2d96ab3af4c11f37c987c06f2742"
+    },
+    {
+      "file": "internal/platform/database/database.go",
+      "sha256": "bf6e2027f22f5da61a858afa36f109564fd49cdec7260c08fe19d4169fa97f7e"
+    },
+    {
+      "file": "internal/platform/jobs/events.go",
+      "sha256": "69dfb7d22bcf85e3ebb3c2ad5fe81d9b1ed2e3180a804c0e521108aa06cd91c3"
+    },
+    {
+      "file": "internal/platform/jobs/operations.go",
+      "sha256": "554235d246f52da6090b876fdc0ec0ad3beb1519a86de67c79d2134b54cac080"
+    },
+    {
+      "file": "internal/platform/jobs/redis.go",
+      "sha256": "aeb825178dedd675cd2a74978c775a5b188a5581be1abf70e7511529172ff3a1"
+    },
+    {
+      "file": "internal/platform/mailer/service.go",
+      "sha256": "7cc6d858e4f8b8fb638efadf97a7c183588ec654e68f8e8420fb176b56e980a9"
+    },
+    {
+      "file": "internal/platform/mailer/smtp.go",
+      "sha256": "830b4173908509b5d85a6e2ee95cd602467ab9ab7ef184c130619806357619d2"
+    },
+    {
+      "file": "internal/platform/saas/saas.go",
+      "sha256": "10d449776354db7d4597677728c32721b5068771d7f64565be0520689a9398b8"
+    },
+    {
+      "file": "internal/platform/security/jwt.go",
+      "sha256": "71611000fa0484aabdf9342ec89c6ed6bf3a8d9aa480c1c5e25583fb00282322"
+    },
+    {
+      "file": "internal/platform/security/password.go",
+      "sha256": "e638a0ef6ccdf6322e15bb159a541f6bae5b3dfbebdcddf37e75fdb61cfc35d6"
+    },
+    {
+      "file": "internal/platform/security/security_test.go",
+      "sha256": "9da2f02e4c65c6e465004d77e86d709a03bebff3d124e200b5bd92c4b52b5f42"
+    },
+    {
+      "file": "internal/platform/storage/s3.go",
+      "sha256": "37bd0482dc751e3a26b6c358a06bea0f5ab36a768027a43ee95e03db42da218b"
+    },
+    {
+      "file": "internal/platform/storage/service.go",
+      "sha256": "7767ad7afd5e8ea33322300c1fddb0c7dee7a0f6ae6c15571f723e04fd36833e"
+    },
+    {
+      "file": "internal/platform/telemetry/metrics.go",
+      "sha256": "2923150027cd4e37482c5a22585d468ce8a3b95b9997c32e1b2fa1f9a0dd4361"
+    },
+    {
+      "file": "internal/platform/tenancy/migrations.go",
+      "sha256": "c27f0637199fdb6e100635013f0abd3d5dbf91b5b570b22e3e8739d9f69b9b68"
+    },
+    {
+      "file": "internal/platform/tenancy/provision.go",
+      "sha256": "64a529818716126af221e87bd13f75387d6f6b66477bc6be09366eaaf402f21a"
+    },
+    {
+      "file": "internal/platform/tenancy/tenant.go",
+      "sha256": "ec664ee0f4b82de795761aab9f3b3775718e41a4c876e575c390456c17b20482"
+    },
+    {
+      "file": "internal/platform/tenancy/tenant_test.go",
+      "sha256": "3866bd2e55b055645e467bdffe8f035b92bc18eb617c744efe660fe9e31f55a6"
+    },
+    {
+      "file": "internal/transport/httpapi/platform.go",
+      "sha256": "31667222927aa9aec44797d2f5e8d7c7c2f01880b50e858c0aba9124431a199f"
+    },
+    {
+      "file": "internal/transport/httpapi/server.go",
+      "sha256": "44334b43ee2a13208ab1248020e6cc433fac98ae0da8045c7f471a40f625893b"
+    },
+    {
+      "file": "internal/transport/httpapi/server_test.go",
+      "sha256": "2aa8ba8d0faf3415d9ab443b2795dbba6cfc0a8c0958a3f8fc01356356c76ce8"
+    },
+    {
+      "file": "migrations/control/001_platform.sql",
+      "sha256": "a8e078d43ba08cdaa08476f6bd04ce5f6ab0157db140a323d388b6a53085ddc4"
+    },
+    {
+      "file": "migrations/control/002_saas_core.sql",
+      "sha256": "ef15f1890b66ab6bdcc7c66b045398c9efd327ad88513da39c40c9c1a455e6c2"
+    },
+    {
+      "file": "migrations/embed.go",
+      "sha256": "0f6950f9c76f15e78b174fc0fb55a52cd0cea693b1bebc79426557e3379ec3b9"
+    },
+    {
+      "file": "migrations/tenant/001_identity_events.sql",
+      "sha256": "3576cf8cb50db72420a5b03f6ac1719d48c76863c55207a128c2ea1b17970e7c"
+    },
+    {
+      "file": "migrations/tenant/002_platform_adapters.sql",
+      "sha256": "90902321720235ce252f985f3f599c736942be7ac22fe6d129695427bfdf4fe0"
+    },
+    {
+      "file": "tests/integration/foundation_test.go",
+      "sha256": "de04287d1655a368f721c2886ac17f59251666fe7febf9d69be18724bc541344"
+    },
+    {
+      "file": "tests/integration/g01_test.go",
+      "sha256": "785d7818ee05fd04c70a9887d10fa5590f46d9aff02d7b0f4cc2dec0752c88fe"
+    },
+    {
+      "file": "go.mod",
+      "sha256": "347820f91bb08a82628155b70a1f0626eeb7d2dc8559f20fd50458e2e458553a"
+    },
+    {
+      "file": "go.sum",
+      "sha256": "55b8215cb7ce46cd5e2a21f6d4b6678f00bb1b1f45da12829681cbcc462b0ba1"
+    },
+    {
+      "file": "Dockerfile",
+      "sha256": "627c25ac7714a58315010de864b524225c27ecd068df2ff958ba4a57525108ce"
+    },
+    {
+      "file": ".dockerignore",
+      "sha256": "d32889969fddb7a6894865e002107573d3e3a9ba6075d91d0b6656cca8001846"
+    },
+    {
+      "file": ".env.example",
+      "sha256": "1ba50fd04deceed447cb7674915cfcc51ea5e8c8a4c5ba9acdde9985e24c14b7"
+    },
+    {
+      "file": "compose.yml",
+      "sha256": "0500e05e6764694cd33e8851d9a1eab2df05c89170b091f2fc7f46a61db8022e"
+    },
+    {
+      "file": "compose.test.yml",
+      "sha256": "8971ba56cfb5a7ecf936662aaa2cb5436d2bf73fd0ecc1e9ee8a02626ce41636"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "sha256": "0ca8dc4ca0f5ee6e7b35d7424cd59ee852593fc8a181c784106fbf1a23e127fe"
+    },
+    {
+      "file": "scripts/test-g01.sh",
+      "sha256": "9c681daccff5df5ad91c22356f5dba59c9b2ef2a1dbee9ba09f9a7afecaf98f9"
+    },
+    {
+      "file": "scripts/smoke-container.sh",
+      "sha256": "d1175d4b1d6db2c051363551243314c335a64c957c95e7b62a61e1fb474f1fbb"
+    },
+    {
+      "file": "scripts/g01/s3-fixture.cjs",
+      "sha256": "8a865906c9006532f14395f8bf700f917d77db5210e2b6a250c7992e0a1f4385"
+    },
+    {
+      "file": "scripts/g01/tooling/package.json",
+      "sha256": "373da78ffed29a9b5c2064b3f549bea22b1e220e734e7f121d5319d9151bef95"
+    },
+    {
+      "file": "scripts/g01/tooling/package-lock.json",
+      "sha256": "f3ffea09783be266edabed16c735368a86b93667702398b74b3af415219549d1"
+    },
+    {
+      "file": "../estude-frontend/lib/saas-context.ts",
+      "sha256": "6df45c0f54e5ffd842e8ceb57b3260526491ebd3e9acc9a3737686114174dcbb"
+    },
+    {
+      "file": "../estude-frontend/lib/auth-api.ts",
+      "sha256": "b6a823e592bb7351c2eef6ea9d59d181afae64f631cf6a4b61c7c6eb767a5fac"
+    },
+    {
+      "file": "../estude-frontend/.env.example",
+      "sha256": "922be6c9b13b2dd34c9a92cc1278a5ed1b8fd7227c058c0c0fb1241bd593634a"
+    }
+  ],
+  "notExecuted": [
+    "production AWS/MinIO/SMTP credential checks",
+    "production TLS/restore/load test and deployment (G13)",
+    "full accounts/OTP/RBAC acceptance (G02)"
+  ]
+}

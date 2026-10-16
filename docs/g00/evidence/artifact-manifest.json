@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-15",
+  "status": "G00_ACCEPTED",
+  "files": [
+    {
+      "file": "docs/g00/ACCEPTANCE.md",
+      "sha256": "2026a03b331d5dc6dca92a92f370cfc37c13464b01eeb9cb44631fca36bf482e"
+    },
+    {
+      "file": "docs/g00/API_CONTRACT.md",
+      "sha256": "e3fec7454fdd04527c89d379efd718cb894c5faefb893b5223d14a245458d7ec"
+    },
+    {
+      "file": "docs/g00/API_MATRIX.md",
+      "sha256": "de99fc5a89a489cd712d6c1c708c418c66a86ab8376a7bd853ec215e440239e2"
+    },
+    {
+      "file": "docs/g00/BASELINE.md",
+      "sha256": "50496697491251108c21e5c87147835b5c18b61950f3e21b761805e3d4712f85"
+    },
+    {
+      "file": "docs/g00/DATA_MODEL.md",
+      "sha256": "a91b0f36b33c26465d313bb71bc79484ca01a01ae360c346d6695ee2ed9aac17"
+    },
+    {
+      "file": "docs/g00/MODEL_MATRIX.md",
+      "sha256": "07ba87dbc6eda2d4049ea4f8eff51f582d73ad5c1d8509a0a250e8fd49840f76"
+    },
+    {
+      "file": "docs/g00/MODULE_BOUNDARIES.md",
+      "sha256": "89d11c335c7bc05864f253bf9752aaf145290684b2664d5218757c85f8428ab8"
+    },
+    {
+      "file": "docs/g00/NON_HTTP.md",
+      "sha256": "6204403f94e10cb6f829922391cd020b0c72950ee85daa721df67cb6bcd7f058"
+    },
+    {
+      "file": "docs/g00/README.md",
+      "sha256": "0dc29d0fe67521576edef1949744af8cb2e0a8d59b13fcbbd9d587b189e49bd7"
+    },
+    {
+      "file": "docs/g00/acceptance-catalog.json",
+      "sha256": "7851339af2eff1af70477e27ecb082b7b943daf1423254bd1d00d1c2efecb633"
+    },
+    {
+      "file": "docs/g00/api-contract-matrix.json",
+      "sha256": "478e2a19f02c90fd881006addd0379dcf3fea35b6f89af1105b13b9b575dc570"
+    },
+    {
+      "file": "docs/g00/call-graph.json",
+      "sha256": "7b0e4992797e527642846cb966e1b4176884a5ef1ad34f40b56fc33cc0a911a9"
+    },
+    {
+      "file": "docs/g00/data-model.json",
+      "sha256": "e487bf7263c2d5f28b491601ddf5c33a14369f4312dd4863e19b5dfadf86c7eb"
+    },
+    {
+      "file": "docs/g00/fixtures.json",
+      "sha256": "aaacc6d98b04134940e9ce3d7de80163b4e8b2947e26408cbf085fad8fb72bf6"
+    },
+    {
+      "file": "docs/g00/openapi.target.json",
+      "sha256": "efe715132b2b2ca5d93caf6b4efb63168cf941ebe80f81b926b0a7f64c01f7c8"
+    },
+    {
+      "file": "docs/g00/schema.target.sql",
+      "sha256": "d4deb90585717a61171a3649b11c0f3c665faea1b1945b5a347b6bb2986288fa"
+    },
+    {
+      "file": "docs/g00/source-inventory.json",
+      "sha256": "503f7d6d5392f115ee7c0d047ad8b10dc33305810071bb979b4b05d393b048b4"
+    },
+    {
+      "file": "docs/g00/source-snapshot.json",
+      "sha256": "6fe96e696bd6e6cadf8cbda8388055c08e8cf3464774760bbbaeb3ac27663cf7"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+
+> estude-frontend@1.0.0 lint
+> eslint .
+
+
+/home/nguyenanhtung/Documents/SaaS-Estude/estude-frontend/tests/assignment.test.cjs
+  139:22  warning  'permission' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (0 errors, 1 warning)
+

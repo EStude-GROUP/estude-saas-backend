@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "mode": "SYNTHETIC_BLUEPRINT_NOT_RUNTIME_SEED",
+  "clock": "2026-10-15T11:00:00Z",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "externalProviders": "MOCK_ONLY",
+  "tenants": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "slug": "school-a",
+      "status": "ACTIVE",
+      "schema": "tenant_10000000000040008000000000000001",
+      "host": "student.school-a.test"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "slug": "school-b",
+      "status": "ACTIVE",
+      "schema": "tenant_10000000000040008000000000000002",
+      "host": "student.school-b.test"
+    }
+  ],
+  "users": [
+    {
+      "id": "10000000-0000-4000-8000-000000000010",
+      "role": "ADMIN",
+      "accountName": "admin.demo",
+      "tenantCopies": [
+        "school-a",
+        "school-b"
+      ],
+      "note": "Same UUID and account_name in two schemas, independent credentials/session/policy; no real password"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000011",
+      "role": "TEACHER",
+      "accountName": "teacher.demo",
+      "tenantCopies": [
+        "school-a",
+        "school-b"
+      ],
+      "note": "Same UUID and account_name in two schemas, independent credentials/session/policy; no real password"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000012",
+      "role": "STUDENT",
+      "accountName": "student.demo",
+      "tenantCopies": [
+        "school-a",
+        "school-b"
+      ],
+      "note": "Same UUID and account_name in two schemas, independent credentials/session/policy; no real password"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000013",
+      "role": "PARENT",
+      "accountName": "parent.demo",
+      "tenantCopies": [
+        "school-a",
+        "school-b"
+      ],
+      "note": "Same UUID and account_name in two schemas, independent credentials/session/policy; no real password"
+    }
+  ],
+  "academic": {
+    "yearId": "10000000-0000-4000-8000-000000000020",
+    "activeTermId": "10000000-0000-4000-8000-000000000021",
+    "lockedTermId": "10000000-0000-4000-8000-000000000022",
+    "classId": "10000000-0000-4000-8000-000000000023",
+    "subjectId": "10000000-0000-4000-8000-000000000024",
+    "enrollmentId": "10000000-0000-4000-8000-000000000025",
+    "enrolledAt": "2026-09-01T00:00:00Z",
+    "withdrawnAt": "2026-10-14T00:00:00Z",
+    "intervals": [
+      [
+        "2026-09-01T00:00:00Z",
+        "2026-10-14T00:00:00Z"
+      ]
+    ],
+    "dateBoundaryMode": "LOCAL_DATE_EXCLUSIVE"
+  },
+  "activities": {
+    "topicId": "10000000-0000-4000-8000-000000000030",
+    "lessonId": "10000000-0000-4000-8000-000000000031",
+    "resourceId": "10000000-0000-4000-8000-000000000032",
+    "materialId": "10000000-0000-4000-8000-000000000033",
+    "assignmentId": "10000000-0000-4000-8000-000000000034",
+    "submissionId": "10000000-0000-4000-8000-000000000035",
+    "examId": "10000000-0000-4000-8000-000000000036",
+    "attemptId": "10000000-0000-4000-8000-000000000037",
+    "makeupExamId": "10000000-0000-4000-8000-000000000038",
+    "gradeItemId": "10000000-0000-4000-8000-000000000039",
+    "questionIds": [
+      "q-snapshot-1",
+      "q-snapshot-2"
+    ],
+    "optionIds": [
+      "option-a",
+      "option-b"
+    ],
+    "snapshotVersion": 1,
+    "deadline": "2026-10-15T10:59:59Z",
+    "attemptStartedAt": "2026-10-15T10:30:00Z"
+  },
+  "grades": {
+    "ungraded": null,
+    "zero": 0,
+    "decimal": 7.125,
+    "rawMax": 10,
+    "publishedScore": 6,
+    "updatedDraftScore": 7,
+    "expectedOfficialBeforeRepublish": 6
+  },
+  "jobs": {
+    "eventId": "10000000-0000-4000-8000-000000000050",
+    "jobId": "10000000-0000-4000-8000-000000000051",
+    "leaseOld": "lease-old",
+    "leaseCurrent": "lease-current",
+    "inputVersionOld": 1,
+    "inputVersionCurrent": 2,
+    "practiceSetId": "10000000-0000-4000-8000-000000000052",
+    "practiceAttemptId": "10000000-0000-4000-8000-000000000053",
+    "planId": "10000000-0000-4000-8000-000000000054",
+    "taskId": "10000000-0000-4000-8000-000000000055"
+  },
+  "files": {
+    "allowed": "tenants/10000000-0000-4000-8000-000000000001/materials/10000000-0000-4000-8000-000000000033/content.pdf",
+    "foreign": "tenants/10000000-0000-4000-8000-000000000002/materials/10000000-0000-4000-8000-000000000033/content.pdf",
+    "mime": "application/pdf",
+    "bytes": 1024,
+    "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "examples": [
+    {
+      "name": "login",
+      "method": "POST",
+      "path": "/api/v1/auth/student/login",
+      "body": {
+        "accountName": "student.demo",
+        "password": "Synthetic-password-for-tests-only"
+      },
+      "successData": {
+        "accessToken": "<synthetic JWT: tenant+session>",
+        "user": {
+          "id": "10000000-0000-4000-8000-000000000012",
+          "accountName": "student.demo",
+          "role": "STUDENT"
+        }
+      },
+      "assertion": "HttpOnly portal refresh cookie; no refresh token in response body"
+    },
+    {
+      "name": "stale-revision",
+      "expectedStatus": 409,
+      "error": {
+        "success": false,
+        "statusCode": 409,
+        "message": "Dữ liệu đã thay đổi",
+        "errors": [],
+        "path": "/api/v1/example",
+        "timestamp": "2026-10-15T11:00:00Z",
+        "requestId": "10000000-0000-4000-8000-000000000099",
+        "code": "REVISION_CONFLICT"
+      }
+    },
+    {
+      "name": "snapshot-answer",
+      "input": {
+        "questionId": "q-snapshot-1",
+        "selectedOptionIds": [
+          "option-a"
+        ]
+      },
+      "assertion": "Opaque IDs; correct answer and score never accepted from client"
+    }
+  ]
+}

@@ -1,0 +1,496 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"estude.local/backend/internal/modules/academic"
+	"estude.local/backend/internal/modules/identity"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+func RequireAny(keys ...string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		for _, key := range keys {
+			if principal(c).Can(key) {
+				c.Next()
+				return
+			}
+		}
+		HandleError(c, identity.ErrForbidden)
+	}
+}
+func (s *Server) academicRoutes(protected *gin.RouterGroup) {
+	protected.GET("/academic-years", RequireAny("academic.read", "reference.read"), s.academicList("year"))
+	protected.POST("/academic-years", Require("academic.create"), s.academicSave("year"))
+	protected.PATCH("/academic-years/:id", Require("academic.update"), s.academicSave("year"))
+	protected.DELETE("/academic-years/:id", Require("academic.delete"), s.academicSave("year"))
+	protected.GET("/terms", RequireAny("academic.read", "reference.read"), s.academicList("term"))
+	protected.GET("/terms/:id/closure-checklist", Require("academic.read"), func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		target := c.DefaultQuery("target", "COMPLETED")
+		out, e := s.Academic.ClosureChecklist(c.Request.Context(), resolved(c).Tenant, principal(c), id, target)
+		replyResult(c, 200, out, e)
+	})
+	protected.POST("/terms", Require("academic.create"), s.academicSave("term"))
+	protected.PATCH("/terms/:id", Require("academic.update"), s.academicSave("term"))
+	protected.DELETE("/terms/:id", Require("academic.delete"), s.academicSave("term"))
+	protected.GET("/subjects", RequireAny("subjects.read", "reference.read", "study.create"), s.academicList("subject"))
+	protected.GET("/subjects/import-template", Require("subjects.import"), func(c *gin.Context) {
+		data, e := academic.SubjectTemplate()
+		if e != nil {
+			HandleError(c, e)
+			return
+		}
+		replyWorkbook(c, data, nil, "mau-import-mon-hoc.xlsx")
+	})
+	protected.POST("/subjects/import", Require("subjects.import"), func(c *gin.Context) {
+		data, ok := uploadFile(c, 10<<20)
+		if !ok {
+			return
+		}
+		headers := c.Request.MultipartForm.File["file"]
+		if len(headers) != 1 || !strings.HasSuffix(strings.ToLower(headers[0].Filename), ".xlsx") {
+			Fail(c, 400, "Chỉ hỗ trợ tệp Excel định dạng .xlsx")
+			return
+		}
+		out, e := s.Academic.ImportSubjects(c.Request.Context(), resolved(c).Tenant, principal(c), data)
+		replyResult(c, 201, out, e)
+	})
+	protected.POST("/subjects", Require("subjects.create"), s.academicSave("subject"))
+	protected.PATCH("/subjects/:id", Require("subjects.update"), s.academicSave("subject"))
+	protected.DELETE("/subjects/:id", Require("subjects.delete"), s.academicSave("subject"))
+	protected.GET("/grade-components", RequireAny("academic.read", "reference.read"), s.academicList("grade"))
+	protected.POST("/grade-components", Require("academic.create"), s.academicSave("grade"))
+	protected.PATCH("/grade-components/:id", Require("academic.update"), s.academicSave("grade"))
+	protected.DELETE("/grade-components/:id", Require("academic.delete"), s.academicSave("grade"))
+	protected.POST("/grade-components/validate", Require("academic.update"), func(c *gin.Context) {
+		var in struct {
+			SubjectID uuid.UUID `json:"subjectId"`
+		}
+		if !Decode(c, &in) {
+			return
+		}
+		out, e := s.Academic.ValidateGrades(c.Request.Context(), resolved(c).Tenant, principal(c), in.SubjectID)
+		replyResult(c, 201, out, e)
+	})
+	protected.GET("/classes", RequireAny("classes.read", "reference.read"), s.academicList("class"))
+	protected.POST("/classes", Require("classes.create"), s.academicSave("class"))
+	protected.PATCH("/classes/:id", Require("classes.update"), s.academicSave("class"))
+	protected.DELETE("/classes/:id", Require("classes.delete"), s.academicSave("class"))
+	protected.GET("/classes/:id/roster", Require("classes.read"), s.academicRoster(false))
+	protected.GET("/classes/:id/available-students", Require("classes.assign"), s.availableStudents)
+	protected.POST("/classes/:id/teachers", Require("classes.assign"), s.classMember(true, false))
+	protected.DELETE("/classes/:id/teachers/:teacherId", Require("classes.assign"), s.classMember(true, true))
+	protected.POST("/classes/:id/students", Require("classes.assign"), s.classMember(false, false))
+	protected.DELETE("/classes/:id/students/:studentId", Require("classes.assign"), s.classMember(false, true))
+	protected.GET("/teacher/assigned-classes", Require("teaching.read"), s.teacherClasses)
+	protected.GET("/teacher/students", Require("teaching.read"), func(c *gin.Context) {
+		out, e := s.Academic.TeacherStudents(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, out, e)
+	})
+	protected.GET("/teacher/assigned-classes/:id", Require("teaching.read"), s.teacherClasses)
+	protected.GET("/teacher/assigned-classes/:id/roster", Require("teaching.read"), s.academicRoster(true))
+	protected.GET("/subject-teacher-assignments", Require("assignments.read"), s.academicList("assignment"))
+	protected.POST("/subject-teacher-assignments", Require("assignments.create"), s.academicSave("assignment"))
+	protected.PATCH("/subject-teacher-assignments/:id", Require("assignments.update"), s.academicSave("assignment"))
+	protected.DELETE("/subject-teacher-assignments/:id", Require("assignments.delete"), s.academicSave("assignment"))
+	protected.GET("/users/me/children", Require("children.read"), s.children(true))
+	protected.GET("/users/parent-student-links", Require("parent_links.read"), s.parentLinks)
+	protected.POST("/users/parent-student-links", Require("parent_links.assign"), s.createLinks)
+	protected.GET("/users/parent-link-settings", Require("system_settings.read"), s.parentSettings)
+	protected.PATCH("/users/parent-link-settings", Require("system_settings.update"), s.parentSettings)
+	// Gin shares the existing /users/:id wildcard; its name does not change URL semantics.
+	protected.GET("/users/:id/children", Require("parent_links.read"), s.children(false))
+	protected.POST("/users/:id/children/:studentId", Require("parent_links.assign"), s.linkChange("CREATE"))
+	protected.PATCH("/users/:id/children/:studentId/approve", Require("parent_links.approve"), s.linkChange("APPROVED"))
+	protected.PATCH("/users/:id/children/:studentId", Require("parent_links.update"), s.linkChange("UPDATED_METADATA"))
+	protected.PATCH("/users/:id/children/:studentId/reject", Require("parent_links.approve"), s.linkChange("REJECTED"))
+	protected.DELETE("/users/:id/children/:studentId", Require("parent_links.delete"), s.linkChange("REVOKED"))
+	protected.GET("/course-offerings", Require("course_offerings.read"), s.courses("list"))
+	protected.GET("/course-offerings/readiness", Require("course_offerings.read"), s.courses("readiness"))
+	protected.GET("/course-offerings/my-history", Require("course_offerings.read"), s.courses("history"))
+	protected.GET("/course-offerings/:id", Require("course_offerings.read"), s.courses("get"))
+	protected.GET("/course-offerings/:id/members", Require("course_offerings.read"), s.courses("members"))
+	protected.POST("/course-offerings", Require("course_offerings.create"), s.pausedCourse("create", "course_offerings.create"))
+	protected.PATCH("/course-offerings/:id", Require("course_offerings.update"), s.pausedCourse("update", "course_offerings.update"))
+	protected.POST("/course-offerings/:id/teachers", Require("course_offerings.assign"), s.pausedCourse("teacher", "course_offerings.assign"))
+	protected.POST("/course-offerings/:id/primary-teacher", Require("course_offerings.assign"), s.pausedCourse("primary", "course_offerings.assign"))
+	protected.DELETE("/course-offerings/:id/teachers/:teacherId", Require("course_offerings.assign"), s.pausedCourse("endTeacher", "course_offerings.assign"))
+	protected.POST("/course-offerings/:id/students", Require("course_offerings.enroll"), s.pausedCourse("enroll", "course_offerings.enroll"))
+	protected.DELETE("/course-offerings/:id/students/:studentId", Require("course_offerings.enroll"), s.pausedCourse("withdraw", "course_offerings.enroll"))
+	protected.POST("/course-offerings/:id/open", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
+	protected.POST("/course-offerings/:id/close", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
+	protected.POST("/course-offerings/:id/archive", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
+}
+func academicFilter(c *gin.Context) (academic.Filter, bool) {
+	f := academic.Filter{Search: strings.TrimSpace(c.Query("search"))}
+	if len(f.Search) > 400 {
+		HandleError(c, identity.ErrInvalid)
+		return f, false
+	}
+	if v := c.Query("includeInactive"); v != "" {
+		if v != "true" && v != "false" {
+			HandleError(c, identity.ErrInvalid)
+			return f, false
+		}
+		f.IncludeInactive = v == "true"
+	}
+	for key, target := range map[string]**uuid.UUID{"academicYearId": &f.YearID, "classId": &f.ClassID, "subjectId": &f.SubjectID, "teacherId": &f.TeacherID} {
+		if v, ok := c.GetQuery(key); ok {
+			id, e := uuid.Parse(v)
+			if e != nil || id == uuid.Nil {
+				HandleError(c, identity.ErrInvalid)
+				return f, false
+			}
+			*target = &id
+		}
+	}
+	for key, target := range map[string]*int{"limit": &f.Limit, "offset": &f.Offset} {
+		if v, ok := c.GetQuery(key); ok {
+			n, e := strconv.Atoi(v)
+			if e != nil || n < 0 || key == "limit" && (n < 1 || n > 100) || n > 1000000 {
+				HandleError(c, identity.ErrInvalid)
+				return f, false
+			}
+			*target = n
+		}
+	}
+	return f, true
+}
+func (s *Server) academicList(kind string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		f, ok := academicFilter(c)
+		if !ok {
+			return
+		}
+		ctx, t, p := c.Request.Context(), resolved(c).Tenant, principal(c)
+		var out any
+		var e error
+		switch kind {
+		case "year":
+			out, e = s.Academic.Years(ctx, t, p)
+		case "term":
+			out, e = s.Academic.Terms(ctx, t, p, f.YearID)
+		case "subject":
+			out, e = s.Academic.Subjects(ctx, t, p, f)
+		case "class":
+			out, e = s.Academic.Classes(ctx, t, p, f)
+		case "grade":
+			out, e = s.Academic.Grades(ctx, t, p, f)
+		case "assignment":
+			out, e = s.Academic.Assignments(ctx, t, p, f)
+		}
+		replyResult(c, 200, out, e)
+	}
+}
+func (s *Server) academicSave(kind string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := uuid.Nil
+		var ok bool
+		if c.Param("id") != "" {
+			id, ok = parseID(c, "id")
+			if !ok {
+				return
+			}
+		}
+		remove := c.Request.Method == "DELETE"
+		ctx, t, p := c.Request.Context(), resolved(c).Tenant, principal(c)
+		var out any
+		var e error
+		switch kind {
+		case "year":
+			var in academic.YearInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveYear(ctx, t, p, id, in, remove)
+		case "term":
+			var in academic.TermInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveTerm(ctx, t, p, id, in, remove)
+		case "subject":
+			var in academic.SubjectInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveSubject(ctx, t, p, id, in, remove)
+		case "class":
+			var in academic.ClassInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveClass(ctx, t, p, id, in, remove)
+		case "grade":
+			var in academic.GradeInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveGrade(ctx, t, p, id, in, remove)
+		case "assignment":
+			var in academic.AssignmentInput
+			if !remove && !Decode(c, &in) {
+				return
+			}
+			out, e = s.Academic.SaveAssignment(ctx, t, p, id, in, remove)
+		}
+		status := 200
+		if c.Request.Method == "POST" {
+			status = 201
+		}
+		replyResult(c, status, out, e)
+	}
+}
+func (s *Server) academicRoster(teacher bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		out, e := s.Academic.Roster(c.Request.Context(), resolved(c).Tenant, principal(c), id, teacher)
+		replyResult(c, 200, out, e)
+	}
+}
+func (s *Server) availableStudents(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	f, ok := academicFilter(c)
+	if !ok {
+		return
+	}
+	out, e := s.Academic.Available(c.Request.Context(), resolved(c).Tenant, principal(c), id, f)
+	replyResult(c, 200, out, e)
+}
+func (s *Server) classMember(teacher, remove bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		var member uuid.UUID
+		if remove {
+			key := "studentId"
+			if teacher {
+				key = "teacherId"
+			}
+			member, ok = parseID(c, key)
+			if !ok {
+				return
+			}
+		} else {
+			var in struct {
+				UserID uuid.UUID `json:"userId"`
+			}
+			if !Decode(c, &in) {
+				return
+			}
+			member = in.UserID
+			if member == uuid.Nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+		}
+		out, e := s.Academic.ClassMember(c.Request.Context(), resolved(c).Tenant, principal(c), id, member, teacher, remove)
+		status := 201
+		if remove {
+			status = 200
+		}
+		replyResult(c, status, out, e)
+	}
+}
+func (s *Server) teacherClasses(c *gin.Context) {
+	var id *uuid.UUID
+	if c.Param("id") != "" {
+		v, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		id = &v
+	}
+	out, e := s.Academic.TeacherClasses(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+	replyResult(c, 200, out, e)
+}
+func (s *Server) children(own bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := uuid.Nil
+		if !own {
+			var ok bool
+			id, ok = parseID(c, "id")
+			if !ok {
+				return
+			}
+		}
+		out, e := s.Academic.Children(c.Request.Context(), resolved(c).Tenant, principal(c), id, own)
+		replyResult(c, 200, out, e)
+	}
+}
+func (s *Server) parentSettings(c *gin.Context) {
+	var update *bool
+	if c.Request.Method == "PATCH" {
+		var in struct {
+			RequireApproval *bool `json:"requireApproval"`
+		}
+		if !Decode(c, &in) {
+			return
+		}
+		if in.RequireApproval == nil {
+			HandleError(c, identity.ErrInvalid)
+			return
+		}
+		update = in.RequireApproval
+	}
+	out, e := s.Academic.LinkSettings(c.Request.Context(), resolved(c).Tenant, principal(c), update)
+	replyResult(c, 200, out, e)
+}
+func (s *Server) createLinks(c *gin.Context) {
+	var in academic.LinkInput
+	if !Decode(c, &in) {
+		return
+	}
+	out, e := s.Academic.CreateLinks(c.Request.Context(), resolved(c).Tenant, principal(c), in)
+	replyResult(c, 201, out, e)
+}
+func (s *Server) linkChange(action string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		parentID, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		studentID, ok := parseID(c, "studentId")
+		if !ok {
+			return
+		}
+		ctx, t, p := c.Request.Context(), resolved(c).Tenant, principal(c)
+		if action == "CREATE" {
+			out, e := s.Academic.CreateSingleLink(ctx, t, p, parentID, studentID)
+			replyResult(c, 201, out, e)
+			return
+		}
+		var in academic.LinkMetadata
+		if action == "UPDATED_METADATA" && !Decode(c, &in) {
+			return
+		}
+		e := s.Academic.ChangeLink(ctx, t, p, parentID, studentID, action, in)
+		replyResult(c, 200, gin.H{}, e)
+	}
+}
+func (s *Server) parentLinks(c *gin.Context) {
+	f := academic.LinkFilter{Page: 1, Limit: 20, Search: strings.TrimSpace(c.Query("search")), Status: c.Query("status")}
+	for key, target := range map[string]*int{"page": &f.Page, "limit": &f.Limit} {
+		if v, ok := c.GetQuery(key); ok {
+			n, e := strconv.Atoi(v)
+			if e != nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+			*target = n
+		}
+	}
+	if v, ok := c.GetQuery("classId"); ok {
+		id, e := uuid.Parse(v)
+		if e != nil || id == uuid.Nil {
+			HandleError(c, identity.ErrInvalid)
+			return
+		}
+		f.ClassID = &id
+	}
+	for key, target := range map[string]**time.Time{"createdFrom": &f.CreatedFrom, "createdTo": &f.CreatedTo} {
+		if v, ok := c.GetQuery(key); ok {
+			d, e := time.Parse("2006-01-02", v)
+			if e != nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+			if key == "createdTo" {
+				d = d.AddDate(0, 0, 1)
+			}
+			*target = &d
+		}
+	}
+	if f.CreatedFrom != nil && f.CreatedTo != nil && !f.CreatedFrom.Before(*f.CreatedTo) {
+		HandleError(c, identity.ErrInvalid)
+		return
+	}
+	out, e := s.Academic.Links(c.Request.Context(), resolved(c).Tenant, principal(c), f)
+	replyResult(c, 200, out, e)
+}
+func (s *Server) courses(mode string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := uuid.Nil
+		if c.Param("id") != "" {
+			var ok bool
+			id, ok = parseID(c, "id")
+			if !ok {
+				return
+			}
+		}
+		out, e := s.Academic.Courses(c.Request.Context(), resolved(c).Tenant, principal(c), mode, id)
+		replyResult(c, 200, out, e)
+	}
+}
+func (s *Server) pausedCourse(kind, permission string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		for _, key := range []string{"id", "teacherId", "studentId"} {
+			if c.Param(key) != "" {
+				if _, ok := parseID(c, key); !ok {
+					return
+				}
+			}
+		}
+		if c.Request.Method != "DELETE" {
+			var in map[string]json.RawMessage
+			if c.Request.ContentLength != 0 {
+				if !Decode(c, &in) {
+					return
+				}
+			}
+			fields := map[string][]string{"create": {"termId", "primaryClassId", "subjectId", "enrollmentMode", "sectionKey", "displayNameOverride"}, "update": {"displayNameOverride"}, "teacher": {"teacherId", "role"}, "primary": {"teacherId"}, "enroll": {"studentId"}, "transition": {"reason"}}
+			for key, v := range in {
+				allowed := false
+				for _, k := range fields[kind] {
+					allowed = allowed || key == k
+				}
+				var str string
+				if !allowed || json.Unmarshal(v, &str) != nil {
+					HandleError(c, identity.ErrInvalid)
+					return
+				}
+				if strings.HasSuffix(key, "Id") {
+					id, e := uuid.Parse(str)
+					if e != nil || id == uuid.Nil {
+						HandleError(c, identity.ErrInvalid)
+						return
+					}
+				}
+			}
+			required := map[string][]string{"create": {"termId", "primaryClassId", "subjectId", "enrollmentMode"}, "teacher": {"teacherId", "role"}, "primary": {"teacherId"}, "enroll": {"studentId"}}
+			for _, key := range required[kind] {
+				if _, ok := in[key]; !ok {
+					HandleError(c, identity.ErrInvalid)
+					return
+				}
+			}
+			for key, v := range in {
+				var str string
+				_ = json.Unmarshal(v, &str)
+				if key == "enrollmentMode" && str != "CLASS_ROSTER" && str != "MANUAL" || key == "role" && str != "PRIMARY_TEACHER" && str != "CO_TEACHER" || key == "sectionKey" && !regexp.MustCompile(`^[A-Z0-9_-]{1,24}$`).MatchString(str) || key == "displayNameOverride" && (len([]rune(str)) < 1 || len([]rune(str)) > 120) || key == "reason" && (len([]rune(str)) < 3 || len([]rune(str)) > 500) {
+					HandleError(c, identity.ErrInvalid)
+					return
+				}
+			}
+		}
+		e := s.Academic.PausedCourseWrite(c.Request.Context(), resolved(c).Tenant, principal(c), permission)
+		replyResult(c, 200, gin.H{}, e)
+	}
+}

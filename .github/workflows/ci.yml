@@ -1,0 +1,44 @@
+name: Go SaaS backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Formatting
+        run: test -z "$(gofmt -l cmd internal migrations tests)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./cmd/...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: scripts/g01/tooling/package-lock.json
+      - run: npm ci --prefix scripts/g01/tooling --ignore-scripts --no-audit --no-fund
+      - run: bash scripts/test-g01.sh
+      - run: node --check scripts/g02/browser.cjs
+      - run: node --check scripts/g03/browser.cjs
+      - run: node --check scripts/g04/browser.cjs
+      - run: node --check scripts/g08/browser.cjs
+      - run: node --check scripts/g08/record-evidence.cjs
+      - run: node --check scripts/g08/verify-evidence.cjs
+      - run: node --check scripts/g07/browser.cjs
+      - run: node --check scripts/g07/record-evidence.cjs
+      - run: node --check scripts/g07/verify-evidence.cjs
+      - run: node --check scripts/g06/browser.cjs
+      - run: node --check scripts/g06/record-evidence.cjs
+      - run: node --check scripts/g06/verify-evidence.cjs
+      - run: node --check scripts/g05/browser.cjs
+      - run: node --check scripts/g05/record-evidence.cjs
+      - run: node --check scripts/g04/record-evidence.cjs
+      - run: node --check scripts/console/browser.cjs
+      - run: node --check scripts/console/record-evidence.cjs
+      - run: docker build -t estude-go:local .
+      - run: bash scripts/smoke-container.sh

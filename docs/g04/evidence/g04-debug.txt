@@ -1,0 +1,152 @@
+ Network estude-g01-test-285903_default Creating 
+ Network estude-g01-test-285903_default Created 
+ Container estude-g01-test-285903-redis-1 Creating 
+ Container estude-g01-test-285903-postgres-1 Creating 
+ Container estude-g01-test-285903-redis-1 Created 
+ Container estude-g01-test-285903-postgres-1 Created 
+ Container estude-g01-test-285903-redis-1 Starting 
+ Container estude-g01-test-285903-postgres-1 Starting 
+ Container estude-g01-test-285903-redis-1 Started 
+ Container estude-g01-test-285903-postgres-1 Started 
+ Container estude-g01-test-285903-postgres-1 Waiting 
+ Container estude-g01-test-285903-redis-1 Waiting 
+ Container estude-g01-test-285903-redis-1 Healthy 
+ Container estude-g01-test-285903-postgres-1 Healthy 
+=== RUN   TestG04Content
+=== RUN   TestG04Content/draft_tree_scope_and_strict_contract
+2026/10/15 22:58:14 INFO http request request_id=e3b78ad0-7319-401e-9ce8-2aab555a272d method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=27
+2026/10/15 22:58:14 INFO http request request_id=2e817d6a-c095-42a2-bd64-60a5f414f55e method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=26
+2026/10/15 22:58:14 INFO http request request_id=013bf28a-a6a7-434e-9747-ceee73dc791d method=POST route=/api/v1/teacher/lessons/:id/resources status=201 duration_ms=24
+2026/10/15 22:58:14 INFO http request request_id=8412d032-42c4-4183-b27e-180f03965dd5 method=GET route=/api/v1/teacher/assigned-classes/:id/topics status=404 duration_ms=16
+2026/10/15 22:58:14 INFO http request request_id=d1f322c4-e248-4404-af98-49aac433a7a8 method=GET route=/api/v1/teacher/class-topics/:id/preview status=403 duration_ms=12
+2026/10/15 22:58:14 INFO http request request_id=f3dcad36-2d70-454e-abb1-dfe3f822ce5c method=GET route=/api/v1/student/lessons/:id status=404 duration_ms=21
+2026/10/15 22:58:14 INFO http request request_id=ab8edb2b-8359-4b85-92be-0fec81a78c30 method=PATCH route=/api/v1/teacher/class-topics/:id status=400 duration_ms=9
+2026/10/15 22:58:14 INFO http request request_id=eb974ace-e31d-4eb6-bb66-389811b2ff41 method=PATCH route=/api/v1/teacher/lessons/:id status=200 duration_ms=20
+2026/10/15 22:58:14 INFO http request request_id=59513e42-566c-40c7-a035-8304001da73f method=PATCH route=/api/v1/teacher/lesson-resources/:id status=200 duration_ms=22
+2026/10/15 22:58:14 INFO http request request_id=ab2b9083-d324-4222-9108-b401445ed14c method=GET route=/api/v1/student/courses status=200 duration_ms=18
+2026/10/15 22:58:14 INFO http request request_id=392d93a6-0e67-4898-9d12-9234a8ff3e16 method=GET route=/api/v1/student/courses/:classId/:subjectId status=404 duration_ms=14
+2026/10/15 22:58:14 INFO http request request_id=f45f34b9-e9bc-486d-94d0-e3b07cb52056 method=GET route=/api/v1/teacher/class-topics/:id/preview status=401 duration_ms=4
+=== RUN   TestG04Content/publication_chain_windows_and_retained_history
+2026/10/15 22:58:14 INFO http request request_id=947ec0b1-ad7f-4be7-bff6-30867f2727b4 method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=1f6f81fb-99dc-4bb2-a5e3-9c6b5db9a956 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=21
+2026/10/15 22:58:14 INFO http request request_id=12b7e257-b71e-4e2d-800c-294085dd6174 method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=200 duration_ms=20
+2026/10/15 22:58:14 INFO http request request_id=7ccfa3c7-0a0f-47d4-be39-4de49fe9eb82 method=GET route=/api/v1/student/lessons/:id status=200 duration_ms=20
+2026/10/15 22:58:14 INFO http request request_id=55007532-1880-4973-b0cb-e986ef8fb7eb method=GET route=/api/v1/student/lesson-resources/:id/access status=200 duration_ms=20
+2026/10/15 22:58:14 INFO http request request_id=681760cc-ed03-4b9c-915b-479d5f81197d method=GET route=/api/v1/teacher/lesson-resources/:id/access status=200 duration_ms=17
+2026/10/15 22:58:14 INFO http request request_id=8bb6d8ab-f587-4acd-bb2a-9e3323beb1f2 method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=463c7c28-b1e5-4212-ac8c-ee43916b0aaa method=DELETE route=/api/v1/teacher/class-topics/:id status=409 duration_ms=18
+2026/10/15 22:58:14 INFO http request request_id=571e3c8a-acf4-495c-bfee-c06348adb548 method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=c1fb7088-7e92-4fe8-b524-568c611bc497 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=20
+2026/10/15 22:58:14 INFO http request request_id=63fcb66e-2094-4897-9ef3-f5c1d71ce186 method=DELETE route=/api/v1/teacher/lessons/:id status=409 duration_ms=17
+2026/10/15 22:58:14 INFO http request request_id=a08a9a89-4348-433d-8664-d50b8fcfd4a5 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=d99857ae-53e2-49df-b163-1debcced7f77 method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=200 duration_ms=21
+2026/10/15 22:58:14 INFO http request request_id=41bdac79-4d0c-4647-8499-48ba7aae1996 method=DELETE route=/api/v1/teacher/lesson-resources/:id status=409 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=496957cc-da18-4be9-b857-6bbed2c975ed method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=200 duration_ms=21
+2026/10/15 22:58:14 INFO http request request_id=644d76f8-a234-44b2-b7b5-72ee8a96ad09 method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=e01580df-1b14-47db-ac02-b750c816b0f5 method=GET route=/api/v1/student/lessons/:id status=404 duration_ms=18
+2026/10/15 22:58:14 INFO http request request_id=a8e65b27-b072-4c6d-b609-a6ead160911e method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/15 22:58:14 INFO http request request_id=241cb239-651e-4fd6-a54a-e87b0df88866 method=PATCH route=/api/v1/teacher/lessons/:id status=400 duration_ms=18
+2026/10/15 22:58:14 INFO http request request_id=ff608f03-4482-400d-9d8b-9acd33ec4939 method=GET route=/api/v1/student/courses/:classId/:subjectId status=200 duration_ms=21
+=== RUN   TestG04Content/exact_sibling_order_and_concurrent_writers
+2026/10/15 22:58:15 INFO http request request_id=e5ab3ebf-31b7-4e64-81a6-7691b88b2d18 method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=21
+2026/10/15 22:58:15 INFO http request request_id=20c198cb-34c5-491c-9c36-3540e8d5313c method=POST route=/api/v1/teacher/class-topics/:id/lessons/reorder status=409 duration_ms=19
+2026/10/15 22:58:15 INFO http request request_id=a7b35e8d-a7b3-4aac-9b0a-4bd9af957664 method=POST route=/api/v1/teacher/class-topics/:id/lessons/reorder status=201 duration_ms=19
+2026/10/15 22:58:15 INFO http request request_id=5288e96e-2873-4204-9b47-036e6db84c92 method=POST route=/api/v1/teacher/assigned-classes/:id/subjects/:subjectId/topics/reorder status=201 duration_ms=17
+2026/10/15 22:58:15 INFO http request request_id=5293b682-e4f6-46d0-af06-0db5f9500849 method=POST route=/api/v1/teacher/lessons/:id/resources/reorder status=201 duration_ms=20
+2026/10/15 22:58:15 INFO http request request_id=09b00f0a-d082-422c-80ab-2e1dac36847a method=GET route=/api/v1/teacher/class-topics/:id/lessons status=200 duration_ms=18
+2026/10/15 22:58:15 INFO http request request_id=8aef9f21-732a-4f46-84d3-a685ca647150 method=DELETE route=/api/v1/teacher/lessons/:id status=200 duration_ms=19
+=== RUN   TestG04Content/signed_upload_verification_immutable_seal_and_no_generic_bypass
+2026/10/15 22:58:15 INFO http request request_id=9649cf80-cf8b-4348-994b-09d33bcc3d20 method=POST route=/api/v1/teacher/lessons/:id/materials/upload-url status=201 duration_ms=31
+2026/10/15 22:58:15 INFO http request request_id=545e7ca1-8520-4f4d-a64b-38646414db47 method=POST route=/api/v1/teacher/materials/:id/confirm status=201 duration_ms=72
+2026/10/15 22:58:15 INFO http request request_id=65ae1c13-6f0b-406b-898f-3777849f938b method=POST route=/api/v1/teacher/materials/:id/confirm status=201 duration_ms=41
+2026/10/15 22:58:15 INFO http request request_id=244bc567-e1f8-483a-986d-9773a9c96706 method=GET route=/api/v1/teacher/materials/:id/download-url status=200 duration_ms=21
+2026/10/15 22:58:15 INFO http request request_id=930b8ce7-77ec-4a46-9524-b7fd41278e8f method=GET route=/api/v1/student/materials/:id/preview-url status=404 duration_ms=19
+2026/10/15 22:58:15 INFO http request request_id=e98bd3b4-7e21-4358-b883-e4b35ad21f7d method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=200 duration_ms=20
+2026/10/15 22:58:15 INFO http request request_id=dc35032d-ac00-468d-81fd-248f97c874a3 method=GET route=/api/v1/student/materials/:id/preview-url status=200 duration_ms=26
+2026/10/15 22:58:15 INFO http request request_id=b07b347d-3693-48a5-8caf-b970bc93279e method=GET route=/api/v1/teacher/materials/:id/preview-url status=200 duration_ms=23
+2026/10/15 22:58:15 INFO http request request_id=1e757b66-9f1f-42c1-8dca-97144992ff92 method=GET route=/api/v1/student/materials/:id/download-url status=200 duration_ms=23
+2026/10/15 22:58:15 INFO http request request_id=75d35cf8-e2e2-4d72-bb2e-2a93d24b3115 method=GET route=/api/v1/teacher/materials/:id/download-url status=200 duration_ms=25
+2026/10/15 22:58:15 INFO http request request_id=4a60adce-22f4-4d3c-a361-138bd2a05342 method=GET route=/api/v1/student/lesson-resources/:id/access status=404 duration_ms=18
+=== RUN   TestG04Content/invalid_bytes_pending_visibility_and_upload_limits
+2026/10/15 22:58:15 INFO http request request_id=99c95f9c-8924-4a62-9427-9d32582ac910 method=POST route=/api/v1/teacher/material-library/upload-url status=400 duration_ms=10
+2026/10/15 22:58:15 INFO http request request_id=1b71308a-c341-4dbc-91c0-5bd87b66d9cf method=POST route=/api/v1/teacher/material-library/upload-url status=400 duration_ms=9
+2026/10/15 22:58:15 INFO http request request_id=b6bf0794-5941-43dd-9144-436a16f7bccd method=POST route=/api/v1/teacher/material-library/upload-url status=400 duration_ms=8
+2026/10/15 22:58:15 INFO http request request_id=ccea4bea-ed10-4fae-92f4-c0e14161f198 method=POST route=/api/v1/teacher/class-topics/:id/materials/upload-url status=201 duration_ms=27
+2026/10/15 22:58:15 INFO http request request_id=adb42ca6-dd84-4403-92dd-369f705ce10f method=POST route=/api/v1/teacher/materials/:id/confirm status=400 duration_ms=38
+2026/10/15 22:58:15 INFO http request request_id=28685aec-6165-436f-9aa0-08ecfb03dd98 method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=409 duration_ms=19
+2026/10/15 22:58:15 INFO http request request_id=621393e3-7d10-4cb2-9142-4b80b6e5a909 method=DELETE route=/api/v1/teacher/lesson-resources/:id status=200 duration_ms=22
+=== RUN   TestG04Content/reusable_library_atomic_assign_dedupe_and_archive
+2026/10/15 22:58:15 INFO http request request_id=3267ee70-8eb2-4f67-81e8-906557a798ae method=GET route=/api/v1/teacher/material-library status=200 duration_ms=19
+2026/10/15 22:58:15 INFO http request request_id=682e600d-c0ac-4c16-825c-50cb54e2f39a method=POST route=/api/v1/teacher/material-library/assign status=201 duration_ms=33
+2026/10/15 22:58:15 INFO http request request_id=ae6d11bd-f6e4-4f1a-ba18-dc76893e4832 method=POST route=/api/v1/teacher/material-library/assign status=201 duration_ms=26
+2026/10/15 22:58:15 INFO http request request_id=59de0c39-f74a-4f3e-9b9c-a99c713161f8 method=POST route=/api/v1/teacher/material-library/assign status=404 duration_ms=27
+2026/10/15 22:58:15 INFO http request request_id=757bae36-c05b-4f77-8fc9-0562f3bacf15 method=DELETE route=/api/v1/teacher/materials/:id status=409 duration_ms=21
+2026/10/15 22:58:15 INFO http request request_id=c7894ffe-f443-44aa-b12c-5e936eb1102d method=DELETE route=/api/v1/teacher/class-topics/:id/materials/:materialId status=200 duration_ms=21
+2026/10/15 22:58:15 INFO http request request_id=02ce7159-1929-48b7-9728-0b16845a5d60 method=GET route=/api/v1/student/materials/:id/preview-url status=404 duration_ms=26
+=== RUN   TestG04Content/show_selected_resource_never_publishes_unrelated_content
+2026/10/15 22:58:15 INFO http request request_id=cb0fab24-ed83-4160-b219-60d1089ea55b method=POST route=/api/v1/teacher/lesson-resources/:id/show-to-students status=409 duration_ms=21
+2026/10/15 22:58:15 INFO http request request_id=ebcecc6d-b0a9-439b-b846-1ca8972504fe method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=22
+2026/10/15 22:58:15 INFO http request request_id=c87b0a92-1285-4d89-bc04-e9ecde833454 method=POST route=/api/v1/teacher/class-topics/:id/materials/upload-url status=201 duration_ms=26
+2026/10/15 22:58:15 INFO http request request_id=071a35ae-6000-4a0c-8ffa-b67341322f71 method=POST route=/api/v1/teacher/materials/:id/confirm status=201 duration_ms=66
+2026/10/15 22:58:16 INFO http request request_id=270f162e-7757-42d2-b30c-7052e3eb97ae method=POST route=/api/v1/teacher/lesson-resources/:id/show-to-students status=201 duration_ms=27
+2026/10/15 22:58:16 INFO http request request_id=24734b6c-3b6f-4a90-b99f-3a6cb3f160a9 method=GET route=/api/v1/student/lesson-resources/:id/access status=200 duration_ms=26
+2026/10/15 22:58:16 INFO http request request_id=01f9f3ff-9b1f-490b-af9b-700542f77fd9 method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=20
+2026/10/15 22:58:16 INFO http request request_id=efac1f53-fa22-4202-a8bf-7289bcd1c53b method=GET route=/api/v1/student/lesson-resources/:id/access status=404 duration_ms=18
+2026/10/15 22:58:16 INFO http request request_id=2db70440-fc72-4bf5-9227-cbfa6b2ce42d method=POST route=/api/v1/teacher/lesson-resources/:id/show-to-students status=409 duration_ms=18
+=== RUN   TestG04Content/catalog_topics_and_never_published_soft_delete
+2026/10/15 22:58:16 INFO http request request_id=ec1d22c1-6065-4415-8b47-46bc10ea5416 method=POST route=/api/v1/topics status=403 duration_ms=11
+2026/10/15 22:58:16 INFO http request request_id=eed43a30-64ff-40e5-8d25-5c5edd5cea88 method=POST route=/api/v1/topics status=201 duration_ms=15
+2026/10/15 22:58:16 INFO http request request_id=44c2475f-0e14-4a02-bd5a-bf6cbd491450 method=GET route=/api/v1/topics status=200 duration_ms=12
+2026/10/15 22:58:16 INFO http request request_id=259644ab-6fec-43c2-bedc-f4cb5be1f0b8 method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=22
+2026/10/15 22:58:16 INFO http request request_id=0f3525ad-ef70-4d5c-a2e0-7808550ae999 method=PATCH route=/api/v1/teacher/class-topics/:id status=200 duration_ms=18
+2026/10/15 22:58:16 INFO http request request_id=b1fb1739-f464-4ad9-917d-e2a37441502f method=DELETE route=/api/v1/teacher/class-topics/:id status=200 duration_ms=19
+2026/10/15 22:58:16 INFO http request request_id=cf611f3a-2295-4fe8-87e6-acece517952a method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=409 duration_ms=19
+2026/10/15 22:58:16 INFO http request request_id=ae745838-73e3-4eb0-bc02-f446c675ed36 method=POST route=/api/v1/teacher/material-library/upload-url status=201 duration_ms=17
+2026/10/15 22:58:16 INFO http request request_id=4d585021-05ab-4361-b5ae-e18c65a2236a method=POST route=/api/v1/teacher/materials/:id/confirm status=201 duration_ms=44
+2026/10/15 22:58:16 INFO http request request_id=d8ed3bc6-02c0-4c46-962f-a5bcdebc6e73 method=DELETE route=/api/v1/teacher/materials/:id status=200 duration_ms=17
+=== RUN   TestG04Content/activity_guards_and_transactional_outbox_inbox
+=== RUN   TestG04Content/checksum_mismatch_and_expired_orphan_cleanup
+2026/10/15 22:58:16 INFO http request request_id=784934f9-6adb-4595-920b-6c2badc848db method=POST route=/api/v1/teacher/material-library/upload-url status=201 duration_ms=14
+2026/10/15 22:58:16 INFO http request request_id=452c77ce-63ba-4579-b9cc-3d43d13c591e method=POST route=/api/v1/teacher/materials/:id/confirm status=400 duration_ms=28
+2026/10/15 22:58:16 INFO http request request_id=4e20429e-2550-4107-9917-786cf0814654 method=POST route=/api/v1/teacher/materials/:id/confirm status=409 duration_ms=20
+=== RUN   TestG04Content/access_revision_snapshots_remain_immutable
+2026/10/15 22:58:16 INFO http request request_id=df63e8fd-5312-4b0a-8967-7b74355c39d2 method=GET route=/api/v1/student/lesson-resources/:id/access status=200 duration_ms=20
+2026/10/15 22:58:16 INFO http request request_id=75054659-269a-4bc3-823c-15c12bbedd05 method=PATCH route=/api/v1/teacher/lesson-resources/:id status=200 duration_ms=21
+2026/10/15 22:58:16 INFO http request request_id=17330832-1ae1-4bea-a09a-c27073f61d2e method=GET route=/api/v1/student/lesson-resources/:id/access status=200 duration_ms=21
+=== RUN   TestG04Content/outbox_consumer_rollback_dedupe_and_foreign_tenant_ids
+2026/10/15 22:58:17 INFO http request request_id=452ad09f-30c0-4d84-983d-b9a9d266ae20 method=GET route=/api/v1/teacher/class-topics/:id/preview status=404 duration_ms=29
+=== RUN   TestG04Content/permissions_rechecked_inside_domain_transaction
+2026/10/15 22:58:17 INFO http request request_id=87b973e8-a7bd-4184-ad69-3d1dfb92c929 method=GET route=/api/v1/teacher/material-library status=403 duration_ms=12
+=== RUN   TestG04Content/reassignment_and_withdrawal_revoke_current_access
+2026/10/15 22:58:17 INFO http request request_id=c18b4feb-3b7a-41fa-a8f7-3c4729f50237 method=GET route=/api/v1/teacher/class-topics/:id/preview status=404 duration_ms=15
+2026/10/15 22:58:17 INFO http request request_id=73987db4-a8c9-42df-a506-c7db4a212f24 method=GET route=/api/v1/teacher/class-topics/:id/preview status=200 duration_ms=19
+2026/10/15 22:58:17 INFO http request request_id=1703359e-dd98-45be-ba71-34016e1e9d75 method=GET route=/api/v1/teacher/materials/:id/preview-url status=404 duration_ms=18
+2026/10/15 22:58:17 INFO http request request_id=2d98fe05-99d9-421e-b60c-748f77810f47 method=GET route=/api/v1/teacher/materials/:id/preview-url status=200 duration_ms=22
+2026/10/15 22:58:17 INFO http request request_id=2474658b-71dc-464a-9d41-cb21fce6e79c method=GET route=/api/v1/student/lessons/:id status=404 duration_ms=16
+--- PASS: TestG04Content (6.90s)
+    --- PASS: TestG04Content/draft_tree_scope_and_strict_contract (0.22s)
+    --- PASS: TestG04Content/publication_chain_windows_and_retained_history (0.40s)
+    --- PASS: TestG04Content/exact_sibling_order_and_concurrent_writers (0.18s)
+    --- PASS: TestG04Content/signed_upload_verification_immutable_seal_and_no_generic_bypass (0.36s)
+    --- PASS: TestG04Content/invalid_bytes_pending_visibility_and_upload_limits (0.14s)
+    --- PASS: TestG04Content/reusable_library_atomic_assign_dedupe_and_archive (0.18s)
+    --- PASS: TestG04Content/show_selected_resource_never_publishes_unrelated_content (0.25s)
+    --- PASS: TestG04Content/catalog_topics_and_never_published_soft_delete (0.20s)
+    --- PASS: TestG04Content/activity_guards_and_transactional_outbox_inbox (0.02s)
+    --- PASS: TestG04Content/checksum_mismatch_and_expired_orphan_cleanup (0.10s)
+    --- PASS: TestG04Content/access_revision_snapshots_remain_immutable (0.08s)
+    --- PASS: TestG04Content/outbox_consumer_rollback_dedupe_and_foreign_tenant_ids (0.62s)
+    --- PASS: TestG04Content/permissions_rechecked_inside_domain_transaction (0.02s)
+    --- PASS: TestG04Content/reassignment_and_withdrawal_revoke_current_access (0.11s)
+PASS
+ok  	estude.local/backend/tests/integration	7.994s
+ Container estude-g01-test-285903-redis-1 Stopping 
+ Container estude-g01-test-285903-postgres-1 Stopping 
+ Container estude-g01-test-285903-postgres-1 Stopped 
+ Container estude-g01-test-285903-postgres-1 Removing 
+ Container estude-g01-test-285903-postgres-1 Removed 
+ Container estude-g01-test-285903-redis-1 Stopped 
+ Container estude-g01-test-285903-redis-1 Removing 
+ Container estude-g01-test-285903-redis-1 Removed 
+ Network estude-g01-test-285903_default Removing 
+ Network estude-g01-test-285903_default Removed 

@@ -1,0 +1,232 @@
+ Network estude-g01-test-446057_default Creating 
+ Network estude-g01-test-446057_default Created 
+ Container estude-g01-test-446057-redis-1 Creating 
+ Container estude-g01-test-446057-postgres-1 Creating 
+ Container estude-g01-test-446057-redis-1 Created 
+ Container estude-g01-test-446057-postgres-1 Created 
+ Container estude-g01-test-446057-postgres-1 Starting 
+ Container estude-g01-test-446057-redis-1 Starting 
+ Container estude-g01-test-446057-redis-1 Started 
+ Container estude-g01-test-446057-postgres-1 Started 
+ Container estude-g01-test-446057-redis-1 Waiting 
+ Container estude-g01-test-446057-postgres-1 Waiting 
+ Container estude-g01-test-446057-redis-1 Healthy 
+ Container estude-g01-test-446057-postgres-1 Healthy 
+=== RUN   TestG08Gradebook
+=== RUN   TestG08Gradebook/configure_scope_pending_and_revision
+2026/10/16 10:51:00 INFO http request request_id=6c42ee23-9625-4624-8c1c-adb1131ee99b method=GET route=/api/v1/gradebooks status=200 duration_ms=28
+2026/10/16 10:51:00 INFO http request request_id=fd01c5d6-712a-4185-860d-3109a74fb9ff method=POST route=/api/v1/gradebooks/configure status=403 duration_ms=12
+2026/10/16 10:51:00 INFO http request request_id=4c8e6fdb-3ca7-4b40-b7d3-6567ed9e0446 method=POST route=/api/v1/gradebooks/configure status=201 duration_ms=21
+2026/10/16 10:51:00 INFO http request request_id=f4e22068-8170-4cbc-b48c-f62add33d1d2 method=POST route=/api/v1/gradebooks/configure status=201 duration_ms=15
+2026/10/16 10:51:00 INFO http request request_id=7d7134e7-9c80-4b6a-ad61-2b03e345f511 method=GET route=/api/v1/gradebooks status=404 duration_ms=13
+2026/10/16 10:51:00 INFO http request request_id=9dae9abb-17ff-4aa8-ad52-649a9c9af958 method=POST route=/api/v1/gradebooks/:id/items/manual status=201 duration_ms=19
+2026/10/16 10:51:00 INFO http request request_id=6f341124-ab72-4d0f-bdee-6a7ccc221134 method=POST route=/api/v1/gradebooks/configure status=409 duration_ms=14
+=== RUN   TestG08Gradebook/manual_draft_publish_zero_and_regrade_privacy
+2026/10/16 10:51:00 INFO http request request_id=c1a43592-479e-4912-b92b-998a7b215ce0 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=201 duration_ms=20
+2026/10/16 10:51:01 INFO http request request_id=c29c7324-10cb-4835-847b-11e050b8917f method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=17
+2026/10/16 10:51:01 INFO http request request_id=8c370794-6ce9-4fba-8f4a-aedf5eebfda7 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=201 duration_ms=20
+2026/10/16 10:51:01 INFO http request request_id=4207664f-21df-4ce3-b7eb-7a9e3cfd09fb method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=201 duration_ms=19
+2026/10/16 10:51:01 INFO http request request_id=dcd110ca-fbaf-41f5-8880-63bcdb2d8610 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=201 duration_ms=22
+2026/10/16 10:51:01 INFO http request request_id=cf807e54-0f52-4bdd-b54d-9df2f6367fa8 method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=17
+2026/10/16 10:51:01 INFO http request request_id=f4724410-2a9f-4406-8fb0-cb57cd72e91e method=GET route=/api/v1/gradebooks/students/:id/internal-results status=200 duration_ms=18
+=== RUN   TestG08Gradebook/mapping_conflict_and_source_scale_normalization
+2026/10/16 10:51:01 INFO http request request_id=c59ec8c1-95c2-41af-95a5-765b22415aab method=POST route=/api/v1/gradebooks/:id/items/manual status=201 duration_ms=18
+2026/10/16 10:51:01 INFO http request request_id=480bb951-91fc-4193-8101-e0e05eb0a6c6 method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=409 duration_ms=18
+2026/10/16 10:51:01 INFO http request request_id=543faf9e-278a-4887-bdc5-7f4d75c24c51 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=201 duration_ms=20
+2026/10/16 10:51:01 INFO http request request_id=7934a15e-33c3-441d-a9d8-f6eb5cbdbff4 method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=17
+=== RUN   TestG08Gradebook/compatibility_record_and_bulk_cas_atomicity
+2026/10/16 10:51:01 INFO http request request_id=0849ed53-375f-4f9a-8dbe-98ab2337d154 method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=201 duration_ms=21
+2026/10/16 10:51:01 INFO http request request_id=8cd0bc0d-69a5-4a36-b0aa-da54f4af7f8a method=POST route=/api/v1/gradebooks/:id/records status=201 duration_ms=50
+2026/10/16 10:51:01 INFO http request request_id=0256cf3b-2b94-451c-aa6f-0c865dacba9e method=POST route=/api/v1/gradebooks/:id/records status=409 duration_ms=14
+2026/10/16 10:51:01 INFO http request request_id=f832790b-3b47-453d-ac8d-cbaf8dc9d530 method=POST route=/api/v1/gradebooks/:id/records/bulk status=400 duration_ms=16
+2026/10/16 10:51:01 INFO http request request_id=d74534fc-b449-4401-9182-a8bf4f2a7c8c method=POST route=/api/v1/gradebooks/:id/records/bulk status=201 duration_ms=29
+2026/10/16 10:51:01 INFO http request request_id=6883063e-cc46-446c-9638-129e4f23347f method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=18
+=== RUN   TestG08Gradebook/internal_filters_and_student_parent_teacher_scope
+2026/10/16 10:51:01 INFO http request request_id=f868256d-06cd-4fb7-9daa-f0146447819f method=GET route=/api/v1/gradebooks/students/:id status=403 duration_ms=12
+2026/10/16 10:51:01 INFO http request request_id=252a5bfc-b53f-407f-bf17-dafc20382737 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=403 duration_ms=14
+2026/10/16 10:51:01 INFO http request request_id=76a06d18-8766-4b09-8117-4c3748433fe6 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=403 duration_ms=14
+2026/10/16 10:51:01 INFO http request request_id=90a95eb5-2045-4c60-99f7-cf60156b4be3 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=400 duration_ms=16
+2026/10/16 10:51:01 INFO http request request_id=4f414b24-8e32-4b09-b769-fd280793454d method=GET route=/api/v1/gradebooks/students/:id/internal-results status=400 duration_ms=8
+=== RUN   TestG08Gradebook/manual_atomic_failure_and_bulk_invalid_last_row
+2026/10/16 10:51:01 INFO http request request_id=17602017-4b1e-45af-80ed-3f1a775bb695 method=POST route=/api/v1/gradebooks/:id/records/bulk status=400 duration_ms=18
+=== RUN   TestG08Gradebook/excel_roundtrip_preview_zero_null_and_no_side_effect
+2026/10/16 10:51:01 INFO http request request_id=9e1d15b0-b741-435c-baf4-986e4152d1f2 method=GET route=/api/v1/gradebooks/:id/import-template status=200 duration_ms=43
+2026/10/16 10:51:01 INFO http request request_id=5c38955e-d342-4ad5-9503-66b312f2f302 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=36
+2026/10/16 10:51:01 INFO http request request_id=1d38c5c9-8314-4938-901b-0758c3e3c1d6 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=38
+=== RUN   TestG08Gradebook/excel_formula_duplicate_bounds_and_stale_metadata
+2026/10/16 10:51:01 INFO http request request_id=65ee62c7-fa0a-4b69-8969-ac4f1db92116 method=GET route=/api/v1/gradebooks/:id/import-template status=200 duration_ms=41
+2026/10/16 10:51:01 INFO http request request_id=4a5304e2-8e53-4f9f-9aaf-5008f5238837 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=36
+2026/10/16 10:51:01 INFO http request request_id=0d808969-a5e1-4ee9-9489-8ce4ec574f18 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=36
+2026/10/16 10:51:01 INFO http request request_id=c688abb4-8409-4949-acd8-aa328aa12fb5 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=36
+2026/10/16 10:51:01 INFO http request request_id=4070996f-dfc4-4dae-bcbf-a41f689048c1 method=POST route=/api/v1/gradebooks/:id/import-preview status=400 duration_ms=42
+2026/10/16 10:51:01 INFO http request request_id=ac364368-5d6c-44a3-bc51-2afa2c1acc48 method=POST route=/api/v1/gradebooks/:id/import-preview status=409 duration_ms=28
+=== RUN   TestG08Gradebook/upcoming_comment_book_and_annual_policy_consistency
+2026/10/16 10:51:01 INFO http request request_id=bd114796-381d-4791-ba0e-f93aa34d9a40 method=POST route=/api/v1/gradebooks/configure status=400 duration_ms=15
+2026/10/16 10:51:01 INFO http request request_id=b9c9db33-26f5-4741-b624-c529ff1c9f72 method=POST route=/api/v1/gradebooks/configure status=201 duration_ms=18
+2026/10/16 10:51:01 INFO http request request_id=50ba2644-0f8d-4d36-a779-def8054ceee3 method=POST route=/api/v1/gradebooks/:id/items/manual status=201 duration_ms=18
+2026/10/16 10:51:02 INFO http request request_id=115d8f5c-87bb-45b3-be3e-129d5e28acfa method=POST route=/api/v1/gradebooks/configure status=201 duration_ms=19
+2026/10/16 10:51:02 INFO http request request_id=228b2319-65ef-4795-9f32-343cbad66851 method=POST route=/api/v1/gradebooks/:id/records status=201 duration_ms=49
+2026/10/16 10:51:02 INFO http request request_id=d37c1d60-f233-4166-acd4-6fc5a10b3c68 method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=24
+=== RUN   TestG08Gradebook/legacy_purpose_review_reason_revision_and_one_time_transition
+2026/10/16 10:51:02 INFO http request request_id=e32afb1d-c195-4e8f-bb2b-976e99fbae4e method=POST route=/api/v1/gradebooks/:id/items/manual status=201 duration_ms=17
+2026/10/16 10:51:02 INFO http request request_id=0c94e784-b05e-4bd3-b86f-fe24d3f8f78f method=POST route=/api/v1/gradebooks/:id/items/:itemId/purpose-review status=403 duration_ms=14
+2026/10/16 10:51:02 INFO http request request_id=0312eb17-a6c2-4895-8a8e-8545fc4ae36d method=POST route=/api/v1/gradebooks/:id/items/:itemId/purpose-review status=201 duration_ms=16
+2026/10/16 10:51:02 INFO http request request_id=02efa49d-1602-4c9f-8ee3-eeb22440164a method=POST route=/api/v1/gradebooks/:id/items/:itemId/purpose-review status=409 duration_ms=14
+=== RUN   TestG08Gradebook/progress_visible_empty_lesson_requires_explicit_command
+2026/10/16 10:51:02 INFO http request request_id=a0fded79-83c1-496c-99f8-7b060c38d5ae method=POST route=/api/v1/teacher/assigned-classes/:id/topics status=201 duration_ms=23
+2026/10/16 10:51:02 INFO http request request_id=74b00874-40f0-4fc2-bd58-9cc8c166795e method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=22
+2026/10/16 10:51:02 INFO http request request_id=e60d4dd9-fb26-44ac-8305-9dbd575fb27b method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=21
+2026/10/16 10:51:02 INFO http request request_id=81b9bac4-75ef-4d42-90da-1e2021caabc2 method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=16
+2026/10/16 10:51:02 INFO http request request_id=a2d1cba5-0fcb-439d-bc7d-b1e3c01b3cce method=PATCH route=/api/v1/teacher/class-topics/:id/lifecycle status=200 duration_ms=19
+2026/10/16 10:51:02 INFO http request request_id=57b6a8dc-d965-43b1-8f4d-e53d41f90ea9 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=19
+2026/10/16 10:51:02 INFO http request request_id=9e3f7ee2-2098-4bcb-b954-310226ba8ea1 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=18
+2026/10/16 10:51:02 INFO http request request_id=c514bb1a-b2e2-4e40-a988-7c7232a2767a method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=29
+2026/10/16 10:51:02 INFO http request request_id=3ba145dd-8c97-4071-bf9a-d91312036711 method=POST route=/api/v1/student/lessons/:id/complete status=201 duration_ms=24
+2026/10/16 10:51:02 INFO http request request_id=1bcd34dd-882b-4631-ba2d-7b910ad2c706 method=POST route=/api/v1/student/lessons/:id/complete status=201 duration_ms=22
+2026/10/16 10:51:02 INFO http request request_id=50d9490c-885d-4327-b640-01769d9eb044 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+2026/10/16 10:51:02 INFO http request request_id=fdee7fc7-d528-4ce0-a651-052eae54e80d method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=20
+=== RUN   TestG08Gradebook/progress_assignment_evidence_forgery_and_atomic_source_rollback
+2026/10/16 10:51:02 INFO http request request_id=6af3b306-1804-48fa-909b-510a0615966f method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=22
+2026/10/16 10:51:02 INFO http request request_id=8a5741ed-52e7-49bc-b12b-f9630dc87ca0 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=30
+2026/10/16 10:51:02 INFO http request request_id=2956fae8-b396-4918-9187-b3da94891b87 method=POST route=/api/v1/student/lessons/:id/complete status=400 duration_ms=8
+2026/10/16 10:51:02 INFO http request request_id=eaf942bd-8c45-4aa8-8275-5d9b58b25040 method=POST route=/api/v1/student/lessons/:id/complete status=409 duration_ms=23
+2026/10/16 10:51:02 INFO http request request_id=8774bb6f-8bd4-46f0-be86-bb1579adfea4 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=33
+2026/10/16 10:51:02 INFO http request request_id=bfbe200b-4b21-4ae4-9775-e86d9b4a555f method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=24
+2026/10/16 10:51:02 INFO http request request_id=6a3e8376-c28d-4d13-9ae5-2f3c880dc68c method=GET route=/api/v1/teacher/assigned-classes/:id/subjects/:subjectId/progress status=200 duration_ms=23
+2026/10/16 10:51:02 INFO http request request_id=8686f72f-e069-4dbe-9103-c42b419ef339 method=GET route=/api/v1/teacher/assigned-classes/:id/subjects/:subjectId/progress status=404 duration_ms=14
+=== RUN   TestG08Gradebook/source_mapping_blocks_compatibility_and_uses_returned_snapshot
+2026/10/16 10:51:02 INFO http request request_id=14e84369-3202-4a08-8b91-436fef1fe26d method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=201 duration_ms=18
+2026/10/16 10:51:02 INFO http request request_id=1832876e-b518-4ac2-a0fd-621fd8bfc8df method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=32
+2026/10/16 10:51:02 INFO http request request_id=bc25463d-9baf-4351-8d08-033f8eba8e08 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=30
+2026/10/16 10:51:02 INFO http request request_id=e4206e04-b821-40be-838d-b70afb00d13d method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=30
+2026/10/16 10:51:02 INFO http request request_id=2516c0b3-ec19-4356-9db7-0a81dc74ffe4 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=200 duration_ms=29
+2026/10/16 10:51:02 INFO http request request_id=ac720a6f-f37f-44a7-8113-593a633fd295 method=POST route=/api/v1/gradebooks/:id/records/bulk status=409 duration_ms=21
+2026/10/16 10:51:02 INFO http request request_id=e1087466-b623-4cb1-95fe-161eab98ea99 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=29
+=== RUN   TestG08Gradebook/progress_prior_revision_protection_and_exemptions
+2026/10/16 10:51:02 INFO http request request_id=c2c97a6f-e6f8-435d-9246-d84f1179a4aa method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=22
+2026/10/16 10:51:02 INFO http request request_id=d016091f-663a-4667-9ba9-26e75cdf0cf5 method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=25
+2026/10/16 10:51:02 INFO http request request_id=52850d09-a733-4e16-8d01-ccef8fd7f977 method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=23
+2026/10/16 10:51:02 INFO http request request_id=072720a9-62fd-4fad-ad12-941006a3403e method=PATCH route=/api/v1/teacher/assignments/:id/recipients/:studentId/excuse status=200 duration_ms=29
+2026/10/16 10:51:02 INFO http request request_id=ee2c20cf-fe66-416d-b9ba-0b394e4754be method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=11
+=== RUN   TestG08Gradebook/resource_access_is_evidence_page_open_is_not
+2026/10/16 10:51:02 INFO http request request_id=a20253be-eb68-4dac-b201-8134d3330ede method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=21
+2026/10/16 10:51:02 INFO http request request_id=7910ecb0-cc39-4cea-9e86-abd35f96963f method=POST route=/api/v1/teacher/lessons/:id/resources status=201 duration_ms=20
+2026/10/16 10:51:03 INFO http request request_id=fc0e28b0-f5a2-404d-9815-ae6e428cb512 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=17
+2026/10/16 10:51:03 INFO http request request_id=e6d04d1f-6eaa-4a5b-9eb6-5431ac1c98b3 method=PATCH route=/api/v1/teacher/lesson-resources/:id/lifecycle status=200 duration_ms=20
+2026/10/16 10:51:03 INFO http request request_id=86da0cb3-2a77-4b73-935c-763d2851c955 method=GET route=/api/v1/student/lessons/:id status=200 duration_ms=19
+2026/10/16 10:51:03 INFO http request request_id=743260af-affe-4b79-808e-252b82332845 method=GET route=/api/v1/student/lessons/:id/progress/history status=404 duration_ms=12
+2026/10/16 10:51:03 INFO http request request_id=c995be5c-c5e2-48cd-980b-1a261f276065 method=GET route=/api/v1/student/lesson-resources/:id/access status=404 duration_ms=16
+2026/10/16 10:51:03 INFO http request request_id=7769a82c-6763-4bd1-8115-b87b6d569b81 method=GET route=/api/v1/student/lesson-resources/:id/access status=200 duration_ms=31
+2026/10/16 10:51:03 INFO http request request_id=f5671702-a00b-432e-876a-3e8e509f7b1b method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+=== RUN   TestG08Gradebook/sc039_exam_makeup_single_official_slot_and_progress_obligation
+2026/10/16 10:51:03 INFO http request request_id=8aa37219-f686-486d-82ba-7abd54492e3f method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=25
+2026/10/16 10:51:03 INFO http request request_id=7dbaf6de-246b-4680-855e-be045f7881af method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=20
+2026/10/16 10:51:03 INFO http request request_id=945f3d95-6afe-4a96-97a9-e25ed5096bb6 method=POST route=/api/v1/exams status=201 duration_ms=32
+2026/10/16 10:51:03 INFO http request request_id=44f38fd1-996e-4791-a813-aaffd2b952cf method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=34
+2026/10/16 10:51:03 INFO http request request_id=edfa4d0e-ac10-404a-8e98-68e6cb2e2c84 method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=201 duration_ms=18
+2026/10/16 10:51:03 INFO http request request_id=21332b0b-1cb4-49fe-86e3-79ea378cbbb0 method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=201 duration_ms=19
+2026/10/16 10:51:03 INFO http request request_id=5692c8fd-10f7-4321-93bf-15ae023d2ed6 method=POST route=/api/v1/exams/:id/makeup status=201 duration_ms=36
+2026/10/16 10:51:03 INFO http request request_id=6d028889-418a-4d7c-a3c4-09f40cfac8db method=POST route=/api/v1/exams/:id/publish status=201 duration_ms=34
+2026/10/16 10:51:03 INFO http request request_id=158e4779-ed30-4297-82b6-574e3a56d68c method=POST route=/api/v1/exams/:id/attempts status=201 duration_ms=61
+2026/10/16 10:51:03 INFO http request request_id=21401188-27b2-42b3-8ff1-528580fcf336 method=POST route=/api/v1/exam-attempts/:id/submit status=201 duration_ms=51
+2026/10/16 10:51:03 INFO http request request_id=aec5b60f-9b46-48a8-b1e1-f79b1774ef06 method=POST route=/api/v1/exams/:id/results/publish status=201 duration_ms=27
+2026/10/16 10:51:03 INFO http request request_id=134ed56a-147c-4568-86ab-b0572e517ed0 method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=24
+2026/10/16 10:51:03 INFO http request request_id=88492724-2b7d-49cd-a6e8-dcfdbae40358 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+=== RUN   TestG08Gradebook/parent_approved_read_then_revocation_takes_effect
+2026/10/16 10:51:03 INFO http request request_id=627cab80-12d1-4bf4-b952-4bd1f99348a1 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=200 duration_ms=35
+2026/10/16 10:51:03 INFO http request request_id=9d83998e-da2e-4f68-a894-0869c087f39a method=GET route=/api/v1/gradebooks/students/:id status=403 duration_ms=13
+=== RUN   TestG08Gradebook/academic_closure_serializes_with_inflight_grade
+=== RUN   TestG08Gradebook/passed_completion_requires_returned_score_and_graded_rule_uses_evidence
+2026/10/16 10:51:03 INFO http request request_id=1b1cfb47-d2e9-49b7-b0a7-f416a9544ece method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=30
+2026/10/16 10:51:03 INFO http request request_id=6b92c428-e64e-4a58-9f56-5445bc914f64 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=20
+2026/10/16 10:51:03 INFO http request request_id=a7c700b2-0c10-4127-9263-c6fd9452780c method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=24
+2026/10/16 10:51:03 INFO http request request_id=50fa4649-79a0-414f-a027-caa9c3943e9d method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=29
+2026/10/16 10:51:03 INFO http request request_id=92121dfa-85b9-49e5-8f04-c8c420e47502 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=47
+2026/10/16 10:51:03 INFO http request request_id=9d16d21a-17b5-44ee-9875-b3169a342796 method=GET route=/api/v1/student/lessons/:id/progress/history status=404 duration_ms=12
+2026/10/16 10:51:03 INFO http request request_id=e05341d2-c37a-4878-97d4-e9ecdf39698a method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=41
+2026/10/16 10:51:03 INFO http request request_id=ae2718c2-58ff-4649-8c2b-907ee1bd482a method=GET route=/api/v1/student/lessons/:id/progress/history status=404 duration_ms=12
+2026/10/16 10:51:03 INFO http request request_id=fa1567dd-2a4f-4dbf-a35f-cc04a64b310c method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=42
+2026/10/16 10:51:03 INFO http request request_id=ffa6a785-87ba-4be2-9b58-11052c5e0196 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+2026/10/16 10:51:03 INFO http request request_id=043c44ae-e66e-4a32-b55a-e1365ff69a45 method=POST route=/api/v1/teacher/class-topics/:id/lessons status=201 duration_ms=22
+2026/10/16 10:51:03 INFO http request request_id=0f4fa110-2620-4b4f-8028-082459a0cde5 method=PATCH route=/api/v1/teacher/lessons/:id/lifecycle status=200 duration_ms=19
+2026/10/16 10:51:03 INFO http request request_id=c8e8aecc-86b0-44ad-a5f6-32ea97be8b1b method=POST route=/api/v1/teacher/lessons/:id/assignments status=201 duration_ms=21
+2026/10/16 10:51:04 INFO http request request_id=732835a7-f404-437b-aa3f-8bfe0e01a91c method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=200 duration_ms=26
+2026/10/16 10:51:04 INFO http request request_id=387d4fab-e79b-4157-9a9b-aa3baae23e44 method=POST route=/api/v1/student/assignments/:id/submissions status=201 duration_ms=41
+2026/10/16 10:51:04 INFO http request request_id=c816b07c-bce1-4b05-a8d9-b0c193243f21 method=GET route=/api/v1/student/lessons/:id/progress/history status=404 duration_ms=12
+2026/10/16 10:51:04 INFO http request request_id=ecb2d08c-0915-4f1e-af97-6de0cb669582 method=PATCH route=/api/v1/teacher/assignment-submissions/:id/grade status=200 duration_ms=41
+2026/10/16 10:51:04 INFO http request request_id=95010349-1ba3-4878-8fc8-423beda7f270 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+2026/10/16 10:51:04 INFO http request request_id=427f01b3-69b5-41aa-a1c6-7630a9aef884 method=POST route=/api/v1/teacher/assignment-submissions/:id/return status=200 duration_ms=39
+2026/10/16 10:51:04 INFO http request request_id=c634c9ba-4433-4a0e-9b97-d574a1e6ce34 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+=== RUN   TestG08Gradebook/current_permission_and_teacher_scope_rechecked
+2026/10/16 10:51:04 INFO http request request_id=337283e6-ea2d-49e4-bc13-6a310067a210 method=GET route=/api/v1/gradebooks status=403 duration_ms=11
+2026/10/16 10:51:04 INFO http request request_id=f65f9a41-b825-4de8-bb4e-e0cbb63f713f method=GET route=/api/v1/gradebooks status=404 duration_ms=12
+2026/10/16 10:51:04 INFO http request request_id=a9da04b9-90b5-4429-b28f-fe66fb197bfe method=GET route=/api/v1/gradebooks status=200 duration_ms=22
+=== RUN   TestG08Gradebook/concurrent_bulk_cas_and_append_only_completion_audit
+=== RUN   TestG08Gradebook/tenant_boundary_parent_revoke_permission_and_large_page
+2026/10/16 10:51:04 INFO http request request_id=31dfac02-604d-4e7e-84ff-47b570444a7e method=GET route=/api/v1/gradebooks status=401 duration_ms=3
+2026/10/16 10:51:04 INFO http request request_id=1ca12a47-c35a-45ce-bd40-79c2b69b8800 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=200 duration_ms=37
+2026/10/16 10:51:04 INFO http request request_id=bcc714d2-c148-4c9b-8a5e-7d419bd57282 method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=404 duration_ms=14
+2026/10/16 10:51:04 INFO http request request_id=154a6229-d161-4c1e-b307-a8f10a168a9f method=GET route=/api/v1/student/lessons/:id/progress/history status=404 duration_ms=12
+2026/10/16 10:51:04 INFO http request request_id=0115dad0-ad36-44f4-813e-ae23a837c007 method=POST route=/api/v1/student/lessons/:id/complete status=403 duration_ms=11
+=== RUN   TestG08Gradebook/closure_checklist_identifies_pending_grades
+2026/10/16 10:51:04 INFO http request request_id=00a9dd66-68a5-46c5-8da6-a35cfa34cc23 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=201 duration_ms=20
+2026/10/16 10:51:04 INFO http request request_id=3659d0a1-52a3-437a-88a3-8647722e8e3b method=GET route=/api/v1/terms/:id/closure-checklist status=200 duration_ms=20
+2026/10/16 10:51:04 INFO http request request_id=de54438a-1fed-4b91-b8e7-13f715f3d79b method=PATCH route=/api/v1/terms/:id status=409 duration_ms=18
+=== RUN   TestG08Gradebook/withdrawal_retains_completion_history_and_denies_new_course
+2026/10/16 10:51:04 INFO http request request_id=6a2dd81e-b2ec-46d3-adb9-3a5696130d4d method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=404 duration_ms=14
+2026/10/16 10:51:04 INFO http request request_id=7ad09702-e541-4d97-9531-7c8d8574eb6d method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=10
+2026/10/16 10:51:04 INFO http request request_id=91fad982-82e9-4743-81d3-7efe461cef45 method=GET route=/api/v1/gradebooks/students/:id/internal-results status=200 duration_ms=37
+2026/10/16 10:51:04 INFO http request request_id=8a521b65-46b6-43fe-8c7b-70e756cf09e4 method=GET route=/api/v1/gradebooks/:id/import-template status=200 duration_ms=46
+2026/10/16 10:51:04 INFO http request request_id=cf2c9be1-21bc-4b2b-b563-c7b928c99a03 method=POST route=/api/v1/gradebooks/:id/import-preview status=201 duration_ms=37
+2026/10/16 10:51:04 INFO http request request_id=0467318e-1836-4444-a7c5-005b30fc2680 method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=30
+=== RUN   TestG08Gradebook/locked_term_all_gradebook_writers_and_readonly_progress
+2026/10/16 10:51:04 INFO http request request_id=2b7ac6ee-ad41-4160-826a-d421266f585d method=PATCH route=/api/v1/teacher/assignments/:id/lifecycle status=409 duration_ms=12
+2026/10/16 10:51:04 INFO http request request_id=231e77d4-192e-45c4-9c42-1ab02624861e method=GET route=/api/v1/gradebooks/:id/import-template status=200 duration_ms=48
+2026/10/16 10:51:04 INFO http request request_id=f5ef8d3f-a180-45d1-89df-3047ace1ede2 method=POST route=/api/v1/gradebooks/:id/import-preview status=409 duration_ms=17
+2026/10/16 10:51:04 INFO http request request_id=d3e40094-e7ff-4692-913b-bbd82b57dfe4 method=POST route=/api/v1/gradebooks/:id/items/manual status=409 duration_ms=16
+2026/10/16 10:51:04 INFO http request request_id=1bf8c247-3b14-475a-9fc5-739e30b6ec7c method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=409 duration_ms=16
+2026/10/16 10:51:04 INFO http request request_id=13eec2f9-a923-4cb2-8ded-a70a8a6f52dc method=POST route=/api/v1/gradebooks/:id/items/:itemId/slot status=409 duration_ms=16
+2026/10/16 10:51:04 INFO http request request_id=09cbc55c-3c84-4f25-847e-4a5f7cbe172a method=POST route=/api/v1/gradebooks/:id/records status=409 duration_ms=17
+2026/10/16 10:51:04 INFO http request request_id=7901a929-3307-487d-b202-07473a467642 method=POST route=/api/v1/student/lessons/:id/complete status=409 duration_ms=18
+2026/10/16 10:51:04 INFO http request request_id=47bc2d31-ae15-4fa7-9a95-977b5a2975c7 method=GET route=/api/v1/student/courses/:classId/:subjectId/progress status=200 duration_ms=31
+2026/10/16 10:51:04 INFO http request request_id=039104f8-e032-49f6-9f64-7d1c2e19ea23 method=GET route=/api/v1/gradebooks/students/:id status=200 duration_ms=23
+2026/10/16 10:51:04 INFO http request request_id=13f638d5-1779-4fac-b658-a1299f1e27a1 method=POST route=/api/v1/gradebooks/:id/items/:itemId/grades status=409 duration_ms=18
+2026/10/16 10:51:04 INFO http request request_id=65209658-ba89-4080-ae09-2261b47bf193 method=GET route=/api/v1/student/lessons/:id/progress/history status=200 duration_ms=12
+--- PASS: TestG08Gradebook (8.35s)
+    --- PASS: TestG08Gradebook/configure_scope_pending_and_revision (0.13s)
+    --- PASS: TestG08Gradebook/manual_draft_publish_zero_and_regrade_privacy (0.14s)
+    --- PASS: TestG08Gradebook/mapping_conflict_and_source_scale_normalization (0.07s)
+    --- PASS: TestG08Gradebook/compatibility_record_and_bulk_cas_atomicity (0.15s)
+    --- PASS: TestG08Gradebook/internal_filters_and_student_parent_teacher_scope (0.07s)
+    --- PASS: TestG08Gradebook/manual_atomic_failure_and_bulk_invalid_last_row (0.05s)
+    --- PASS: TestG08Gradebook/excel_roundtrip_preview_zero_null_and_no_side_effect (0.15s)
+    --- PASS: TestG08Gradebook/excel_formula_duplicate_bounds_and_stale_metadata (0.34s)
+    --- PASS: TestG08Gradebook/upcoming_comment_book_and_annual_policy_consistency (0.16s)
+    --- PASS: TestG08Gradebook/legacy_purpose_review_reason_revision_and_one_time_transition (0.07s)
+    --- PASS: TestG08Gradebook/progress_visible_empty_lesson_requires_explicit_command (0.25s)
+    --- PASS: TestG08Gradebook/progress_assignment_evidence_forgery_and_atomic_source_rollback (0.21s)
+    --- PASS: TestG08Gradebook/source_mapping_blocks_compatibility_and_uses_returned_snapshot (0.21s)
+    --- PASS: TestG08Gradebook/progress_prior_revision_protection_and_exemptions (0.11s)
+    --- PASS: TestG08Gradebook/resource_access_is_evidence_page_open_is_not (0.17s)
+    --- PASS: TestG08Gradebook/sc039_exam_makeup_single_official_slot_and_progress_obligation (0.42s)
+    --- PASS: TestG08Gradebook/parent_approved_read_then_revocation_takes_effect (0.07s)
+    --- PASS: TestG08Gradebook/academic_closure_serializes_with_inflight_grade (0.04s)
+    --- PASS: TestG08Gradebook/passed_completion_requires_returned_score_and_graded_rule_uses_evidence (0.53s)
+    --- PASS: TestG08Gradebook/current_permission_and_teacher_scope_rechecked (0.07s)
+    --- PASS: TestG08Gradebook/concurrent_bulk_cas_and_append_only_completion_audit (0.03s)
+    --- PASS: TestG08Gradebook/tenant_boundary_parent_revoke_permission_and_large_page (0.08s)
+    --- PASS: TestG08Gradebook/closure_checklist_identifies_pending_grades (0.06s)
+    --- PASS: TestG08Gradebook/withdrawal_retains_completion_history_and_denies_new_course (0.19s)
+    --- PASS: TestG08Gradebook/locked_term_all_gradebook_writers_and_readonly_progress (0.26s)
+PASS
+ok  	estude.local/backend/tests/integration	9.426s
+ Container estude-g01-test-446057-postgres-1 Stopping 
+ Container estude-g01-test-446057-redis-1 Stopping 
+ Container estude-g01-test-446057-postgres-1 Stopped 
+ Container estude-g01-test-446057-postgres-1 Removing 
+ Container estude-g01-test-446057-postgres-1 Removed 
+ Container estude-g01-test-446057-redis-1 Stopped 
+ Container estude-g01-test-446057-redis-1 Removing 
+ Container estude-g01-test-446057-redis-1 Removed 
+ Network estude-g01-test-446057_default Removing 
+ Network estude-g01-test-446057_default Removed 

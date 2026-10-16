@@ -1,0 +1,361 @@
+package gradebook
+
+import (
+	"context"
+	"estude.local/backend/internal/modules/academic"
+	"estude.local/backend/internal/modules/content"
+	"estude.local/backend/internal/modules/identity"
+	"estude.local/backend/internal/platform/tenancy"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+	"strings"
+	"time"
+)
+
+type Scope struct {
+	ClassID   uuid.UUID `json:"classId"`
+	SubjectID uuid.UUID `json:"subjectId"`
+	TermID    uuid.UUID `json:"termId"`
+}
+type Book struct {
+	Record
+	Scope
+	Policy
+	PolicyVersion int        `json:"policyVersion"`
+	UpdatedByID   *uuid.UUID `json:"updatedById"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
+}
+
+func (Book) TableName() string { return "gradebooks" }
+
+type Mapping struct {
+	ID          uuid.UUID `json:"id"`
+	GradebookID uuid.UUID `json:"gradebookId"`
+	GradeItemID uuid.UUID `json:"gradeItemId"`
+	SlotKey     string    `json:"slotKey"`
+	MappedByID  uuid.UUID `json:"mappedById"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
+func (Mapping) TableName() string { return "grade_slot_mappings" }
+
+type Comment struct {
+	ID          uuid.UUID `json:"id"`
+	GradebookID uuid.UUID `json:"gradebookId"`
+	StudentID   uuid.UUID `json:"studentId"`
+	Comment     string    `json:"comment"`
+	UpdatedByID uuid.UUID `json:"updatedById"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+func (Comment) TableName() string { return "gradebook_student_comments" }
+
+type ConfigureInput struct {
+	Scope
+	Policy
+	Revision int64 `json:"revision"`
+}
+type Service struct {
+	Store        *tenancy.Store
+	BeforeCommit func(*gorm.DB, string) error
+	Observe      func(*gorm.DB, Item, uuid.UUID, time.Time) (Observation, error)
+	ReviewSource func(*gorm.DB, Item, string) error
+}
+type Observation struct {
+	Applied, Completed, Excused, Missing bool
+	CompletedAt                          *time.Time
+}
+
+func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Principal, permission string, fn func(*gorm.DB, identity.Principal) error) error {
+	return s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		a, e := identity.AuthorizeTx(tx, p, strings.Fields(permission)...)
+		if e != nil {
+			return e
+		}
+		if e = academic.GateTx(tx, false); e != nil {
+			return e
+		}
+		if e = content.GateTx(tx, true); e != nil {
+			return e
+		}
+		return fn(tx, a)
+	})
+}
+func bookTx(tx *gorm.DB, id uuid.UUID) (Book, error) {
+	var b Book
+	e := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&b).Error
+	return b, e
+}
+func (s *Service) audit(tx *gorm.DB, b Book, item *Item, p identity.Principal, action, reason string, before, after any) error {
+	a := Audit{GradebookID: &b.ID, ActorID: p.User.ID, Action: action, Reason: reason}
+	if item != nil {
+		a.GradeItemID = &item.ID
+		a.SourceType = item.SourceType
+	}
+	if e := LogTx(tx, a, before, after); e != nil {
+		return e
+	}
+	if s.BeforeCommit != nil {
+		return s.BeforeCommit(tx, action)
+	}
+	return nil
+}
+func touch(tx *gorm.DB, b Book, p identity.Principal) error {
+	if _, e := academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "GRADE"); e != nil {
+		return e
+	}
+	if e := tx.Model(&academic.Term{}).Where("id=?", b.TermID).UpdateColumn("grade_revision", gorm.Expr("grade_revision+1")).Error; e != nil {
+		return e
+	}
+	return tx.Model(&Book{}).Where("id=?", b.ID).Updates(map[string]any{"revision": gorm.Expr("revision+1"), "updated_by_id": p.User.ID, "updated_at": time.Now().UTC()}).Error
+}
+func validPurpose(v string) bool {
+	return v == "REGULAR" || v == "PRACTICE" || v == "MOCK_MIDTERM" || v == "MOCK_FINAL"
+}
+func (s *Service) Configure(ctx context.Context, t tenancy.Tenant, p identity.Principal, in ConfigureInput) (Book, error) {
+	var out Book
+	e := s.within(ctx, t, p, "academic.update", func(tx *gorm.DB, p identity.Principal) error {
+		if p.User.Role != "ADMIN" {
+			return identity.ErrForbidden
+		}
+		if in.AssessmentMode != "NUMERIC" && in.AssessmentMode != "COMMENT" || in.Revision < 0 {
+			return invalid("Cấu hình sổ điểm không hợp lệ")
+		}
+		if in.AnnualPeriods == 0 {
+			in.AnnualPeriods = 35
+		}
+		if in.AnnualPeriods < 35 || in.AnnualPeriods > 1000 || in.AssessmentMode == "COMMENT" && in.Specialized {
+			return invalid("Số tiết hoặc hình thức đánh giá không hợp lệ")
+		}
+		if _, e := academic.GradebookContextTx(tx, p, in.ClassID, in.SubjectID, in.TermID, "READ"); e != nil {
+			return e
+		}
+		err := tx.Where("class_id=? AND subject_id=? AND term_id=?", in.ClassID, in.SubjectID, in.TermID).Take(&out).Error
+		if err != nil && err != gorm.ErrRecordNotFound {
+			return err
+		}
+		if out.Revision != in.Revision {
+			return conflict("Sổ điểm vừa thay đổi")
+		}
+		if in.ResultMode == "" {
+			in.ResultMode = out.ResultMode
+			if in.ResultMode == "" {
+				in.ResultMode = "INTERNAL"
+			}
+		}
+		if in.ResultMode != "INTERNAL" && in.ResultMode != "LEGACY" {
+			return invalid("Chế độ kết quả không hợp lệ")
+		}
+		if out.ID != uuid.Nil && out.Policy == in.Policy {
+			return nil
+		}
+		if _, e := academic.GradebookContextTx(tx, p, in.ClassID, in.SubjectID, in.TermID, "PLAN"); e != nil {
+			return e
+		}
+		var others []Book
+		if e := tx.Where("class_id=? AND subject_id=? AND term_id<>?", in.ClassID, in.SubjectID, in.TermID).Find(&others).Error; e != nil {
+			return e
+		}
+		for _, b := range others {
+			if in.ResultMode == "LEGACY" && (b.AssessmentMode != in.AssessmentMode || b.AnnualPeriods != in.AnnualPeriods) {
+				return invalid("Hai học kỳ cần cùng hình thức và số tiết")
+			}
+		}
+		before := out
+		if out.ID != uuid.Nil {
+			var n int64
+			for _, table := range []string{"grade_items", "student_grade_records", "grade_slot_mappings"} {
+				if e := tx.Table(table).Where("gradebook_id=?", out.ID).Count(&n).Error; e != nil {
+					return e
+				}
+				if n > 0 {
+					return conflict("Đã có hoạt động/điểm; không đổi kế hoạch")
+				}
+			}
+			out.Revision++
+		} else {
+			out.Record = Record{ID: uuid.New()}
+			out.CreatedAt = time.Now().UTC()
+		}
+		out.Scope = in.Scope
+		out.Policy = in.Policy
+		out.PolicyVersion = 1
+		out.UpdatedByID = &p.User.ID
+		out.UpdatedAt = time.Now().UTC()
+		if e := tx.Save(&out).Error; e != nil {
+			return e
+		}
+		if _, e := ReconcileConfiguredBookTx(tx, out.ID, p.User.ID); e != nil {
+			return e
+		}
+		return s.audit(tx, out, nil, p, "GRADEBOOK_CONFIGURED", "", before, out)
+	})
+	return out, e
+}
+func project(b Book, items []Item, mappings []Mapping, grades []Grade, student uuid.UUID) Marks {
+	m := EmptyMarks(b.Policy)
+	for _, mapping := range mappings {
+		if mapping.GradebookID != b.ID {
+			continue
+		}
+		var item *Item
+		for i := range items {
+			if items[i].ID == mapping.GradeItemID && items[i].GradebookID != nil && *items[i].GradebookID == b.ID {
+				item = &items[i]
+			}
+		}
+		if item == nil {
+			continue
+		}
+		var value any
+		for _, g := range grades {
+			if g.StudentID != student || g.GradeItemID != item.ID || g.PublishedAt == nil || g.PublishedEvaluationStatus == nil || *g.PublishedEvaluationStatus != "GRADED" {
+				continue
+			}
+			if b.AssessmentMode == "COMMENT" {
+				if g.PublishedAssessmentValue != nil {
+					value = *g.PublishedAssessmentValue
+				}
+			} else if g.PublishedRawScore != nil && g.MaxScoreSnapshot == item.MaxScore && ValidScore(*g.PublishedRawScore, g.MaxScoreSnapshot) {
+				value, _ = normalizeDecimal(*g.PublishedRawScore, g.MaxScoreSnapshot, 10, 10)
+			}
+		}
+		for i, key := range Slots(b.Policy) {
+			if key == mapping.SlotKey {
+				if i < len(m.Regular) {
+					m.Regular[i] = value
+				} else if key == "GK" {
+					m.Midterm = value
+				} else {
+					m.Final = value
+				}
+			}
+		}
+	}
+	return m
+}
+func readBookParts(tx *gorm.DB, id uuid.UUID) ([]Item, []Mapping, []Grade, []Comment, error) {
+	items := []Item{}
+	maps := []Mapping{}
+	grades := []Grade{}
+	comments := []Comment{}
+	if e := tx.Where("gradebook_id=?", id).Order("created_at,id").Find(&items).Error; e != nil {
+		return nil, nil, nil, nil, e
+	}
+	if e := tx.Where("gradebook_id=?", id).Order("slot_key").Find(&maps).Error; e != nil {
+		return nil, nil, nil, nil, e
+	}
+	if e := tx.Joins("JOIN grade_items i ON i.id=student_grades.grade_item_id").Where("i.gradebook_id=?", id).Find(&grades).Error; e != nil {
+		return nil, nil, nil, nil, e
+	}
+	e := tx.Where("gradebook_id=?", id).Find(&comments).Error
+	return items, maps, grades, comments, e
+}
+func (s *Service) Get(ctx context.Context, t tenancy.Tenant, p identity.Principal, scope Scope) (map[string]any, error) {
+	var out map[string]any
+	e := s.within(ctx, t, p, "teaching.read academic.read", func(tx *gorm.DB, p identity.Principal) error { var e error; out, e = s.viewTx(tx, p, scope); return e })
+	return out, e
+}
+func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[string]any, error) {
+	c, e := academic.GradebookContextTx(tx, p, scope.ClassID, scope.SubjectID, scope.TermID, "READ")
+	if e != nil {
+		return nil, e
+	}
+	var b Book
+	e = tx.Where("class_id=? AND subject_id=? AND term_id=?", scope.ClassID, scope.SubjectID, scope.TermID).Take(&b).Error
+	if e != nil && e != gorm.ErrRecordNotFound {
+		return nil, e
+	}
+	var pending int64
+	if e = tx.Model(&Item{}).Where("class_id=? AND subject_id=? AND term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", scope.ClassID, scope.SubjectID, scope.TermID).Count(&pending).Error; e != nil {
+		return nil, e
+	}
+	rows, us, e := academic.GradebookRosterTx(tx, scope.ClassID)
+	if e != nil {
+		return nil, e
+	}
+	items, maps, grades, comments, e := readBookParts(tx, b.ID)
+	if e != nil {
+		return nil, e
+	}
+	itemViews := []map[string]any{}
+	for _, item := range items {
+		v := jsonMap(item)
+		v["officialSlot"] = nil
+		if item.SourceID == uuid.Nil {
+			v["sourceId"] = nil
+		}
+		for _, m := range maps {
+			if m.GradeItemID == item.ID {
+				v["officialSlot"] = m.SlotKey
+			}
+		}
+		itemViews = append(itemViews, v)
+	}
+	students := []map[string]any{}
+	for _, u := range us {
+		m := project(b, items, maps, grades, u.ID)
+		var record any
+		comment := ""
+		var updated *time.Time
+		for _, co := range comments {
+			if co.StudentID == u.ID {
+				comment = co.Comment
+				updated = &co.UpdatedAt
+			}
+		}
+		if len(maps) > 0 || updated != nil {
+			record = map[string]any{"marks": m, "comment": comment, "updatedAt": updated}
+		}
+		own := []Grade{}
+		for _, g := range grades {
+			if g.StudentID == u.ID {
+				own = append(own, g)
+			}
+		}
+		active := false
+		for _, r := range rows {
+			active = active || r.StudentID == u.ID && r.IsActive
+		}
+		student := map[string]any{"id": u.ID, "fullName": u.FullName, "accountName": u.AccountName, "isActive": active, "record": record, "itemGrades": own, "outcome": nil, "internalGroups": summaries(items, grades, u.ID, b.AssessmentMode)}
+		if b.ID != uuid.Nil {
+			student["outcome"] = Semester(b.Policy, &m)
+		}
+		students = append(students, student)
+	}
+	var book any
+	var count any
+	if b.ID != uuid.Nil {
+		book = b
+		if b.ResultMode != "INTERNAL" {
+			count = RegularCount(b.Policy)
+		}
+	}
+	return map[string]any{"schoolClass": c.Class, "subject": c.Subject, "term": c.Term, "year": c.Year, "book": book, "pendingGradeItemCount": pending, "requiredRegular": count, "items": itemViews, "students": students}, nil
+}
+func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
+	var items []Item
+	if e := tx.Where("term_id=? AND EXISTS(SELECT 1 FROM student_grades g WHERE g.grade_item_id=grade_items.id AND g.publication_status='DRAFT')", term).Order("id").Find(&items).Error; e != nil {
+		return e
+	}
+	issues := []academic.ClosureIssue{}
+	sources := []any{}
+	for _, i := range items {
+		sources = append(sources, map[string]any{"id": i.ID, "title": i.Title, "type": "GRADE"})
+	}
+	academic.AddClosureIssue(&issues, "GRADE_DRAFTS", "Điểm hoặc điều chỉnh điểm chưa công bố", sources)
+	if target == "LOCKED" {
+		items = nil
+		sources = []any{}
+		if e := tx.Where("term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", term).Order("id").Find(&items).Error; e != nil {
+			return e
+		}
+		for _, i := range items {
+			sources = append(sources, map[string]any{"id": i.ID, "title": i.Title, "type": i.SourceType})
+		}
+		academic.AddClosureIssue(&issues, "GRADEBOOK_CONFIGURATION", "Nguồn điểm chưa được gắn vào sổ điểm đã cấu hình", sources)
+	}
+	return academic.ClosureResult(issues)
+}

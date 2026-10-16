@@ -1,0 +1,426 @@
+{
+  "features": [
+    {
+      "key": "reference",
+      "name": "Danh mục tham chiếu (không gồm danh sách học sinh)",
+      "category": "Học vụ",
+      "actions": [
+        "read"
+      ]
+    },
+    {
+      "key": "accounts",
+      "name": "Tài khoản và hồ sơ",
+      "category": "Quản trị",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "status",
+        "import",
+        "export"
+      ]
+    },
+    {
+      "key": "parent_links",
+      "name": "Liên kết phụ huynh – học sinh",
+      "category": "Quản trị",
+      "actions": [
+        "read",
+        "assign",
+        "update",
+        "approve",
+        "delete"
+      ]
+    },
+    {
+      "key": "academic",
+      "name": "Năm học, học kỳ, thành phần điểm",
+      "category": "Học vụ",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "key": "subjects",
+      "name": "Môn học và chủ đề",
+      "category": "Học vụ",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete",
+        "import"
+      ]
+    },
+    {
+      "key": "classes",
+      "name": "Quản lý lớp học",
+      "category": "Học vụ",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete",
+        "assign"
+      ]
+    },
+    {
+      "key": "assignments",
+      "name": "Phân công giảng dạy",
+      "category": "Học vụ",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "key": "course_offerings",
+      "name": "Lớp môn học theo học kỳ",
+      "category": "Học vụ",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "assign",
+        "enroll",
+        "lifecycle"
+      ]
+    },
+    {
+      "key": "teaching",
+      "name": "Lớp và học sinh được phân công",
+      "category": "Giảng dạy",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "key": "materials",
+      "name": "Thư viện tài liệu của tôi",
+      "category": "Giảng dạy",
+      "actions": [
+        "read",
+        "create",
+        "delete",
+        "assign",
+        "download"
+      ]
+    },
+    {
+      "key": "class_chat",
+      "name": "Trao đổi trong lớp học",
+      "category": "Học tập",
+      "actions": [
+        "read",
+        "send"
+      ]
+    },
+    {
+      "key": "attendance",
+      "name": "Điểm danh lớp học",
+      "category": "Giảng dạy",
+      "actions": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "key": "notifications",
+      "name": "Thông báo",
+      "category": "Liên lạc",
+      "actions": [
+        "read",
+        "send",
+        "broadcast"
+      ]
+    },
+    {
+      "key": "questions",
+      "name": "Ngân hàng câu hỏi của tôi",
+      "category": "Đánh giá",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "key": "ai_questions",
+      "name": "Tạo và duyệt câu hỏi AI",
+      "category": "Đánh giá",
+      "actions": [
+        "create",
+        "update",
+        "approve"
+      ]
+    },
+    {
+      "key": "exams",
+      "name": "Bài kiểm tra của tôi",
+      "category": "Đánh giá",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "delete",
+        "publish",
+        "submissions"
+      ]
+    },
+    {
+      "key": "learning",
+      "name": "Môn học và bài thi của học sinh",
+      "category": "Học tập",
+      "actions": [
+        "read",
+        "submit",
+        "download"
+      ]
+    },
+    {
+      "key": "study",
+      "name": "Phân tích và ôn tập cá nhân",
+      "category": "Học tập",
+      "actions": [
+        "read",
+        "create",
+        "submit"
+      ]
+    },
+    {
+      "key": "children",
+      "name": "Học sinh liên kết với tôi",
+      "category": "Phụ huynh",
+      "actions": [
+        "read"
+      ]
+    },
+    {
+      "key": "student_reports",
+      "name": "Hồ sơ học tập học sinh",
+      "category": "Báo cáo",
+      "actions": [
+        "read",
+        "view_all"
+      ]
+    },
+    {
+      "key": "dashboard",
+      "name": "Tổng quan",
+      "category": "Báo cáo",
+      "actions": [
+        "read",
+        "view_all"
+      ]
+    },
+    {
+      "key": "password_settings",
+      "name": "Mật khẩu mặc định",
+      "category": "Cấu hình",
+      "actions": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "key": "ai_settings",
+      "name": "Cấu hình AI hệ thống",
+      "category": "Cấu hình",
+      "actions": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "key": "teacher_settings",
+      "name": "Cấu hình bài thi cá nhân",
+      "category": "Cấu hình",
+      "actions": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "key": "system_settings",
+      "name": "Cấu hình giao diện hệ thống",
+      "category": "Cấu hình",
+      "actions": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "key": "authorization",
+      "name": "Phân quyền động",
+      "category": "Cấu hình",
+      "actions": [
+        "read",
+        "manage"
+      ]
+    }
+  ],
+  "actions": {
+    "read": "Truy cập",
+    "create": "Thêm mới",
+    "update": "Sửa",
+    "delete": "Xóa",
+    "status": "Khóa / mở khóa",
+    "import": "Import",
+    "export": "Export",
+    "assign": "Phân công / liên kết",
+    "download": "Tải xuống",
+    "approve": "Duyệt / từ chối",
+    "publish": "Xuất bản",
+    "submissions": "Xem bài nộp",
+    "submit": "Làm / nộp bài",
+    "view_all": "Xem toàn bộ",
+    "manage": "Quản lý quyền",
+    "enroll": "Ghi danh học sinh",
+    "lifecycle": "Mở, đóng và lưu trữ"
+  },
+  "defaultGroups": [
+    {
+      "id": "default-admin",
+      "name": "Quản trị viên",
+      "category": "Nhóm mặc định",
+      "defaultFor": "ADMIN",
+      "permissions": [
+        "accounts.read",
+        "accounts.create",
+        "accounts.update",
+        "accounts.status",
+        "accounts.import",
+        "accounts.export",
+        "parent_links.read",
+        "parent_links.assign",
+        "parent_links.update",
+        "parent_links.approve",
+        "parent_links.delete",
+        "academic.read",
+        "academic.create",
+        "academic.update",
+        "academic.delete",
+        "subjects.read",
+        "subjects.create",
+        "subjects.update",
+        "subjects.delete",
+        "subjects.import",
+        "classes.read",
+        "classes.create",
+        "classes.update",
+        "classes.delete",
+        "classes.assign",
+        "assignments.read",
+        "assignments.create",
+        "assignments.update",
+        "assignments.delete",
+        "course_offerings.read",
+        "course_offerings.create",
+        "course_offerings.update",
+        "course_offerings.assign",
+        "course_offerings.enroll",
+        "course_offerings.lifecycle",
+        "notifications.read",
+        "notifications.send",
+        "notifications.broadcast",
+        "student_reports.read",
+        "student_reports.view_all",
+        "dashboard.read",
+        "dashboard.view_all",
+        "password_settings.read",
+        "password_settings.update",
+        "ai_settings.read",
+        "ai_settings.update",
+        "system_settings.read",
+        "system_settings.update",
+        "authorization.read",
+        "authorization.manage"
+      ]
+    },
+    {
+      "id": "default-teacher",
+      "name": "Giáo viên",
+      "category": "Nhóm mặc định",
+      "defaultFor": "TEACHER",
+      "permissions": [
+        "reference.read",
+        "teaching.read",
+        "teaching.create",
+        "teaching.update",
+        "teaching.delete",
+        "materials.read",
+        "materials.create",
+        "materials.delete",
+        "materials.assign",
+        "materials.download",
+        "class_chat.read",
+        "class_chat.send",
+        "attendance.read",
+        "attendance.update",
+        "notifications.read",
+        "notifications.send",
+        "notifications.broadcast",
+        "questions.read",
+        "questions.create",
+        "questions.update",
+        "questions.delete",
+        "ai_questions.create",
+        "ai_questions.update",
+        "ai_questions.approve",
+        "exams.read",
+        "exams.create",
+        "exams.update",
+        "exams.delete",
+        "exams.publish",
+        "exams.submissions",
+        "teacher_settings.read",
+        "teacher_settings.update",
+        "student_reports.read",
+        "dashboard.read",
+        "course_offerings.read"
+      ]
+    },
+    {
+      "id": "default-student",
+      "name": "Học sinh",
+      "category": "Nhóm mặc định",
+      "defaultFor": "STUDENT",
+      "permissions": [
+        "reference.read",
+        "class_chat.read",
+        "class_chat.send",
+        "learning.read",
+        "learning.submit",
+        "learning.download",
+        "study.read",
+        "study.create",
+        "study.submit",
+        "attendance.read",
+        "notifications.read",
+        "course_offerings.read"
+      ]
+    },
+    {
+      "id": "default-parent",
+      "name": "Phụ huynh",
+      "category": "Nhóm mặc định",
+      "defaultFor": "PARENT",
+      "permissions": [
+        "reference.read",
+        "children.read",
+        "attendance.read",
+        "notifications.read"
+      ]
+    }
+  ]
+}
