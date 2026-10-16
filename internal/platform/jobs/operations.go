@@ -3,8 +3,8 @@ package jobs
 import (
 	"context"
 	"errors"
-	"estude.local/backend/internal/platform/tenancy"
 	"fmt"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"gorm.io/gorm"

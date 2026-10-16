@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"estude.local/backend/internal/modules/academic"
-	"estude.local/backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )

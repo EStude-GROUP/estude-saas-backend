@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"estude.local/backend/internal/modules/control"
-	"estude.local/backend/internal/platform/config"
-	"estude.local/backend/internal/platform/database"
-	"estude.local/backend/internal/platform/jobs"
-	"estude.local/backend/internal/platform/tenancy"
-	"estude.local/backend/internal/transport/httpapi"
+	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

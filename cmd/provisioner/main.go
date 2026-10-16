@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"estude.local/backend/internal/modules/control"
-	"estude.local/backend/internal/platform/database"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 )
 
 func main() {

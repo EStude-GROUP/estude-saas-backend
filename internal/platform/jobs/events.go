@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"estude.local/backend/internal/platform/telemetry"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/platform/telemetry"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"gorm.io/gorm"

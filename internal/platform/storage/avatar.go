@@ -8,7 +8,7 @@ import (
 	"io"
 	"time"
 
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

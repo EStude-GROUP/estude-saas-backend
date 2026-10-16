@@ -3,10 +3,10 @@ package exams
 import (
 	"context"
 	"encoding/json"
-	"estude.local/backend/internal/modules/academic"
-	"estude.local/backend/internal/modules/content"
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

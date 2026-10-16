@@ -2,8 +2,8 @@ package questionbank
 
 import (
 	"encoding/json"
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/platform/storage"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"time"

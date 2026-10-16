@@ -1,7 +1,7 @@
 package exams
 
 import (
-	"estude.local/backend/internal/modules/gradebook"
+	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"math"
 	"sort"
 )

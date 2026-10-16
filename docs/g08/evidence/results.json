@@ -561,35 +561,35 @@
     },
     {
       "file": "README.md",
-      "sha256": "4b706b7197562322477def1b20051cc83292d0c539706808c06b85bad52bd08f"
+      "sha256": "6fc8b3cea13b166af0562f7b7997026cea2445ebb7cd6b810ce058f5fa121a32"
     },
     {
       "file": "cmd/api/main.go",
-      "sha256": "7af0365be2e082f2a32c6d113cb66e224261e86d9501a640e4bfd8a9b933e1d2"
+      "sha256": "24f25cdd9fe85307084ee6bfa5d5c2bfd553079ff180bf07bd3a78509845ab5f"
     },
     {
       "file": "cmd/control/main.go",
-      "sha256": "284f8d00c5e2495cfd9a7abadb1531bd0735163268b57cde74a1c0fb78b66277"
+      "sha256": "2166a542b975df1e15ce3987399605010502ae70977687901937c7d3bab22f27"
     },
     {
       "file": "cmd/dispatcher/main.go",
-      "sha256": "ead8e5e368ec7fe544a3951d775626aef025be86f6abab1dc2dd509195b60778"
+      "sha256": "f3bfd247c2506ae0d8bcd59dc6313e7cd1765359ab43066319dce63df04a532b"
     },
     {
       "file": "cmd/estude/main.go",
-      "sha256": "94ed305231eba00362da2b3a3bc38f6205ca37eb22ee743356efd0717ded9e08"
+      "sha256": "e16dd7eb5ff42639b4698902d567d91f77f6a776cb601998f1579ca60043a698"
     },
     {
       "file": "cmd/provisioner/main.go",
-      "sha256": "c8e22cca549d516747898b894b7510a991f40a936da388fbe83710d578f7b780"
+      "sha256": "acb31b9a1df8f24fce9f51a7ede2491e99d31a2cfe47d04ba07baf5f834fc578"
     },
     {
       "file": "cmd/scheduler/main.go",
-      "sha256": "8a35ef26889cbe6f4bdb69d35ebef46c8780b4b50afec6a3497f5f5ea23b0b88"
+      "sha256": "997d2fd1f7240d6d9df44259c830e7008100783102bb3bd1927fdef720c70908"
     },
     {
       "file": "cmd/worker/main.go",
-      "sha256": "2e682bbbe0c60ba4bdecc2bab3a71ea31103233123355841fa0a9d4ec6927797"
+      "sha256": "3693e2a36a7a2a350803f255d26da907844c91e2da72df8792841286370a7570"
     },
     {
       "file": "compose.test.yml",
@@ -625,7 +625,7 @@
     },
     {
       "file": "go.mod",
-      "sha256": "392fc1670d94139b9ef31edceea81ce6702ec39d5da888c50ab66c956f698009"
+      "sha256": "2f4369e68453b9f11bd2b2c0bec29a5f347b632b6dc33ea780d546af109f8080"
     },
     {
       "file": "go.sum",
@@ -633,11 +633,11 @@
     },
     {
       "file": "internal/modules/academic/assignment_port.go",
-      "sha256": "ff40ff0d63de8c943f8699cbbc97995abfba885a2269e38a5af2435bf22d11a9"
+      "sha256": "b2e86919b64d4590a7263f7a9d60f9c4410aaf7383faf81e34fb9ccaf28c0ca9"
     },
     {
       "file": "internal/modules/academic/calendar.go",
-      "sha256": "0aa966188cff9664777a1fbfa46e84cc2ea125624540a09c464c6a5d51ad4a80"
+      "sha256": "b238092e2b4547b6d94512ce8b06a40967c0d61376b2f6177f7014b781e8c7ff"
     },
     {
       "file": "internal/modules/academic/calendar_test.go",
@@ -645,7 +645,7 @@
     },
     {
       "file": "internal/modules/academic/catalog.go",
-      "sha256": "3890efc09918adf8e35f01d913d2b4c2b7c542af310836b8bb36a35a9c97a0f1"
+      "sha256": "982ece1254a1716b20d16ecb8a2d594ec59632f43b84f381b58c9c69ec03640c"
     },
     {
       "file": "internal/modules/academic/closure_issues.go",
@@ -653,71 +653,71 @@
     },
     {
       "file": "internal/modules/academic/content_port.go",
-      "sha256": "8ea82ea9085ffa4e3753f0d22885533a753896eb1bf45335b243073972ccbb67"
+      "sha256": "516bfef721ceaa4aaaaa02d18a5ea7dc6910f855928931fb6610f31c685ed01e"
     },
     {
       "file": "internal/modules/academic/courses.go",
-      "sha256": "1db782d63ac8693ee8cdb2edd615086e4a6bab9f31129e4d226040e7c2d74194"
+      "sha256": "f18c8d347758690211031c402a1fdc605b595df91c80b63ad365898aa2dca381"
     },
     {
       "file": "internal/modules/academic/exam_port.go",
-      "sha256": "26883dcf87e1f9c54fc27f1c3fd8a88b8a786fcba56c12e6c4256f91190108a7"
+      "sha256": "62cdab501023768f67c7da750950476af7dd152da3b132b96402be55ab449f8f"
     },
     {
       "file": "internal/modules/academic/gradebook_port.go",
-      "sha256": "c81143a6a24f120490a849911caf550dcfc4e2c76b263a644253433001a3e181"
+      "sha256": "daca408d6e8715981f47476107bd5aba41b834be1d68881fd1fb519d12e28b01"
     },
     {
       "file": "internal/modules/academic/model.go",
-      "sha256": "4d0ad06dda4afb8ef3dbb844744819dc0d5ca17926d916f104844842409a3058"
+      "sha256": "8ae78234cb2833e761c6cf0b390a077cbe686ba8f5fe88975309c8c223453ba6"
     },
     {
       "file": "internal/modules/academic/parents.go",
-      "sha256": "f4a49d6d70e6eccb298a0cd447e6ffa6e101287b46d521a04d368c8f99362aa6"
+      "sha256": "dc6b2992841df06de22c27c0ed4c2dae17b9972ab45d42a1a92af949a43d2183"
     },
     {
       "file": "internal/modules/academic/question_port.go",
-      "sha256": "96e5790980f90e9b80a256a97f2d380001b5f59340e37874eb946b23e54eb94c"
+      "sha256": "cecabcd7c05ea7e29f70f8dda3b3f7b75a3ffacf0ad17560096f3af588d03d99"
     },
     {
       "file": "internal/modules/academic/roster.go",
-      "sha256": "cd436b8915d6eb7e9b9dc1b51e1c6d02c8f96b3ac1c226a6a819228673254cb6"
+      "sha256": "bc6e3cf6965a24901ee1609dea08db52fb67e553116bb828632d95484801d973"
     },
     {
       "file": "internal/modules/academic/workbooks.go",
-      "sha256": "31e00abd49eb545ce0a0619229d4aa3ba666d70c3d021cf9e61a47a8ee5965bd"
+      "sha256": "0c4982c58531dd14257d7eaa92cfbfcbfff85fdd148f9a3a84ac0837742470ed"
     },
     {
       "file": "internal/modules/assignments/commands.go",
-      "sha256": "ca0f243034156962ea6ee47d00d13aaf51ba31b9085a1b4ba490f72b07c46857"
+      "sha256": "db6f75d83e4c27c2fcd705ca5efa7e6ff87cd59e6a482573ae7a199d81cc440b"
     },
     {
       "file": "internal/modules/assignments/files.go",
-      "sha256": "5e8f3012b0e2355270617c8804cac7deb9c80a9e79fc3402f51690f85a632fc5"
+      "sha256": "d22fc166f98fc0b013d871f24ba4efdebc7537969c461c8619c8d40f582458eb"
     },
     {
       "file": "internal/modules/assignments/gradebook_port.go",
-      "sha256": "03e8e0dfa3b08353853059d4b8ac878b396c303e7eacba2ed32d76906da57b29"
+      "sha256": "592c3a245abd82fdd3468f1e051474ce82fa24c15a5f2d9e48e97b336395aeaf"
     },
     {
       "file": "internal/modules/assignments/grading.go",
-      "sha256": "f08b20a343eb126d8dcc982d61ffe78489a63bd34c31896238b6ca7624545e7a"
+      "sha256": "e35ea60f5fbe0266543f45d16dbf3675de428d50c85b653dbff2fe676450652e"
     },
     {
       "file": "internal/modules/assignments/model.go",
-      "sha256": "6fdb39777e332a4ea46c0681318e004f3ee70c62734436879a299583b0c90799"
+      "sha256": "9021b3f326dd0b1c640895ad6fc87146558e3fdd8eee4f6a4f5d7541e735fcaf"
     },
     {
       "file": "internal/modules/assignments/ports.go",
-      "sha256": "7f06bdc07a21a6415c512add75bb44896788ecda233b78b70e1707bc89fa318a"
+      "sha256": "b9dfb53ba66b441eb1eb2411d9b25840b2fdc0cd23287a58898495ddd9263d02"
     },
     {
       "file": "internal/modules/assignments/queries.go",
-      "sha256": "ce930b1cc49a29180933cf659a78a047f1f0c1905b57ef5148eaf06db2b5baaa"
+      "sha256": "e4ddce4f62fcecc610aec60782a1618de269071dda0454d76565ad25f35b785c"
     },
     {
       "file": "internal/modules/assignments/recipients.go",
-      "sha256": "bbf9e15b66877efdef84f33ebcda7bf7816867105f2e89fee1b81166dbd24586"
+      "sha256": "1bc11d3876667662f86dcbdcc70e1610c71a5dc27dd1dd13a1ef272f2c2b2a07"
     },
     {
       "file": "internal/modules/assignments/rules_test.go",
@@ -725,39 +725,39 @@
     },
     {
       "file": "internal/modules/assignments/submissions.go",
-      "sha256": "1ef14a2658e0d642b92c9b5e2d64dbe6f3edb0fe8622db4b06314b50c11e06cd"
+      "sha256": "e98931fdf24f1fe614523df33c4272dd54fe4ffb18b8106ac1bed91c769ea667"
     },
     {
       "file": "internal/modules/content/materials.go",
-      "sha256": "716f85ed7d5b3d06a51e1da000395a7eef228b746eed8728545c86e89e8028f8"
+      "sha256": "a5000caec9e84909f5e4c35485ae146d7595f37a3669443a8a5a46b70dbe6d2f"
     },
     {
       "file": "internal/modules/content/model.go",
-      "sha256": "b0d15bacf62368b4caaf639ca2baae0b5f8b51ea695bf05d65d4654093c19974"
+      "sha256": "ff41609950feaf18e0b26289631f13e79f50b944f637c7332eda64e2860b6183"
     },
     {
       "file": "internal/modules/content/module_port.go",
-      "sha256": "459c3e79525e89720046cda3cc5786e8da916153af954af17667756a4348e71b"
+      "sha256": "362a093f8f194ae25afc9752417fd06d859eebcf26b259dcc05258b56ee445fd"
     },
     {
       "file": "internal/modules/content/mutations.go",
-      "sha256": "6d6e2cb84d4ba99410a123a681a5bf0abd277dd7ba07096e9159943771afddde"
+      "sha256": "10d641367ebbedffa87731946906ef297a96baa28eed329207a71a1267fad038"
     },
     {
       "file": "internal/modules/content/progress_port.go",
-      "sha256": "cfde43f892185ed1f66888efbea60d4c08473973197564b4aafc363079fb209d"
+      "sha256": "3b38704e22b8d1983f674da900e950c5ed16d04a12b881f49982990490780604"
     },
     {
       "file": "internal/modules/content/queries.go",
-      "sha256": "1b95c7afe727515250d6529734a11b8c6e2a65c19a4f1a627ce8afe005f9c7d1"
+      "sha256": "cfd5bce9a5f9a8bc49cf7480b90ea76f3446279ff0ac4415f23ddb3fb894e0b8"
     },
     {
       "file": "internal/modules/content/question_port.go",
-      "sha256": "28395996bb6089b518e1cba992aa01c3ec7d66e095c2c5aac4516cbb84b81867"
+      "sha256": "edbcd87b3f456a8d9aa0834aa479cc7dcb4147e1bd4449bd0b63f88f04e61fd6"
     },
     {
       "file": "internal/modules/content/sharing.go",
-      "sha256": "2872f5a6284128a655f012f58d8ccea7e29359c7033468d3646f91e85183f131"
+      "sha256": "be173d2326df470c5a88bdeb63c810f87e804c71dc1c97e77a9fa44cef0a4b8c"
     },
     {
       "file": "internal/modules/content/visibility_test.go",
@@ -765,71 +765,71 @@
     },
     {
       "file": "internal/modules/control/console.go",
-      "sha256": "5265d1571f20629ae40d5480b6ab97b7e57456de23d39d0b8fbba0cfbad03b52"
+      "sha256": "e8c0ecd47759ec7a195426717a0b970097655b6415a96e67d20633aa5c106e68"
     },
     {
       "file": "internal/modules/control/service.go",
-      "sha256": "5c3d4385f7f39ea805d6f333aedddc2a85136930c006f7b095992747d0597592"
+      "sha256": "90f0b7e27a5cc08c80f1709372dbd4c4c5a072d66bcba20b4e61d9e9f1ff9d10"
     },
     {
       "file": "internal/modules/exams/attempts.go",
-      "sha256": "988d465bc8845efd4f6b40975635850ea0c445fceb2d5f52cfba5ae7fc173787"
+      "sha256": "3863269ac394fb3d7e42f9b027d8d0fcad0dd3f4b9bf527acd009531a6ceef2b"
     },
     {
       "file": "internal/modules/exams/commands.go",
-      "sha256": "6ddd8bf5bc4c415352c348c27b2946095ae0d5a2e4aef35d32122cf7b6562b85"
+      "sha256": "92aacc9f3c09760e70c65bd5c78741b7809bfab75228e738bbc865758c7038f0"
     },
     {
       "file": "internal/modules/exams/gradebook_port.go",
-      "sha256": "424db8481eca41177e014a17773261a1d77ee782efbacae9d25ab7335ee61969"
+      "sha256": "7e94c27c30ff964995584059e8549293b7f25fd9079a30519ad547d96256c523"
     },
     {
       "file": "internal/modules/exams/grading.go",
-      "sha256": "63aa0ab2e359a6eed5efe4358fb2dcda715c40c1d416b3231caea209c849bdee"
+      "sha256": "84759cac38988cffa4ad58b7b8ffa90ec28f7dedb818de025dc370e918c0f8be"
     },
     {
       "file": "internal/modules/exams/jobs.go",
-      "sha256": "4a9d1447a6b576468fe75818c2d45517b2b1bf0feffc53628ae4ef9e81e87202"
+      "sha256": "2fe6522c686621c16d8946cf9cb27b3cd0632e363ac09cd522c784e906dcabc3"
     },
     {
       "file": "internal/modules/exams/lifecycle.go",
-      "sha256": "e95deef8bc2b77f705ebde096e9d664b3758a4a72734d14c6421cc598b7db5d4"
+      "sha256": "de27ce2f123f432ad6386fba0f8b98b72f4104401975a664ed059c07ba73260d"
     },
     {
       "file": "internal/modules/exams/model.go",
-      "sha256": "ae13413fd74da2e26705d976afbc51b3b783543fa2c4902ae5bc09a0aa241730"
+      "sha256": "0f4d2d0b7073df21a1ce4120c2445ff98bbc22706c7a22c0b5294e5038d116fe"
     },
     {
       "file": "internal/modules/exams/notifications.go",
-      "sha256": "d3ead3645e81903405470272ddcba72d8b497ccac1a8d2ad4eb9b9658687fab5"
+      "sha256": "3aa2f2348decc0f7175daf8062b50a16fd9817c0e80f944258236767dc198057"
     },
     {
       "file": "internal/modules/exams/presentation.go",
-      "sha256": "0bd4efc6bbccd63ab0c6da0e02763a41376d2fa4f037f18b072d6a95819eae62"
+      "sha256": "1ec3044dcb7ef380e2c1d45afe6b25c152ef6305301d10422dd82ef775a7edfa"
     },
     {
       "file": "internal/modules/exams/recovery.go",
-      "sha256": "85f095d22bd803fba767b5ad18859944dc5738ed5f6f045646cba96343b1c951"
+      "sha256": "f5453a222aa29a80b3bdb77501977613a6c7d06e2d0826686823a28d55838ad7"
     },
     {
       "file": "internal/modules/exams/report.go",
-      "sha256": "e0cbf072e8710e198af4bcb29ab58f3a1f1e8c66862375bfac8c497992ddcaaa"
+      "sha256": "61be8fefe0f4fbb1732a6669bbff8bdd7b40e16d464c3dc7550c1295b6825f90"
     },
     {
       "file": "internal/modules/exams/scoring.go",
-      "sha256": "a5a8a22b7094a8b152e7df9366bb15dce26911c93d30223767d885acaae9eb22"
+      "sha256": "66a0248f2ec1cdab7471a744401e0e5c915bca5f95a722ef53a5417a5580654f"
     },
     {
       "file": "internal/modules/exams/scoring_test.go",
-      "sha256": "3410f7e807b70c2202afeb3d107873f799f0943cd045b187f558442c635cc3de"
+      "sha256": "db38133d566866509392d27dccbbed8903f391c54d467ead36e058ff949088fe"
     },
     {
       "file": "internal/modules/exams/settings.go",
-      "sha256": "7b2533bed6e918f3f7fd9fcaae9c9aa14bf9b27bbd978e94d822101d3d68e91e"
+      "sha256": "fc10927633ba5cb380cb0f0c08b4b4f04964856d8e94c273944dd37b2fb40e99"
     },
     {
       "file": "internal/modules/exams/views.go",
-      "sha256": "1a2d6f8ec3ff865146030a1a6105a4c076197c0e7311cde52a709dc48e2b4a02"
+      "sha256": "0b0b56dd21eecba0c961f42791645569d48654c5efabc64cb16f7085b47df9e8"
     },
     {
       "file": "internal/modules/gradebook/calculation.go",
@@ -841,11 +841,11 @@
     },
     {
       "file": "internal/modules/gradebook/commands.go",
-      "sha256": "c9502bd616b9026cf04bed9dd47d2bb3d5a2837e7d61efa13e2473c232fad006"
+      "sha256": "8672a0514ed7898e9790794077dd4ba2b7d58be160007edef5b4e9fd3d96ef76"
     },
     {
       "file": "internal/modules/gradebook/core.go",
-      "sha256": "7d24e64d1455b510e9a8230c44f245fd2a80c1ae26e05840e27867e8d52ba70c"
+      "sha256": "568a2ab8836c3fafaa3b41523ba2862f6e76725cc509406a1b8c3284f6c3c1e5"
     },
     {
       "file": "internal/modules/gradebook/core_test.go",
@@ -853,23 +853,23 @@
     },
     {
       "file": "internal/modules/gradebook/reports.go",
-      "sha256": "0d329cbcdffdfd02bea0f4afe6b3b8084dc7a1c394f43a38c48d106718370dd2"
+      "sha256": "5b54e285ff35a651af1e7d8c58a4e1a8797fd2fb8f537b25bb07f5d5c8326868"
     },
     {
       "file": "internal/modules/gradebook/service.go",
-      "sha256": "51f4d6d1ff916987f7b2119eceddb0c7d6201f4b8452ae7675583d31d3f26c55"
+      "sha256": "67ebaf5c1b6e7ad3bd81c0843030c46853105f0a240ea1f224056c6d6ae96246"
     },
     {
       "file": "internal/modules/gradebook/workbooks.go",
-      "sha256": "59f565b4ad25300cdf00432cfd6becac5f428da378c02983070873ff01bb88c9"
+      "sha256": "18002271b3773b8b694a3cce297902cce41e2f7dc6ed92d54138fff06eaa95ad"
     },
     {
       "file": "internal/modules/identity/accounts.go",
-      "sha256": "43d52beaa0926362c380cc1a167b8bab86f972bbef2d44378d873eae34df6381"
+      "sha256": "d67238336018771e1d456ca88eba8e16bc0efb48b0af57b0663c4060f7f0c337"
     },
     {
       "file": "internal/modules/identity/avatar.go",
-      "sha256": "f408e0110041419b8bde8c5458e53f3b5e36b4ea80f0de96825fb5aa42733161"
+      "sha256": "0afba8e00ca019a9ed84896e7dfc78784b02bd5b12ae7664759c40e81b6d0b54"
     },
     {
       "file": "internal/modules/identity/catalog.json",
@@ -889,51 +889,51 @@
     },
     {
       "file": "internal/modules/identity/otp.go",
-      "sha256": "d892e961b591a570fcd1a42c4419e1eb63109d5c751b93a27d52ba6607fdec55"
+      "sha256": "a4448036a46bf1278c2aa97a51a22e87f8c486cf9a1e178c0ff126fa44fb2130"
     },
     {
       "file": "internal/modules/identity/permissions.go",
-      "sha256": "04793731e802974f6a4776cccf3f0f207d6a51c591733fa769c8087b536bc173"
+      "sha256": "57f0eb5545bfcbc084ebdc16e8d64b8574659f2c14204a43a98a2b8b1d69b2d6"
     },
     {
       "file": "internal/modules/identity/policy.go",
-      "sha256": "bc26585e0d1236b475a390dac17edf692c66fde5eba947a5ae4d2a728642923a"
+      "sha256": "2d613d3cbf00908452a1781b505dc6c5fe25832aac6e61ae429d959cb8683b4a"
     },
     {
       "file": "internal/modules/identity/service.go",
-      "sha256": "4f6c46d1602e50181093d5dff7af05e7b259a385519b2c2fbc0ef540764f1a1e"
+      "sha256": "d8a717023b089b5ff155a26233e70dad37f30beedd9b4d4f7b4a5efaae21c09d"
     },
     {
       "file": "internal/modules/identity/workbooks.go",
-      "sha256": "802496202c1be13bc919ef20edd2109892388fa2b032b3b8c7feaf64c8ddc935"
+      "sha256": "5b3ed299419814d8f3f2510b43506197685886c25fda96472a2d11515bca9b73"
     },
     {
       "file": "internal/modules/notifications/handler.go",
-      "sha256": "b8023ec643a3930cb0a1e85df4293bfda0214ae22333f2358bd76d78c483d76a"
+      "sha256": "06c7e997c89be17cb2aafc0a19126009b4069f046a7e889271385c5e0b915516"
     },
     {
       "file": "internal/modules/progress/service.go",
-      "sha256": "e96c3c9ff6e071a115781ebe8c255fac29e3b2cd722c131b2c0e7966d838bf68"
+      "sha256": "c34d41f0076784ceb5532dc8fdba0ca3f23b33605d0b5ce31b58fbdcd7260ca0"
     },
     {
       "file": "internal/modules/questionbank/folders.go",
-      "sha256": "dc3d16009abb0434114952ebec24a51feab325368fb8562ea35a893bd8a2badc"
+      "sha256": "35222e69c815814ceaa77d81d51713e500c6ab48ade9e66b5349628aa08bce61"
     },
     {
       "file": "internal/modules/questionbank/images.go",
-      "sha256": "388f21a000092c5e483ba03d6354b4f5c96a8fafb72ca0760b0877f97835893d"
+      "sha256": "b59c4174a758c8c9769cc6ef53f5fdceb7b1751f1a71497a9e7c37a1f33c96b9"
     },
     {
       "file": "internal/modules/questionbank/model.go",
-      "sha256": "0c2c48055f6e51695af88b6d01569af947b41527e250795ee17d0d875d3d78b0"
+      "sha256": "21e5c66d22c84c5d8aad89318809fae469c9bf82b6b59b4111142842e4ebfe5a"
     },
     {
       "file": "internal/modules/questionbank/questions.go",
-      "sha256": "9723371025d335fb87d169606370c98eade226be85621afdf42b2bbc99049712"
+      "sha256": "51d81b9cb40348639b7cd57b42fb39cdaea67427b9f03687a8916eaee803fdbd"
     },
     {
       "file": "internal/modules/questionbank/snapshots.go",
-      "sha256": "ff3ef279372f8c30d2b475e15e691da765e1fcedc61c4128138ea66ae986add1"
+      "sha256": "82bb517605676390f44127e882b917ae4cffc85b8a8740654c525679ab8d6299"
     },
     {
       "file": "internal/modules/questionbank/validation.go",
@@ -945,7 +945,7 @@
     },
     {
       "file": "internal/platform/adapters/adapters.go",
-      "sha256": "fd27a712697136d20c22a8cf52b314e6c27701e5730f88463a400e9a5f417946"
+      "sha256": "63a3eabb4abbb2e42025af5f3f39ef1622e3bbeaf0df11a9e4abc9ecf745c0c5"
     },
     {
       "file": "internal/platform/config/config.go",
@@ -957,15 +957,15 @@
     },
     {
       "file": "internal/platform/database/database.go",
-      "sha256": "bf6e2027f22f5da61a858afa36f109564fd49cdec7260c08fe19d4169fa97f7e"
+      "sha256": "1de57dc2db1a14224c66462ebedb0ea9abafe77e765361e8aa2199aa0efdf6da"
     },
     {
       "file": "internal/platform/jobs/events.go",
-      "sha256": "ebe6b0cd8087d80245ef8b11b98b6c11a84324a9429a3627a10157901083cb51"
+      "sha256": "76f5674a5e0a2771b084b29d579122bae0db72fd138add0f4cdf1af9ec05969f"
     },
     {
       "file": "internal/platform/jobs/operations.go",
-      "sha256": "6ca0afff1b57b7615fd131e958bca534ab23f147fe9a6fc6439e7ff29b651156"
+      "sha256": "11ed14c27f0c2e2feacb28ddb44be8976ea43523a944a1cb8507d8422875070e"
     },
     {
       "file": "internal/platform/jobs/redis.go",
@@ -973,7 +973,7 @@
     },
     {
       "file": "internal/platform/mailer/service.go",
-      "sha256": "710a0f2bd19f141d42a3f1d023a3a97a239705f379f9e21043369df58a093082"
+      "sha256": "4ab199e11350eb41755ab8f93558f99bd6361d4a2e0a39ed6f6b91b8c560fa5d"
     },
     {
       "file": "internal/platform/mailer/smtp.go",
@@ -985,7 +985,7 @@
     },
     {
       "file": "internal/platform/security/jwt.go",
-      "sha256": "71611000fa0484aabdf9342ec89c6ed6bf3a8d9aa480c1c5e25583fb00282322"
+      "sha256": "c1d96fd5bb6ca7b87d6e09c51317b67a085315502b3b34087770d260cc8484b5"
     },
     {
       "file": "internal/platform/security/password.go",
@@ -993,11 +993,11 @@
     },
     {
       "file": "internal/platform/security/security_test.go",
-      "sha256": "9da2f02e4c65c6e465004d77e86d709a03bebff3d124e200b5bd92c4b52b5f42"
+      "sha256": "1aa92283ff07ea564618fa38f9687808d690e31d3ffdd0d5dec84164f4fd89ba"
     },
     {
       "file": "internal/platform/storage/assignment.go",
-      "sha256": "afab6fdc6e9b471ae296b844279e43a5eb330fa85b7e395d22b8d80298b5835b"
+      "sha256": "f0fef6f3d22974f9abf61edc69df0a41fc7f1e5ab7d91222226e5e8db12e5040"
     },
     {
       "file": "internal/platform/storage/assignment_test.go",
@@ -1005,11 +1005,11 @@
     },
     {
       "file": "internal/platform/storage/avatar.go",
-      "sha256": "408a592b0b834050ce69738b43018ed93d1f495b9937b0271026902859aebcf8"
+      "sha256": "86c37ba2724ff416b437d08077aaf8dcde0eaf9e94ead8533b071235f35ea73e"
     },
     {
       "file": "internal/platform/storage/content.go",
-      "sha256": "fba2d626f9dec12c341fcda36fc1061dde13d178c23efc41b631dc594603bea3"
+      "sha256": "f182a343b52e56927ee390c1567ea57c106858dc769b21ea7ea3d825fd513f95"
     },
     {
       "file": "internal/platform/storage/content_test.go",
@@ -1021,7 +1021,7 @@
     },
     {
       "file": "internal/platform/storage/question.go",
-      "sha256": "c086b6a18caee94536996ba23774f7d26869ac8e6e1a79cc7f582ea6090286e6"
+      "sha256": "d6d6e9cb7b44fd1d47461e5226d6f7b7b03f68612116373126b31efa11fcf40f"
     },
     {
       "file": "internal/platform/storage/question_test.go",
@@ -1033,7 +1033,7 @@
     },
     {
       "file": "internal/platform/storage/service.go",
-      "sha256": "db5b54e5448bb4c98bfcc3bb7f1b11dc28fc640541559d20a03689f37759a30c"
+      "sha256": "2ec006de9674ec6aaf080f83cc920800f87253dd82ee9f6fce02cc48935c9f4c"
     },
     {
       "file": "internal/platform/telemetry/metrics.go",
@@ -1041,7 +1041,7 @@
     },
     {
       "file": "internal/platform/tenancy/migrations.go",
-      "sha256": "a25e8f937b68aa11c0be68d314aacc5495ace8b27d19853ecc3d38547c845edb"
+      "sha256": "78ee5a5f0f6c05a6d5ff9fb6e0e67d092b4e438467f2115f6c6e33efb63a664e"
     },
     {
       "file": "internal/platform/tenancy/provision.go",
@@ -1057,35 +1057,35 @@
     },
     {
       "file": "internal/transport/httpapi/academic.go",
-      "sha256": "ae2d5411654f5d324a0af0cf8adfa911a9409552d74669aa8c0a8704636bfc36"
+      "sha256": "b096a82f9078df4ec069619dcbffef46774cec0e97c461ecb4f53350b8ae5552"
     },
     {
       "file": "internal/transport/httpapi/assignments.go",
-      "sha256": "5807558d43e82de1b4ae34543552c3c609457a5632890035150f9a211ae44da9"
+      "sha256": "80c9b47b0063e42faac26480e957ee978b187faf0d2c7d4c6086ec05bedd1315"
     },
     {
       "file": "internal/transport/httpapi/console.go",
-      "sha256": "3479d4ee1aba203412abaf8c309ed3be58881b4416caf860e239ab7eca4b578d"
+      "sha256": "6b0d9b654c3cadc8cb2d8c4a4715623a656fc24a1611d4d8d049c7375cd8d386"
     },
     {
       "file": "internal/transport/httpapi/content.go",
-      "sha256": "a6b890bbaeba733d4ac399e3ad12ee96e6236c50c65d6f27f43108b42cbc9e8f"
+      "sha256": "9a1e7c8da6b902c8a161e26fafca02dad71c6dc9b53b8d33802bb77ec3eb9240"
     },
     {
       "file": "internal/transport/httpapi/exams.go",
-      "sha256": "e746310ac421635373848e6759e9a6d005bb025ba8e21d8f3f895703bb0fc168"
+      "sha256": "8089817f783b2106df4d4a46ef84e7ca5e95d20aab114b31e6ec9f01d6dcdc88"
     },
     {
       "file": "internal/transport/httpapi/gradebook.go",
-      "sha256": "ef4949b051d1b750d5269bf9a35b468f93fef6172512dcb797586c12a1ce03bd"
+      "sha256": "c66b14ec00cb25f411ac98f08c1c7acf2fb041c95e39f4be9ff62f61d52dfaf8"
     },
     {
       "file": "internal/transport/httpapi/identity.go",
-      "sha256": "dfe8efb06a480aacc15328b755d53c89590873b832215b11183c1117bee51e6b"
+      "sha256": "9cf8f1fe22a43e5a77deaf6dc4e456a0b640ae4a25118ffe5b27f11ddc9ff50e"
     },
     {
       "file": "internal/transport/httpapi/platform.go",
-      "sha256": "98949deb0ffe77a1d094b7db7fde4b3bbf5f5dc12e2df31105fecdaa16a9dc8a"
+      "sha256": "fac2da6225a7523b0f7c144230080af8d16f3cc3a164a02930b0c48b9632487c"
     },
     {
       "file": "internal/transport/httpapi/progress.go",
@@ -1093,11 +1093,11 @@
     },
     {
       "file": "internal/transport/httpapi/questionbank.go",
-      "sha256": "59a0a3a2ed250cdf437f36dc1c140588e606b68074f3ba114a3338f3016dba15"
+      "sha256": "31a0f0d7b258a102fb747cbb2ea58a9ae51a234555bd86e292a72d961f2d708d"
     },
     {
       "file": "internal/transport/httpapi/server.go",
-      "sha256": "ead09735a9648820edb241be62b519873db49e919f4229ae0dffd08410d0b0d3"
+      "sha256": "a6f169270d9883afee4fed37005d80779a44342ec8f4296e82f79fcfcefa238f"
     },
     {
       "file": "internal/transport/httpapi/server_test.go",
@@ -1401,43 +1401,43 @@
     },
     {
       "file": "tests/integration/console_test.go",
-      "sha256": "85e938742543dd1ebd9015eef74935066e36f49c2ed022dfb740cd3c3571bbb7"
+      "sha256": "97b517df931b0d96fe8bd47f181fb69eaea6136ad69be77ab0191f3dae283463"
     },
     {
       "file": "tests/integration/foundation_test.go",
-      "sha256": "de04287d1655a368f721c2886ac17f59251666fe7febf9d69be18724bc541344"
+      "sha256": "4516ecf893641b56d927c88d4127804b0e5c3b3c86c2f2f356df28b50b963881"
     },
     {
       "file": "tests/integration/g01_test.go",
-      "sha256": "785d7818ee05fd04c70a9887d10fa5590f46d9aff02d7b0f4cc2dec0752c88fe"
+      "sha256": "f1b89be1e2fd443cef98f6f8b453d5f8af9abbc5300094554b82d63e9ccbb034"
     },
     {
       "file": "tests/integration/g02_test.go",
-      "sha256": "effa21c7250752640d6cae40185fbe859be153beba743f8e9ab7a9212d8a1c2e"
+      "sha256": "36572ce96069c731d49c03f7b416bb1959cf84d780d6ee65093d43c5603b2116"
     },
     {
       "file": "tests/integration/g03_test.go",
-      "sha256": "f65a40d483a234e9f9784715843b22f8964eff6fa65925d4caa4fdf21ea52d79"
+      "sha256": "3ce8ad7ee46b857c7564d4839502584504c5039fe93d4d48b4fd2882a103b081"
     },
     {
       "file": "tests/integration/g04_test.go",
-      "sha256": "b3599263ba475174c2cb4631c0bd7640a3c01e948a3873a02bcbbdadededb069"
+      "sha256": "e4ac72195dd7101e8a18d568ff9f81b8e05dd98711b1b0709c87cac3dd638805"
     },
     {
       "file": "tests/integration/g05_test.go",
-      "sha256": "b68d798d0e2153b9575d64d847670d5567112da4da87964b1b236bf5f8ff775a"
+      "sha256": "2e16d52c818410ca9a1d6be50e3615afc4c533710b1d5ba57966c4dea2aba1d3"
     },
     {
       "file": "tests/integration/g06_test.go",
-      "sha256": "c57c5e62781e3262afe705d71e22a5593489773bf277973be8a9c97ea39d0687"
+      "sha256": "1fbbdc5a2fefd5be708d4d8300e06845e178d8a16e8ad484389ce012b450c8d5"
     },
     {
       "file": "tests/integration/g07_test.go",
-      "sha256": "c85f81392d1dfcc639a7b61e04a45cedac1ed5f7eb9274d8046fd1c8be6bbb45"
+      "sha256": "48c28c60bdb4397fbc46e53a9253a140410e9f3bb44bc340e121744b1c7ca376"
     },
     {
       "file": "tests/integration/g08_test.go",
-      "sha256": "c2fce1673a4ce8455a30c645ce7f01c2ea5a305db16f69d5d2a4fc67b13c562e"
+      "sha256": "e2a264b60a61f544b1cf3a591a59e92419c871d4a343c7d597fa2c771c388eae"
     },
     {
       "file": "../estude-frontend/.env.example",
@@ -2824,5 +2824,21 @@
     "G10/G11 AI, Study Coach and intervention/evidence",
     "G12 aggregate dashboards and remaining parent portal flows",
     "G13 production performance, provider credentials, TLS, backup/restore and full cutover"
-  ]
+  ],
+  "modulePathRename": {
+    "verifiedAt": "2026-10-16T04:13:36.014171+00:00",
+    "from": "estude.local/backend",
+    "to": "github.com/EStude-IUH/estude-backend",
+    "changedSourceFiles": 106,
+    "replacedReferences": 406,
+    "goUnitTests": 28,
+    "apiIntegrationSubtests": 151,
+    "validation": [
+      "make check: PASS",
+      "make build (7 binaries): PASS",
+      "go mod verify: PASS",
+      "API integration (151 groups): PASS"
+    ],
+    "note": "Only module/import paths changed. Original G08 logs retained; temporary rename logs/checkpoints removed for a clean commit."
+  }
 }

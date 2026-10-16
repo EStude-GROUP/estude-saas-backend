@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"estude.local/backend/internal/platform/saas"
-	"estude.local/backend/internal/platform/security"
+	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
+	"github.com/EStude-IUH/estude-backend/internal/platform/security"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"gorm.io/gorm"

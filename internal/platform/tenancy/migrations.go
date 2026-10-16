@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"sort"
 
-	"estude.local/backend/migrations"
+	"github.com/EStude-IUH/estude-backend/migrations"
 	"gorm.io/gorm"
 )
 

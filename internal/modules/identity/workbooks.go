@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"estude.local/backend/internal/platform/jobs"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
 	"golang.org/x/text/unicode/norm"

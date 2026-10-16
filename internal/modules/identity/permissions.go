@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"estude.local/backend/internal/platform/jobs"
-	"estude.local/backend/internal/platform/security"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/security"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

@@ -2,7 +2,7 @@ package gradebook
 
 import (
 	"encoding/json"
-	"estude.local/backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"math"

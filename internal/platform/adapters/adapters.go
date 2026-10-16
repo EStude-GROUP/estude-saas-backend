@@ -2,9 +2,9 @@ package adapters
 
 import (
 	"errors"
-	"estude.local/backend/internal/platform/mailer"
-	"estude.local/backend/internal/platform/storage"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/platform/mailer"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"os"
 	"strings"
 )

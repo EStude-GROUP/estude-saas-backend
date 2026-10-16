@@ -1,7 +1,7 @@
 package exams
 
 import (
-	"estude.local/backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/google/uuid"
 	"math"
 	"reflect"

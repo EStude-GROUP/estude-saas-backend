@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

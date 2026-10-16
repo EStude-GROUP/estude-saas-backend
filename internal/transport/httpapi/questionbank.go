@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"estude.local/backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"io"

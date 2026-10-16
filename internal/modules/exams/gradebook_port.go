@@ -1,9 +1,9 @@
 package exams
 
 import (
-	"estude.local/backend/internal/modules/academic"
-	"estude.local/backend/internal/modules/content"
-	"estude.local/backend/internal/modules/gradebook"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"time"

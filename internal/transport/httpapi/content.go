@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
-	"estude.local/backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/content"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"strings"

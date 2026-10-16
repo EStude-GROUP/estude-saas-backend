@@ -1,9 +1,9 @@
 package exams
 
 import (
-	"estude.local/backend/internal/modules/academic"
-	"estude.local/backend/internal/modules/notifications"
 	"fmt"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

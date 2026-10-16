@@ -1,7 +1,7 @@
 package content
 
 import (
-	"estude.local/backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

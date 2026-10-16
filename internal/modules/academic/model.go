@@ -8,9 +8,9 @@ import (
 	"time"
 	"unicode"
 
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/platform/jobs"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"golang.org/x/text/unicode/norm"
 	"gorm.io/gorm"

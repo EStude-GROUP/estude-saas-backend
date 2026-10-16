@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	"estude.local/backend/internal/modules/exams"
-	"estude.local/backend/internal/platform/config"
-	"estude.local/backend/internal/platform/database"
-	"estude.local/backend/internal/platform/jobs"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"gorm.io/gorm"
 	"log/slog"
 	"os"

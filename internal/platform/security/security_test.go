@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"estude.local/backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )

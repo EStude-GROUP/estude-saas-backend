@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"estude.local/backend/internal/platform/saas"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

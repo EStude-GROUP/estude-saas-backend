@@ -2,14 +2,15 @@ package content
 
 import (
 	"context"
-	"estude.local/backend/internal/modules/academic"
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/platform/storage"
-	"estude.local/backend/internal/platform/tenancy"
-	"github.com/google/uuid"
-	"gorm.io/gorm"
 	"strings"
 	"time"
+
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 func fileKind(mime string) string {

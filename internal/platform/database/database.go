@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"estude.local/backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

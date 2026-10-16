@@ -2,10 +2,10 @@ package assignments
 
 import (
 	"context"
-	"estude.local/backend/internal/modules/gradebook"
-	"estude.local/backend/internal/modules/identity"
-	"estude.local/backend/internal/modules/notifications"
-	"estude.local/backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"strings"
