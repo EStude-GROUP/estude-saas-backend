@@ -1,0 +1,18 @@
+groups:
+  - name: estude-saas
+    rules:
+      - alert: EStudeProcessUnavailable
+        expr: up{job=~"estude-go-.*"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "EStude process metrics unavailable"}
+      - alert: EStudeDeadLetter
+        expr: estude_outbox_dead_letters > 0 or estude_queue_archived > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "EStude tasks require operator review"}
+      - alert: EStudeOutboxBacklog
+        expr: estude_outbox_pending > 1000
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "EStude outbox backlog is growing"}

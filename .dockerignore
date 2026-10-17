@@ -1,9 +1,9 @@
-node_modules
-dist
-coverage
-.git
 .env
 .env.*
-!.env.example
+.git
+bin
+coverage.out
 *.log
-README.md
+
+**/node_modules
+**/.next

@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: estude-postgres-vector:17-0.8.2
+    build: ./deploy/postgres
+    environment:
+      POSTGRES_USER: estude_owner
+      POSTGRES_PASSWORD: local_owner_password
+      POSTGRES_DB: estude_saas_test
+    ports: ["127.0.0.1::5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+    volumes: ["./deploy/postgres/001_roles.sql:/docker-entrypoint-initdb.d/001_roles.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estude_owner -d estude_saas_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    ports: ["127.0.0.1::6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

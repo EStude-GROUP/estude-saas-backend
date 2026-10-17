@@ -1,0 +1,4508 @@
+{
+  "date": "2026-10-15",
+  "sourceRevisions": {
+    "legacyBackend": "b471a1f33a1b96ffcedd6e7fedc36ee27969decc",
+    "frontend": "ca8c2cd76f1a3aef1f05032a282ab0a1fa156d27",
+    "go": null
+  },
+  "manifest": [
+    {
+      "repo": "legacyBackend",
+      "file": "src/app.module.ts",
+      "sha256": "cf2bf36654d26554896eb6c14c9d87218f6012a2bfe87d892585076c3f9f6c93",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/constants/security.constants.ts",
+      "sha256": "9b3a4c741c8c90bb1a61cb773c75b6aa594ca4a4333ae6139825a2dd5dbe1eff",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/decorators/current-user.decorator.ts",
+      "sha256": "6f317892a1dfa9bd6a4c7b6b5bd51ecdfef0f2d758d7395bb3df6001621c48e0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/decorators/public.decorator.ts",
+      "sha256": "bb149c7568f240afbabb885243d83abe7ec86fe6a27777ba4d028b7fb3b463dc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/enums/auth-portal.enum.ts",
+      "sha256": "fa1d747880926b7ecd5d5bf4cb95b21d7e8322f1ad9c03157bbfca823e1cf6b5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/enums/user-role.enum.ts",
+      "sha256": "368608835716ebb1b6205415e61ff99dcea919b546aa591e0d38099f0e71db87",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/enums/user-status.enum.ts",
+      "sha256": "ddc5a677ef66e39fafce9049cd5133cad19a89e9ecd10b4bb0b09621dc2a2779",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/filters/http-exception.filter.ts",
+      "sha256": "4810e86b37806c0b5ceb6c4f1d87047f6fbd6dc162205fe9061aa17d259fb2e8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/guards/jwt-auth.guard.ts",
+      "sha256": "41dd3f96e21b49b99afc90b3c355f63a34521724cb7eec48963fec98befaed9d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/guards/permissions.guard.ts",
+      "sha256": "4909bbcf993eba6975415720525e465300dc29ed9e9216561a7444985bf4432d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/guards/student-setup.guard.spec.ts",
+      "sha256": "94b6bb6d78d8f555c5a1a2fa3626c5e68fabc70990447aec5df39f23dd0a719e",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/guards/student-setup.guard.ts",
+      "sha256": "612151fcb17a43c5015ecf686c09b37f74210fef723d89b73b527f02be9deaf7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interceptors/logging.interceptor.ts",
+      "sha256": "0a8811af9849ee24d69aa56a68dbff7b70cb64811e711dc1c3222af9e6aed1a8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interceptors/response.interceptor.spec.ts",
+      "sha256": "684c37d41849eaaef89f22400b722f10c2e9c28b9aae33bc82193c4a29fa1f9a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interceptors/response.interceptor.ts",
+      "sha256": "2495431929985f2afe0187105d8bd82adb8567c475fc541d8558018b2bfadafc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interfaces/api-response.interface.ts",
+      "sha256": "2c472f2ed22e5261c1a3f530658d6b90e06f0d879b0b178f9e09c4eeac36fa39",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interfaces/authenticated-user.interface.ts",
+      "sha256": "5dcf50b36134560f8b393e45d1f772f0b60854664e00f64a6bfae95555958d17",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interfaces/refresh-session-record.interface.ts",
+      "sha256": "f96037901d360daa864838c08ff5b7e3010b1ace84c6dd506f78912705fd3819",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interfaces/request-with-user.interface.ts",
+      "sha256": "7efa11950628c5a631c4b0c366d95eddd98fde77e0326027d9f8da5ee37eacf3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/interfaces/user-record.interface.ts",
+      "sha256": "a4b800784ef9323e8df3d536bcadc1a8d14705612fea1268923cb6cce7a27baa",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/pipes/parse-object-id.pipe.ts",
+      "sha256": "cdb178fdb0946ca52a8777bd69a1bfda2cb42583f9523f9906ede0c163c6e0fe",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/utils/search-keyword.util.ts",
+      "sha256": "fe6e0eb8584048f2ec94945ea4c2f32afcce9939d41a69ac711279d04816cca5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/utils/vietnamese-text.util.spec.ts",
+      "sha256": "b32800c415833c8a756d34a3fed6f0086a5a20768126835ba468153f4747e83d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/utils/vietnamese-text.util.ts",
+      "sha256": "075edf2b6c2a5f9d5bfcade048f0f6c5a3ce4a6ee94c2f9bbf6767987bdd5adc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/common/validators/match.validator.ts",
+      "sha256": "22674f473b38b42876afaebec95f4f58eabeb26a95d8644275ad6cb7ce8318fd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/config/app.config.ts",
+      "sha256": "75ef4f6b71a0ca5fd6469d2e6dc22dbdd536b3326f68c650a3f480f817f589d6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/config/database.config.ts",
+      "sha256": "2e0b4b407b5e29b0d4917ebe90a6ff65c715e5ac289c611f9ccb2af0c895fab3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/config/jwt.config.ts",
+      "sha256": "a4c6cf9740705f92550f30818b59f96e691f7ad302db68ac0daad4c50fe57917",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/config/validation-schema.ts",
+      "sha256": "02061ceb0a9104ccc3951b0aaa04174698e6536d44cf73f5688a202c285f0e55",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/migrations/learning-intervention-indexes.spec.ts",
+      "sha256": "da6277f3cfc18d03c96d73a6fca4f3e4c67688e9f039ac602081a6dc130086a6",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/migrations/learning-intervention-indexes.ts",
+      "sha256": "887a6403b4bac358da1a14646754d6fdfb5b30b029164201223edfd507e4f41d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/migrations/study-coach-index-migration.spec.ts",
+      "sha256": "104e594be178048046656b1108ea09097f73be470c681faa7ccb0d1868a08ab8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/migrations/study-coach-index-migration.ts",
+      "sha256": "953f98483fdd4aa7a298eefe991c80bc0ceaf2f8ac290761aeb9ea7982d410a8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/migrations/study-evidence-indexes.ts",
+      "sha256": "8ba977f689105564949980bdec6d3f0dd8c32d9102b86ff79995ce68bd22ec29",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/prisma.module.ts",
+      "sha256": "9223a0889abb0669020e94a9b8c1e68274cdc05533c1f79d84fe516450e94ebd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/database/prisma.service.ts",
+      "sha256": "cf2b73a3b6ef3cbd453b5fce700259584e9075ce27692d2461ae70bfcbc07643",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/health/health.controller.ts",
+      "sha256": "492c612037b3cbc53ae8fbf1fd3d6789dde7adab2809d930f2007195d7c820bb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/health/health.module.ts",
+      "sha256": "09b379f5dbecf2ac3f92ac60bb8e5c9cee86377125efcbb7dd1c4122e3bb766f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/main.ts",
+      "sha256": "d98dfd63eeebf5250a19d413faf075ea6a711059d908fb0a71ecfde34a558a37",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/academic-data.module.ts",
+      "sha256": "7e5bc128b88b5d866df05b4875a8fa23e7a34f24e865145ba18876512964aec7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/dto/academic-data.dto.ts",
+      "sha256": "f5ec6467d4b38539c1c936d8db2d0b1a47aae7109544e7308fc9ad1064c7ed8e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/dto/content.dto.ts",
+      "sha256": "ab0a518cb1c85404ed7018ab10c200fb4a229f979d1ed16d0622c4c61a5a8b66",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/dto/gradebook.dto.ts",
+      "sha256": "d25bbba2627e622d576392bb568f4557b5e79eebe84e6cd44b5b68af3393d35e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/academic-calendar.spec.ts",
+      "sha256": "c404f04ce5e6b610b60acc072d9295200eeba868f465e208445100f48c06e824",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/academic-data.service.ts",
+      "sha256": "5a5bbee9ca9501516c3ef8999084938026a95ed2c2361891d67565d199dd982d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/content.service.spec.ts",
+      "sha256": "ee93a97d5e8aa0e40b258c329058ea86a0ea0ba5b584778749b6c087d2d5b422",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/content.service.ts",
+      "sha256": "428f9bc613b3c5d909d1e4c098f8f25dc3025cc293d2fcf2b16479bcb9b7e4cd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/gradebook.service.spec.ts",
+      "sha256": "ea2969159eae1d5bc8cb8f43c75373651b47513bdf0cac8d9f439efff421b70e",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/gradebook.service.ts",
+      "sha256": "31dc0c3f7caea49a0cde988db27d7ec565ac5bc42a073d807de18d14bb9d9938",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/homeroom-access.spec.ts",
+      "sha256": "6024900021e68b1556c2ed0933d35809631b88ff9b744ee1d724299d73dad208",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/internal-results.service.spec.ts",
+      "sha256": "358720c8c59c55b9053bbf383e96cb361848a09e08d1371718fa9eb142bc9e62",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/internal-results.service.ts",
+      "sha256": "4622ce73db0f1e19b21f750a2dc8cfebb91d27a30dd79d1c748e050f0fae98ff",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/progress-makeup.spec.ts",
+      "sha256": "bc101078c1e4eeec90e98e21055097c223fcfd6c5c1e833874dcd1f18198cd91",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/progress.service.ts",
+      "sha256": "19cfe689a4c9c3281432a6cf377be9473458c7bbe23574aa3f2536d95e238c97",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/unified-gradebook.service.spec.ts",
+      "sha256": "8544957adee8cbbff9f980aa7d9e02c9fe764bd914537923defe31a22f78e347",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/application/services/unified-gradebook.service.ts",
+      "sha256": "e53db170419983be3c16062abc658f95173d784177bee04422f9d009af986fcb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/academic-closure-checklist.ts",
+      "sha256": "45d1594f22a43de6a1f97974a6f97fbd392449aeb529f90a9102cf1193dab5de",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/academic-dates.spec.ts",
+      "sha256": "7035964fa0281f4a41aa39915831fa5fe2d49a3934647f061a9b510c9dacdba3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/academic-dates.ts",
+      "sha256": "8d2da0520c307f487cc9505e15b42658437ed09649439da3b3e390a08760743c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/academic-work-boundary.spec.ts",
+      "sha256": "53a5050a99673c727a308815fea535cef00522d9598ce6de49af2f0e9032c751",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/academic-work-boundary.ts",
+      "sha256": "a8fadbc2092502c693aa85019b5647a0202cadbc946ad6a5e811164c5817a121",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/activity-archive-boundary.ts",
+      "sha256": "6db9d213050e780291a6898e6cc578da301bea3b0fcd1dbd1581fdb8c12f2435",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/content-visibility.ts",
+      "sha256": "4a75773e3c93022f27faa830578345fe9984dfde14bf9213f83525f3501620de",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/course-resource-file-policy.spec.ts",
+      "sha256": "203114a6f6a30b8aa25f831663460054c3cc64c0b35e91e8b13f86f2a742143b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/course-resource-file-policy.ts",
+      "sha256": "4f22d89d91a6fbc80c3a22dba50caa2982bba97205f57b06aae3ddd80b33bde3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/exam-academic-boundary.spec.ts",
+      "sha256": "e918d96ad60504af67d74d5f1a3f5c888fe387407afd0c5d32ab59a9c6ffd166",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/exam-academic-boundary.ts",
+      "sha256": "99c2e75129597df1b18006a2d4f4a2c29834d97539b3e8c9b73b484c2f9a1a0e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/grade-calculation.spec.ts",
+      "sha256": "d56e3cabaa479094fc6def546c78051c6383178a286e339c8e6bda3d182ad63b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/grade-calculation.ts",
+      "sha256": "b251b121a51a7dc257a6049be9e8d84cb8bfa5355d6bc5f2df6593fb4f92270f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/internal-results.spec.ts",
+      "sha256": "b22b73616615c272524db360695fbefd8b37ca0cdfd402d70c7c17d2968dedd1",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/internal-results.ts",
+      "sha256": "fc9b401cde2aa7805d5692cead4d2962a7ab14382386bf65443abac429661e6d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/learning-membership.ts",
+      "sha256": "aac8b3ed5cd5618dd5eed511889af52477130954d2d550893b87dd89dc4593f0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/unified-grade-projection.spec.ts",
+      "sha256": "7c73e4c5fcc64e3f35118060ca588b37b787e7938e0ba8424f071a5463bd78c6",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/domain/unified-grade-projection.ts",
+      "sha256": "da16472a564968419b9a72ec7730cba1fcced9587dadf5c17b71b73fa7475e51",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/infrastructure/pdf-text-extractor.ts",
+      "sha256": "54891a8244bd299d6db2fe651ad5a722a3d4f82e66e132110bfe6df7d1297000",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/infrastructure/s3-storage.service.ts",
+      "sha256": "9c09f0b9b27e62a2842ca659d8cd9a8bc6aeb8f023313403e2ee4040727c5e69",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/infrastructure/s3-submission-privacy.spec.ts",
+      "sha256": "03df8aa8ecc035e54429ad289fcfa2018d3a71d9816984816cc3f6cebdee2189",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "sha256": "48745a49b8d4c503d53cc6cd55dbb731d8fa4b8b92b484d633765fcf33e01db9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/presentation/content.controller.ts",
+      "sha256": "afef7fd21df80742e39086a91c414e00f0e00d26755a681a777871474ad494cd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "sha256": "7d52a9d69bea9dbfdd615bda73f815057263a31e3a53e75d526af16e25f88efd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/academic-data/presentation/progress.controller.ts",
+      "sha256": "d2e335cfa4b8befa48f2a58a823ae7b955a71108050ba01255ca562382b6851d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/ai-question.dto.spec.ts",
+      "sha256": "74b82ca333d3c67bbde8e6c4c6e1fce5e05f700880a72f59d961dc8bb83fdea7",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/ai-question.dto.ts",
+      "sha256": "9d902ef3d44df5fa578e0d98307e7291bded5a628641150762e1c30b208e8977",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/attempt.dto.ts",
+      "sha256": "4fd57a33df83c3caee9d39a4638b07a3c22fa61b80ea7023262376a3592a12e9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/difficulty-settings.dto.ts",
+      "sha256": "9ef2132c3abeb945cb36ca6ed7139ee4dc067a9808be9b9115a7b962b5279a68",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/exam-report.dto.ts",
+      "sha256": "f3bacc2f26ce9ee0c9effa082021b7558e964cd102ad262c421fb05f2e6c320b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/exam.dto.ts",
+      "sha256": "339a841c4925d1f6279b24bbef76da89cd81945c9a01fe65b4890b7e56a3b727",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/learning-intervention.dto.ts",
+      "sha256": "460085debb57ea9771de1ce5a3b50aad52516fe7f918fa16e946c1714e4859b5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/question.dto.spec.ts",
+      "sha256": "b259b045555c85cb0a26d250a75937f9ed304ea54529f34f533f5a7a90df46ec",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/question.dto.ts",
+      "sha256": "3df4803efe29b0a7833cfeb551a1ad0a265c91083e01c71d00193e78328ea27d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/study-analysis.dto.ts",
+      "sha256": "1df6813293025ef52e6e3159e00d7d9568d4e0d661dc2359c19279a44855efe8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/dto/teacher-settings.dto.ts",
+      "sha256": "44c61474840e4cdfb6daf92bb3b2c3cb7f09027d7679d095fc66df6122ac5a50",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/ai-question-approval.spec.ts",
+      "sha256": "3687808e63e5bd51a6fcd048e014dc9f3597529c138c4642314a1142724e5030",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/ai-question-draft.spec.ts",
+      "sha256": "d610fbd776251b8e492a4e7107f704b9c7da642449b5c05c88851ec7c6f9f493",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/ai-question-generation.service.spec.ts",
+      "sha256": "f5b64a3dc1c406851b4c9ce79e8dc38d73942871a6ee44cdb05386a6865c1e45",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/ai-question-generation.service.ts",
+      "sha256": "ce05893e5cc83accc87c0d8892814f9014198f25772c2076045f91850c4af986",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/assessment.service.spec.ts",
+      "sha256": "7659e1d25ad78f7fbad4ba5f96fcf9b1debcaa02509bb6e3766f9c859fba0df3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/assessment.service.ts",
+      "sha256": "49f0612cdf0bff926512b22ca1aad1a784e1aa193f6569d06c96af736d378e56",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/class-report-ai.service.spec.ts",
+      "sha256": "ecefa00f635cc68aa0e33d4a6d0ab985ecb831a6504b23203a6f5fcd67283e04",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/class-report-ai.service.ts",
+      "sha256": "8943863e757f37e7eeb934306aa186dddb7c60fd78c422837e6c6b35fbb56b9c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/difficulty-settings.service.spec.ts",
+      "sha256": "ed6a9798739b51c830fc65b46165fd0758b3c4bd01d8dd34095671b94fee7508",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/difficulty-settings.service.ts",
+      "sha256": "3eb3ca78bfbee6641a28bc80f915d39556b87181daf9341627027d8e12136e29",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/exam-class-analysis.service.ts",
+      "sha256": "83bd3ddd4d164eef631399982f869208de8c437af873a6931e13e3263673b7b8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/exam-recovery.spec.ts",
+      "sha256": "3e2d07976af37960fd9cc9c17b3d6432d332c50c84b1da69165e0914d0e46b98",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/gemini-question.service.spec.ts",
+      "sha256": "6004d7ada909de5d11bbbee2562865bea4148b744fbdf4887ce62d22bc7a6987",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/gemini-question.service.ts",
+      "sha256": "29bf525ffb16b5b5e294337718f6d8b68a6add43b90ea23e670246adc91084e8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-improvement.service.spec.ts",
+      "sha256": "dc4e1edb0d3cd6d3ed64c224cec8558e5e53a741ed235d5cf0d4a0ec1ea81495",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-improvement.service.ts",
+      "sha256": "48346b29a9c055c8cfc3ead12dcc396c289a5170cb49afff48335e4a1f9616e5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-intervention.spec.ts",
+      "sha256": "4133e326be8a6ec56c40f1812784c778bcc8b9984bf1a7d4d7d7244a71a34c14",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-plan.service.ts",
+      "sha256": "8cfb7b39973b312c91fc3e6d1333f376bda3978bc9cb9dd3565696086f582751",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-profile.spec.ts",
+      "sha256": "0fa03075b94414fb6f1cb765bd4dbc52b8cb459ee5f579001dac46074fd9ad1a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-profile.ts",
+      "sha256": "7a120e4eb1ed32a6fc1ea1d0694fa8340714b4af805c98ba5c0ae299420b9cf0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-support-request.service.spec.ts",
+      "sha256": "ee3e61120602f73d7cda7a8b277db7292c407c9820b5aa96c8a04ce8dc4edd60",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/learning-support-request.service.ts",
+      "sha256": "9c2869f71249cb6c928e25b4121a0ddb63455d4ecb348284bdfe086761eadbde",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/material-rag.service.spec.ts",
+      "sha256": "4e3e577fc33c272f473e218502d5c468ab921d6bb50a5831a09b6642e02361a3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/material-rag.service.ts",
+      "sha256": "d2d2a9ef21ddfea8060776ab476a84bff4871fdcbfd306d117c104858ea0ed7e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/question-folders.spec.ts",
+      "sha256": "71bbdab2afa0e235d7cd441ad52fb950292b58cc24951b67fd275a5a30f23765",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-activity.service.spec.ts",
+      "sha256": "79f80055460c3dbccebeca5b3f293cb5e7407fde19c4481dceb587beb85f31c5",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-activity.service.ts",
+      "sha256": "28fd5c8924745e4bf76af3d7de0d6c68c7ec3590acd4be8e8ba8b23e337877d2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-ai-review.service.ts",
+      "sha256": "0051942cdf95eb5f4fa8f12ced2f89f6e37d3ecb69c964c4d38202b37f5f75ff",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-analysis.service.spec.ts",
+      "sha256": "fa2088ad8ec42ef66a78e8be71383b063b7c32b62a9f07de56dbc3c46bed661d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-analysis.service.ts",
+      "sha256": "37761ffa10f65c66ecbb185624d64c5f085f2c0d3619fc8064c540a9e05b1893",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-course-materials.spec.ts",
+      "sha256": "f40b01e130a99adace761bdb24d368c54b60c72fc4a1e1498f03a553ab10dc83",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-course-materials.ts",
+      "sha256": "d0328824eb028ecae0ed80bcc04044053fe721a7dc3f8e98e7edd05d02b49f59",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-evidence.service.ts",
+      "sha256": "23412ab48d2682daab626cedb914ca3b5466c60d965c9744476a6d68b4688342",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-practice-attempt.service.ts",
+      "sha256": "7c590a931721483b597371923ed0d7b8528feea53b7440de92f233d67c5bf1b5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-practice-material.spec.ts",
+      "sha256": "f800e0e46ed80a80d9173320e4af7dc001dc37183da61a996291bfa1f7296be7",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-review-reminder.service.spec.ts",
+      "sha256": "2c516ca8bf438809f3520f1b7997e61751df7bcfe4677e96e09337ab34b85053",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-review-reminder.service.ts",
+      "sha256": "9588d8c375210dddc8a53d6986461282f68813b0b6800cf44914e14ba203a09d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/study-topic-suggestions.spec.ts",
+      "sha256": "38023647628c14a4e768272c3646d9f5e092b519a45793d13d4f7ef82eccb7e1",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/subject-support.service.spec.ts",
+      "sha256": "30bfbb8fa9d6224c5206521de6278d39656ebe1893b12222c745b37f2e93f91a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/subject-support.service.ts",
+      "sha256": "4bb67b17b371c77ade15bc6174d54816bac8201a2d72b38f13c4c13805c7a1a7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/services/teacher-settings.service.ts",
+      "sha256": "092ac7474dccfea39990e5420bf13000d2db83e24677e2ab90aa5534083f044b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/validators/generated-question.validator.spec.ts",
+      "sha256": "355d6a7e782c854987ca28e79c2e51a56117d95072fd85d3d4ccbe985a51914c",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/validators/generated-question.validator.ts",
+      "sha256": "b23ffa118c3d2474b3a25362450e20c799ea317b3c26d00b8612e6bf7874dc33",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/validators/study-support.validator.spec.ts",
+      "sha256": "84cb29a894307ee7e9237678521702a6ff256e46ead5236a4389d909df8d7c2d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/application/validators/study-support.validator.ts",
+      "sha256": "befcb08d9ac8d02abc29438fca78fed79c454debdcbb04a2c20d445324e69617",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/assessment.module.ts",
+      "sha256": "b38b197b105d5607d98dab1f3a7d80ea86c8af6f6fea1eb6f9545f6199e97b19",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/assigned-exam.ts",
+      "sha256": "a5e98ffd07dfee2aa2db6201e327643b2c6039706f5bd97084f4ca4fbdd06128",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/exam-learning-access.spec.ts",
+      "sha256": "366d7c61dece73997aa561ae8192f39fc65a14652c51c424c2142fb864b245c9",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/exam-learning-access.ts",
+      "sha256": "939649b07eb47bd3746d3dcb46287622a0404c6622bd8c6fc21a63c94b39de2b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/learning-evidence.spec.ts",
+      "sha256": "f1e17047726bef7312a8eef45b83610758b85accf66495f8af7182ea39446835",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/learning-evidence.ts",
+      "sha256": "2fe19412239fac4a46cc16c3b54ae76c6acade549b7b6027e710af881a7dccab",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/learning-improvement.spec.ts",
+      "sha256": "7443689a7736c9edd324edbe54fb777ffe04e4e8690eda921a7fd05c93e57a90",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/learning-improvement.ts",
+      "sha256": "0381566c86af9df5f483343d876e27f1d052e24a1067fdc72f4fb3d9e28c06ed",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/study-material-section.spec.ts",
+      "sha256": "4f10fec46d1f32fa578a764fb063d14d3bff81be813fdea8cd9743bf1c4d44bd",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/study-material-section.ts",
+      "sha256": "94db6d0202965aa3aced7178fdf61dbd34f522d37fd4a64523fff06528d0d807",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/study-topic-mapping.spec.ts",
+      "sha256": "54e2f1775dd45434101477bd432ad0540bf864870c18375eb1d058fde9a93843",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/study-topic-mapping.ts",
+      "sha256": "77d28ee98aeba8901d4b1a01fa653dd6c0fdd7c114f07f24aefd77bd35a4c0d9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/subject-support.spec.ts",
+      "sha256": "ec9dfb12402373a4719a563fbe7f3af125f0cd0718d19cbb86a5b9406c942c81",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/domain/subject-support.ts",
+      "sha256": "c8425b4102315fc017339e35b7fd7cf60084776fc70291fc029b1c4ed855d926",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "sha256": "0aac084321269acf8c4de5adcc867198035497f7c69d28526d5bc6a613d76885",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "sha256": "36e79ac2fa602f47e4f4a10b5e48924ec88325c99501f174b9a9864c2586dbd6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "sha256": "f7ce44202eee0889c30e805f43646cc58c761bc3334e7b30f94a0a7bbd5dd6b4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/exams.controller.ts",
+      "sha256": "769b512aec6754c2f8e018b06b1f601ea3770c4267f73b16b7c7599f2e5e4a77",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "sha256": "7a947a3e43139142d51e345fff7c3a0f919ac78d11aededa5ffb572dd909df75",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/questions.controller.ts",
+      "sha256": "a14ec8b2d092099dc9ca9a97c809baa4a9432388db40a35014d77b395db04535",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "sha256": "e563e95a6becf766e7c90df2912dd91d102778e9ab0ddee07bbf450592aa23b9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assessment/presentation/teacher-settings.controller.ts",
+      "sha256": "73e635f6ab87f06fccefa5bdb870092f731d930688ee451ed292fa22fdef0247",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/application/assignment.dto.ts",
+      "sha256": "91b1fb671b001cdd17303b861fa734c29c0778147410d54f4da566a3ae735f4d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/application/assignment.service.spec.ts",
+      "sha256": "0c6e628838437a8ed5ebd8d2d7858cc9ab70eeaa11bcd03e9e2d360a9fd7d862",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/application/assignment.service.ts",
+      "sha256": "9f421a596eb20ba1a84ae0d8140ed2b20d7dcf34b2dfd88589d9d3f701913e3b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/assignments.module.ts",
+      "sha256": "410fe5c43a53eddcc1908101b4ad31f6597c043926098b8d390b492a51da24a3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/domain/assignment-rules.spec.ts",
+      "sha256": "f9d09bf463a75f8cac1e171ad2e0b7d8a2e9d19af88622607436b53e98d21d5d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/domain/assignment-rules.ts",
+      "sha256": "14b8557069ca8cfb63b5a9406beef829621ee4e49e4a67ee8e5fb26f35b65d13",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/assignments/presentation/assignment.controller.ts",
+      "sha256": "299befae1f67a56e998ddfae37fa2ca9039604750a8cb3e683d8c3fbd6d0a81e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/account-recovery.dto.ts",
+      "sha256": "5b0d54a8053f5e81000ace5ca771c42bb73352a00fa740b2004f5489af546564",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/change-password.dto.ts",
+      "sha256": "06fcbd84599a5f813d745e49d098b137e98e88e2bfa8dba76b3409b8a31320e9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/login.dto.ts",
+      "sha256": "9dd400c7b082963282205f8b8e45bd26199ea48d466919a937dacfc5d1335fa5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/register.dto.ts",
+      "sha256": "d27c97a94cd0ff35e6d6bdd8c76c3633718e2112831a0cd3b007f04a21ab4e6e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/session-response.dto.ts",
+      "sha256": "a6f353b8b2d0d778f2d36bb9f59045bc47045eb5c02d0b5fb46e41cef9a49813",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/token-response.dto.ts",
+      "sha256": "a87a6f40a0f7a0bfb6a4fcff9c7774f95972b3e0b8b0047075aa8cb618813313",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/update-profile.dto.ts",
+      "sha256": "291e786f029c85845767745fd395f2b19a59d14d0b0ccdd1404f782ab422bcc7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/dto/user-response.dto.ts",
+      "sha256": "cf2a93f2a2c4193fa40ad12473d33d90da3fad68014ba1dbec7ee95b176babde",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/services/account-recovery.service.spec.ts",
+      "sha256": "b71f7f72e38b2456544481e28770ca632e0094491309d5213ea5997f36cfd0b4",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/services/account-recovery.service.ts",
+      "sha256": "49a9768ddd662c1d10bf685bce6283523293068c3ad32570731cccfa23ecd375",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/services/auth.service.spec.ts",
+      "sha256": "cbfa362c99920875c8573cf54d492ae68ed49a2f96fdac2c0025ebd1f57353c1",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/services/auth.service.ts",
+      "sha256": "5f5d8b78298818fafb66d0638267d910091c68b8f3f92a18ad1bb5771622df57",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/application/services/session-cleanup.service.ts",
+      "sha256": "e0c54403ebcb9ffc5a9de3eb12a4b21f40fd167a1ec017861b6fd1b3203611e8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/auth.module.ts",
+      "sha256": "5e08e81973a06a1a4d41f789a065590ba4ecfede3dbf7d71eecc1b9bba10a9d0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/domain/repositories/auth.repository.ts",
+      "sha256": "8097339c9856ab1df2662b788d1564f8ece34065f879c6f0a304cd41f3b59d06",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/domain/services/password-hasher.ts",
+      "sha256": "d65ad5aa071b70a7a00a9997d41d251fb22aabe1146d2c04d8d65c061a9196e7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/domain/services/token.service.ts",
+      "sha256": "7ff618b654bfdbfa1a3699747e290933163af0b72064ba967e754682a2d95d1b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/repositories/prisma-auth.repository.spec.ts",
+      "sha256": "11514e7eaac3d503de2863c1aeb9a219ca1fbef7ab151af4b72ccda6585ce1ce",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/repositories/prisma-auth.repository.ts",
+      "sha256": "176770dc22edd8aa9266188b3fb3da029ce9928c2625db57704a9b540fc9f865",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/services/argon2-password-hasher.ts",
+      "sha256": "fec9ba5e98387a8ef8d4109eb8bb9351c27e9bfe3525eb511b597d53da004551",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/services/gmail-otp-mailer.spec.ts",
+      "sha256": "e55bfe665717545e6e0eadb7f63d6efe792683c5d522d93c476351c82920de9b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/services/gmail-otp-mailer.ts",
+      "sha256": "f10d9d634fd9d4a4de40e561102d2b3ee2e40e200933731fb4c6cea6673f1bbc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/services/jwt-token.service.spec.ts",
+      "sha256": "8fc8e88fd770f4258b9664325ec19beb6b2f50771ad0e96766b82e2d7a61ce36",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/services/jwt-token.service.ts",
+      "sha256": "603f7b648ee85272b024e1473ba9fcc1a05fa915d6b44f4ce87be0ed7935809b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/strategies/jwt-access.strategy.spec.ts",
+      "sha256": "2e295bd2c46970da85690ea373b6e9c2721eba68ef29c17c827c10d1aa57b5f1",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/infrastructure/strategies/jwt-access.strategy.ts",
+      "sha256": "7d37cf7bfabbe15ff572aac63af7c834ab2c04182e7a42e4699219a3aeb1d7aa",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/auth/presentation/auth.controller.ts",
+      "sha256": "ebfde73d24aa212b6cc7dff2896bf5d964ce70fe5911849e220e68520974ad4f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar-state.ts",
+      "sha256": "a32e2389dec9d8b3f2ccb7f02a6e4c3ba6cf29ddd5d608a384c6601ee66291fb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar-time.ts",
+      "sha256": "fa14c21ebdeec2d8f407c8a6fc9ebd6f218b44f0eb100c94ac355f1bfbaf56ef",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar.controller.ts",
+      "sha256": "51e99f91a8535f6dbb84ff64c13587fe78f4ab9d44bd88b7938f92338e0b12f4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar.module.ts",
+      "sha256": "254756dbb799ce955178de11375ee111613a2cbcc286d7056b8c8de5847ad1ac",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar.service.spec.ts",
+      "sha256": "869e6873df711e8c3147f3dd6944d104ffb8f810eafb9f4586f0af3695088eb9",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar.service.ts",
+      "sha256": "744f9244c57ed5aa5aa4055ec7d1c7064a45be9451dd0ee6fd5bcd2fe5c2510e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/calendar.spec.ts",
+      "sha256": "c03e0e4eb663f255127316f4fdc414c9d56c904e8695429c12ebe567dcdd7f48",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/learning-exception.dto.ts",
+      "sha256": "1f929dec7d2d04166bd5392a29bf7913a791ecbddc73561c0cf4a42d52553f4e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/learning-exceptions.spec.ts",
+      "sha256": "15b33c46f0035ae8b7233331ac99167be0507a567d8d723d352024001538f610",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/calendar/learning-exceptions.ts",
+      "sha256": "4ad111ce9f7d924d866a4fa85c1aa734ee96605464106f51ec54ccc2a55f6be3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/application/dto/class-chat.dto.ts",
+      "sha256": "806669a38e74c9505dbf9c1776a5747ff8981142d67c147bcea4da7a1b093a9c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/application/services/class-chat.service.spec.ts",
+      "sha256": "6338ee6b48a2e7265944eba9f385665d73d54591b279622cd6b706a2c8eaf202",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/application/services/class-chat.service.ts",
+      "sha256": "e217c94d47141d2a9e8783105e55af4cbdcf5d86d1d7da2b430847516bc8a1f0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/class-chat.module.ts",
+      "sha256": "fbf17441c664a9c3f40ab5feeb88b7a56838d57185e427e5dd562d76219e159a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/presentation/class-chat.controller.ts",
+      "sha256": "ba1efa16f9ebe8027b7a52378ad419abc8934caf1eeedfa16019070fcba95fce",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.spec.ts",
+      "sha256": "6c4330b5dfa60c3282d0cb7917cc98f5a3adc88c519fd13b10e5b4fcd5c292ee",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "sha256": "594af302d5859de8954fd9bd5d2f736ed48cd6e7ad7cc8210e16834bf2bd789c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course-class-enrollment.spec.ts",
+      "sha256": "a1174be65caff916dcfde33b257081be54ee10211877e90625873924c5a52e4b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course.controller.ts",
+      "sha256": "8d32c5bf1ca2fdf37ec8530ac73872e615388b0e33b9615038a3d56636b95a32",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course.dto.ts",
+      "sha256": "4d1d149bafa90d92fcdaa4c6af44382d141a565be01b0003354877075edbf05c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course.module.ts",
+      "sha256": "75bcebc1149f8a863da946b05c2c2634e13c94396eef33c92161dd9bd7187916",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course.service.spec.ts",
+      "sha256": "d953e16b81ffe421ac722bee081e86d54c1367d00bc2a5a9850bc6aa119c0ee4",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/courses/course.service.ts",
+      "sha256": "d49b9a350f5483349d8ddaf372512e627ef4d6b8d040fc5e899b65144f3a1e9a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/dashboard/application/services/dashboard.service.ts",
+      "sha256": "9d877fd9b179f3a2a462cfff8352f6a3744a94ac65d2f0504dd510e05377f91a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/dashboard/dashboard.module.ts",
+      "sha256": "d426b5cca5385487092d53c1c03f4058c24f6632f25f16bc08d6e8e72b36152e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/dashboard/presentation/dashboard.controller.ts",
+      "sha256": "a8862e9c2846bc596bc891fa1c8b8c9b02be96853d5d44dc1735a3cb73599bd4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/dto/attendance.dto.spec.ts",
+      "sha256": "20131d08ed0733fab356fb2802338006f9edb680f5315f42012710600038a5a2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/dto/attendance.dto.ts",
+      "sha256": "a137cf90f81c6cc62a94209f83d0bced1739eb1bebaa64db7319cbbf06d38118",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/dto/engagement.dto.ts",
+      "sha256": "2709dbcc9208ebcb54cbd9e5cd84ed30c748d136d9a773c03908c783c4899b56",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/services/attendance-term-concurrency.spec.ts",
+      "sha256": "207c8fb988a55dff88b7587e35d11134e18ba198d89712dc0304549e04b5d5af",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/services/attendance.service.spec.ts",
+      "sha256": "0e9e02938e5926debe3501baff718a43a24775a7ce530920539f91f1aeb9d6f2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/services/attendance.service.ts",
+      "sha256": "27dc829db6a0a7bb3716910d72679b460ca513fc8f898671c2cf5470d0f7cf25",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/services/engagement.service.spec.ts",
+      "sha256": "5fd3f2075101b73e9c5f65a15f32b2781772bad4b71f5f525c0fb1b723347901",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/application/services/engagement.service.ts",
+      "sha256": "178a7c907acac0415f01192f70edf4391d0221cc853f38e2f0389bf731ae8922",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/domain/attendance-time.spec.ts",
+      "sha256": "b396beccd1ca5305ba298177752ccfa549f5a4f6823fbba0e5cea59122e217a7",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/domain/attendance-time.ts",
+      "sha256": "815f26a1e6b4374198824098540c20167dcbf27232ef42535f9a1ac014d9f8f9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/engagement.module.ts",
+      "sha256": "7020eb500b74cead9017adf9af3e165dfa0896e9bad6b23f96aa63cbe1d35159",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/presentation/attendance.controller.ts",
+      "sha256": "b10819d32a9529488bd45dfcd0aaf8b28008eaeb8b712603669d83bd83064f2e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/engagement/presentation/engagement.controller.ts",
+      "sha256": "f0f2d572485700f6a15bd66d8a2f56a365de826a263865d19ea329cf90c20d38",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permission-catalog.ts",
+      "sha256": "68aa5dffb05fae2fb758b3fe99360c0d68332ed1996b229f0fc6ca0fbb222ca4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permissions.controller.ts",
+      "sha256": "0c605daa1196388ba29c95e668321bf5246fa8319a411c895e8ec46f08ad66f1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permissions.dto.ts",
+      "sha256": "ac14379e9179523acd951f426b9433cc56be7decdcfe1782848079bff9f19a94",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permissions.module.ts",
+      "sha256": "7262ce57976cba1c44ceabae21939bb833dc2c40e9d4619db2640166531e321c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permissions.service.ts",
+      "sha256": "c4fe2bc0d181b4e75c24c1124ae27470d5f472c49bb8d987c97f2b5050dd7277",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/permissions/permissions.spec.ts",
+      "sha256": "527623c7ca407293f14ac33d6da6bafb1821c879d4cb1f5cc79c4c3c06ca4b9d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/learning-insight.dto.spec.ts",
+      "sha256": "2545e22de3c08210192a655a25ee0fde48973509c187578ce5632e91481005f2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/learning-insight.dto.ts",
+      "sha256": "4c02fbd50674e474d647d5970f1f42791caeb7e0689196a31c2dd95170a20889",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/study-coach-read.dto.spec.ts",
+      "sha256": "e07fd020ceca08828d2433a136d6c37399cc29990b2e5903c3fa0a5f71c7828a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/study-coach-read.dto.ts",
+      "sha256": "b83faffb56effba671b27f33015f9db04ecae7a6e1891bf5361fe1215b8dfe22",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/study-coach.dto.spec.ts",
+      "sha256": "3967ac591a7abf0e5cd187e31a930bcec84dd386dc65e8c679c99b3dfd8046cb",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/dto/study-coach.dto.ts",
+      "sha256": "40d1826865a0ad1c3e76c219065a2146f0874451a9b94aa3cc5ce446a31ac91a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/ai-generation-job.service.spec.ts",
+      "sha256": "ca8e7d0b153d55090f5a0780ef514e677e9d2955d17a67d33c8782631ebfa6aa",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/ai-generation-job.service.ts",
+      "sha256": "2f6c8b50f81255e377d9ee3600b971903c439c075dd47b029380cbb6a17767dc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/concept-mastery.service.spec.ts",
+      "sha256": "0cf84411b27de4ba7a9b8943af7aff098fce85c8ab17a7f9b7bdeae85c499081",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/concept-mastery.service.ts",
+      "sha256": "16908a5dc87f79b622acccf5b6d0e56a0bb5c8594f16fe33b61daa695dbeb4a8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/content-hash.service.ts",
+      "sha256": "065ee4059013c00981b9ad734c5203101a40897a3d354d4f59ab135d027e45d2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-chunking.service.ts",
+      "sha256": "4aba58061e85987452396a171fabe0d8544e0a07a7f911e555985a4f0e12376f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-extraction.service.spec.ts",
+      "sha256": "34e5dcfc339df9010c9652d859c6facf0ee6d88bd5de384fa3c57fc4669c3460",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-extraction.service.ts",
+      "sha256": "d71a452e0bed32bae0c724b64907b82e21989e7314fdb2a7c80d323568e6b8eb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-normalization.service.spec.ts",
+      "sha256": "ba9fb98310997960bdb8277b1d3c7456b806e3908d45dc41fd398acd894d4a2c",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-normalization.service.ts",
+      "sha256": "8d311ff8b16113f7d8bd4d5f7383f849fda41eb2db96808f991a507e9528e305",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/document-preprocessing.service.spec.ts",
+      "sha256": "f775b07285f573804db89798c35981ea9c9dc8e9e73f5c2ac7519156dda8e0b2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/learning-insight.service.spec.ts",
+      "sha256": "c7fdf55f211d9a8ce46c4d1c1afec96dce75b28ebdc2c398a432aa5335806ff8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/learning-insight.service.ts",
+      "sha256": "b929437e5bb5b785fcbb9247d5a2670dbaf843cd4b94ad6e62163c629b285cd1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/learning-summary.service.spec.ts",
+      "sha256": "29c4ad52e47bbb98e0ad9d82e4c6f910b9bdd8a09401fb133df2f4ae3d7c9a65",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/learning-summary.service.ts",
+      "sha256": "3462a6ef55f60d7ab95dab3b682305d3eba7812bb321ea43b5dd2fb7290ee8f5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-bundle-persistence.service.spec.ts",
+      "sha256": "00dc37394e9129dbf52f0926a34bb48559442072d553bd90f006e42fcc91a287",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-bundle-persistence.service.ts",
+      "sha256": "37b5ca3b84b602c3966cfdbcaddc03aa542611360b62eaa18f42214c72c2a384",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-capability.service.spec.ts",
+      "sha256": "7af01b74d7a7211f92b5bfe33eee88da4655f3e15f81cccb7fbcf0698911f594",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-capability.service.ts",
+      "sha256": "88b57a818a747b3d7743be8f48068e4ed616f71fef462f3fdc1e04757da83fbb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-flashcard.service.spec.ts",
+      "sha256": "33b2322cddd958a7e22c9d5099f99f678ea413b193a3d4ce36f4c4df7b2c6895",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-flashcard.service.ts",
+      "sha256": "8d993cc381e07da88e58a316ea6b55fd8cef8ea2dd55475f2da5ae4052836241",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-generation.service.spec.ts",
+      "sha256": "24c37e2530f0ab46ddaf719e30df50013c9c69f875514bcaa322640147470076",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-generation.service.ts",
+      "sha256": "77540c913abfcf98b2c45d4f146cb5591d4d9cb6c840d09a2b351d2dba814215",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-material.service.spec.ts",
+      "sha256": "050d7a4aa814e0f69b40b0579b2535f09d6183a99a690f4d934d7bfbf56fd6b9",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-material.service.ts",
+      "sha256": "e9ed802ec0bbda455052de82f94300a5efbf2f831367cd05933a4c7058745c4f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-output-validator.service.spec.ts",
+      "sha256": "66f3b450710193c29504173c366e148a64277bf2c0f7ea07cd6a6df1e60405a6",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-output-validator.service.ts",
+      "sha256": "50244099882c4a1d17530b914396b22d09548fee69d43794c7436cdc8bf0586e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-ownership.service.ts",
+      "sha256": "a367fee71fe2f2b5264ce4e36f71e256caa9e67255f31c5a94052ba63e69e440",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-quiz.service.spec.ts",
+      "sha256": "d7820780168a4748f201514e2a68bbb9ddf40178a47fa52aa51d207b07fddd6b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-quiz.service.ts",
+      "sha256": "ac59ff86dadac2c8b815e1f3d88aa76a286a5f9b2df12a2afa4a5be5e1d6421d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-read.service.spec.ts",
+      "sha256": "27ffb412087e52f7047b10a0c65d18c0ddb1cc0aab385580b6b8d87b36000a0a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-read.service.ts",
+      "sha256": "758afa4a68752902c944991cdd773ab0aec223f1f6ea6a904742729b942ff7b1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-worker.service.spec.ts",
+      "sha256": "93a88a59277db8c8ff93a04a69426441fe16f4a4388cb03c8e2ce1509856b457",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/services/study-coach-worker.service.ts",
+      "sha256": "12040f7bb7565ec5fb0d7d418ecf6a35783d435464eadf787dd4306227ab5812",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/validation/learning-insight.schema.spec.ts",
+      "sha256": "2a9b8cdd14130eb717bce0483729cff6d41d16785c0a6dd6ba1e35775e69667a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/validation/learning-insight.schema.ts",
+      "sha256": "e981bb1230bb5885d38a36ea692c117b5f80799dfa6ed9a7a8ca87141643766b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/application/validation/study-coach-generation.schema.ts",
+      "sha256": "a1d3ae933f4f167fe1f7d13bf19ec2ea34272c3fb017ecd2f5f7da27062e52b9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-domain.spec.ts",
+      "sha256": "7da80a1270f7e359c741db702a9bec9ba5632e882f94ec581bebd40564f1da91",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-domain.ts",
+      "sha256": "ea0b3dbb6a839b96405448f9cf7dc871cb51b72d41fe43f9eecaef526b0333a2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-mastery.spec.ts",
+      "sha256": "cd7f8fc58932f18d217467a12343966ecfe0d0e121fc766f08933275e1918c62",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-mastery.ts",
+      "sha256": "9c7558827667f55ae0f81b1a7e3be59680d89f714f1721e39710eb874fa27b8b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-processing.ts",
+      "sha256": "45e0c92c10de2d9395ea708eea4b27cc77bd1245f42a802ba97affb08154cc0e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-quiz.spec.ts",
+      "sha256": "7193403d73487cb7a790b76e12b58aaec47af7d2680371c65591fa2bdcaa8ad1",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/domain/study-coach-quiz.ts",
+      "sha256": "41298d7cafb875de899f216c0342bf3f57abd5427205d066d8f4fa45e6fca0e6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/infrastructure/gemini-learning-insight.service.spec.ts",
+      "sha256": "86dcd8297ecfdc5bd29beaa737eb7b5b0628acc02294b0f0e9eba906a7f68dba",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/infrastructure/gemini-learning-insight.service.ts",
+      "sha256": "4f5568c9646dba4d602cf41633db1ad3690d245a6f1cc8e2b92b8bae0e1e54d6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/infrastructure/gemini-study-coach-content-generator.service.spec.ts",
+      "sha256": "8750ce1bfbb9fa2990627d77957e299dfccc695810acdacc1923935fd94b4104",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/infrastructure/gemini-study-coach-content-generator.service.ts",
+      "sha256": "471437538cefc42ed37c9feff1b5f1db8f1cd2a4b11350fece57c10792e4b02c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/learning-insight-test.fixture.ts",
+      "sha256": "cb303ea3d4bc3be3eb5573cf714513ed609f5226c27664bb5377ae78df941338",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "sha256": "d6c6ea4b46613b7037a100c96f50ea3dd7016a45a5c357a498e69afb0e984617",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/study-coach-schema.spec.ts",
+      "sha256": "af33da735694bf31258ce43c68b255c999102f652ee307a68f669b681a41f800",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/study-coach-test.fixture.ts",
+      "sha256": "d8ffa1028d3619912c1a8e1d60c071e0e8e3673b6862737d9b5c3051ab37193f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/study-coach/study-coach.module.ts",
+      "sha256": "ee32fcdb20028b741381a552343031aa32608be4e30479f3229256bf6dfee5bb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/create-parent-student-links.dto.ts",
+      "sha256": "5e0b422295e84365710bef3a8df7d9fcfa37aea58ec08eed13e99ed3ef417371",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/create-user.dto.ts",
+      "sha256": "7cb6c8cd39f80b95e91eae506c17989dab374475ae006f324c76b1ac834222d0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/default-password-settings.dto.ts",
+      "sha256": "61d84b33b5c518ee80ada322a031782b02413407627dd9264d7494438a80cbbd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/import-template-query.dto.ts",
+      "sha256": "ce9a95236ab2d127cc14476bc74b8f54b27813cc36ddb6f42717ab680b923c59",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/import-users-response.dto.ts",
+      "sha256": "419d050a3df2ee30763840507aa0e589446db0d5d2b5c1a338f3b489eabbacda",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/import-users.dto.ts",
+      "sha256": "cc863c41fde55e4ec78e5a3b214928029b0f3ecb7839f76775b351a2b37b706f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/list-parent-student-links-query.dto.ts",
+      "sha256": "3d7a7dcb063c0424004718daf21794106549ff92a152d9993decac186a08cadc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/list-users-query.dto.ts",
+      "sha256": "d68e2a35bb6710d26d74a4bcf79ef93dad387931ecdc04026a3817ad0374a62e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/parent-student-links-page-response.dto.ts",
+      "sha256": "a0f73b8f823d268f4359d60596d9bfb981e7e5c9712836410c4c68eb2bf9919a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/update-parent-link-settings.dto.ts",
+      "sha256": "5b2a7d724d313b936ebd415170296f35a543b64036a4e57792bd3ebe167d7ed7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/update-parent-student-link.dto.ts",
+      "sha256": "34ea35f6048c4b3e95d127471e4a65e4d020bdf63561a1af7bf017ec8095f210",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/update-user-role.dto.ts",
+      "sha256": "82219381dba719cc3d7cd19cc702396867119f16d9ed775da544790204342029",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/update-user-status.dto.ts",
+      "sha256": "e92c10d355ba4c9a2456e2d5ceb8371df416a2440eee9d0cc585a6df9d2f9c89",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/update-user.dto.ts",
+      "sha256": "dd4f18e847661e5d8d71dc6b4a3e5945031e799d3d0d4a10d6cfe5343049339e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/dto/users-page-response.dto.ts",
+      "sha256": "a140d6113eb0f38f0173433ac36974e49fcf09893eade3903a28d52fea8f0676",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/services/student-overview.service.spec.ts",
+      "sha256": "199f56ed52e305ec0b3f55b067efa70e5ecd3aa93ba213a157bf8cb2badd7f48",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/services/student-overview.service.ts",
+      "sha256": "806d308725c06d26013f56823d0821e8628762f4a80f2e6db40f69edd6bbbcd4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/services/users.service.spec.ts",
+      "sha256": "98aa0079f687b5ceb9a2bad3761e53ab4f3fb1c1e16e8839c57d254caa064aec",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/application/services/users.service.ts",
+      "sha256": "37d348bbe6bffc42e8a2b52b01e97d3625d1b521b30868697dfbadfa0d2b5f17",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/domain/repositories/users.repository.ts",
+      "sha256": "adabc19bd1ad75b2d87e0d5e95376e9588130063e117e945f32f5fd67eb084b9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/infrastructure/repositories/parent-link-verification.spec.ts",
+      "sha256": "38ffb348ff3daee0679c86cf551e99e303bd22d134459cbc129dcfde3bea2cf0",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/infrastructure/repositories/prisma-users.repository.ts",
+      "sha256": "84ce136f0cce8ff3f722564ae73820d6fc2e2d31dceeb601a2a2ef98036da7c6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/presentation/users.controller.ts",
+      "sha256": "4412e7abc46cdf6e22818f69291a7ba2196cec349271d23f4287f8273c89d691",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/modules/users/users.module.ts",
+      "sha256": "bbf428211931f6ff379dbdb3d4ec6d48cd3857c1ccb9b9bdd08c07d032510ba9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "src/study-coach-worker.ts",
+      "sha256": "4ac71594e622bd2671ef7600f1aa4021d0e544708f0f9e9b10f6f24d086abacc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/activate-pending-users.ts",
+      "sha256": "433c81d9c2e29bca07c253116c41ff7ef85828a5b0ec069cc226e458fc0df111",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/atlas-triggers/README.md",
+      "sha256": "1d7e08ae2ebd3ebd1cec52097989e9011a1568353c03b33d752b4c9176c0aae3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/attendance-readonly-audit.ts",
+      "sha256": "d0e74a665798e3bc1006be45cecbe39127e3ccd091da847fe430e6f19e992816",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/audit-assignment-storage.ts",
+      "sha256": "04ce2060ac236236e31ff4f9345c5dac9bc4c86d969a7253fc3dad6322c9cbe8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/audit-study-analysis-insights.ts",
+      "sha256": "d410c5a3718bd2fc9ff14303f2d2c6c0c5b5cb4e3ff5f66f2ef27e9b2a6587a0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/audit-study-coach-production.ts",
+      "sha256": "88b7edc6533e5fb9c46988a6331c705350dd8cfcab0af2741b0cb5f434d719b4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-confirmed-topic-practice.ts",
+      "sha256": "c5a40c80e4452a58e1ca4dc3408ceab96f1bbfc8369e205f76a8630c5e4b9aa7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-parent-notification-students.ts",
+      "sha256": "3257e263c1e5f0fe3498426060f470c12cdef55712b5b557c7a0cbc73a0040cd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-search-keywords.ts",
+      "sha256": "2166091aa53e480ffcec52ca0e90a89657cd13c4f6d68bfcf90ec74af7618dd1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-study-coach-foundation.ts",
+      "sha256": "35377e006dc30945b8206bbb01d51ef0d93a74e5217fe5184b1f8412baa4d47f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-study-coach-mastery.ts",
+      "sha256": "3fc3cc84377be3dbd433a98a06b07f31e531929ab087e24d45d17dd9f9d2c9d4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backfill-user-audit.ts",
+      "sha256": "e3083628b877e8c3924548403e9ab17ad5d84a4b09582fdd9aa2a0f2c56b273d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/backup-unified-gradebook.ts",
+      "sha256": "5c113c9dd98c8a9c440cbff3fb787cbe03115499b0bde2c759d2655c0ea1d487",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/calendar-readonly-audit.ts",
+      "sha256": "a9204b33bbf8a8e70472d6a79fb13a5b39f2e854b0e46e7a384e3b27b35f0fed",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/course-offering-readonly-audit.ts",
+      "sha256": "1dce3f6a0b5ccf7d38f83fd26a9117fcc47c689bf6f456280dd99f9bcb08f038",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/course-resource-readonly-verifier.ts",
+      "sha256": "8820646cdc9e61254600f839c499adc42b13c91054645ab21e3c56b10372b0e8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/course-resource-storage-readonly-audit.ts",
+      "sha256": "7b17add7cff115bdb4a296338c574f0c0b034ab4c8638de87e2e92dc270f95d2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/create-admin.ts",
+      "sha256": "b61d16e75155a24f3f43ec1aacbead71f70ee9e31b4fe8fc6b4220d5a6148199",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/ensure-exam-class-analysis-indexes.ts",
+      "sha256": "1f6c358b62744d0062f5f36d4f936a67b897c20d732387a7d004d3ace2c616fa",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/ensure-subject-support-cache-indexes.ts",
+      "sha256": "1b594af1dacd7e69e94456aae351774452c7c6762c8410ce6b1fac8447bd73da",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/gradebook-db-readonly-audit.ts",
+      "sha256": "1a84043e3ca1fe5df4ad852794e40afbf8f4406b64682e9103112586037791af",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/migrate-content-structure.ts",
+      "sha256": "1e80d72e807bd032288943b4649f8860996bac1217993f71ef23bec2f9c89b44",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/migrate-study-coach-indexes.ts",
+      "sha256": "5f5b15105845c1caac950647983c328787bbe5c144f945cf5b497ed89d756633",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/migrate-unified-gradebook.ts",
+      "sha256": "63d249e61525d0fa4a926f58a2ba450a6db7113d3b063ba0f7242e97b1f4bc1a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-assignments.ts",
+      "sha256": "17f45295558b72aa2683cfca2ef82c2cf30ee661e0773fd5ccb8a3c00f943333",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-attendance.ts",
+      "sha256": "4f742db98ca2f89800622ddd4e15d753ae520a85ea5719f7953ca1e9591b7da3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-calendar-indexes.ts",
+      "sha256": "d4eea1fedfc052d2017a68567d2c955045c4811cfa36c6d525786f13a017e868",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-gradebooks.ts",
+      "sha256": "74c81325d3833bb41796a2b29f40ff2b74037c58fb7a0c34269f158bd7bcdeb3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-internal-results.ts",
+      "sha256": "ae2fcc95cafbfa720de577989566c63977abb9796efda34fe898fd4781b36cf8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-learning-interventions.ts",
+      "sha256": "bcbc1cce99dcaefa0ad95b28a02ae86f211050e90e445797e21762991bb3406b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-learning-support.ts",
+      "sha256": "f78b4335921781ab61fbeb0f9731eb2ccb83aea8edee52f8aa4a344cc26d061a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-progress-completion.ts",
+      "sha256": "aa3500b256e66564c5486a9a3b619f8339fe35e7e761491dda9371dd72e65300",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/prepare-study-evidence.ts",
+      "sha256": "c7b51d08cb1dbff04d8133e806b0c63960ca7f82e82d12639f0a55f35c573cb5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-app-access-readonly-smoke.ts",
+      "sha256": "1b278277a1bb757104832e4257e142ed976adbeb24b1e8d860811a2e31f9dc5b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-s3-access-readonly-audit.ts",
+      "sha256": "94d4c21945bd1ab750e73072f98fb53dc32b28c470dec10359b07cb3eac1d5f2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-s3-expired-url-readonly.ts",
+      "sha256": "df231104bae1c2900d29f60bfdbc1dc3fc0a6dd942057764ae9ae83dad2e0a5a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-s3-policy-change.ts",
+      "sha256": "47bb89396f57d95a267091bb12f19e8395044d4ef8056f2fe146e581decf4095",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-s3-prefix-baseline.ts",
+      "sha256": "0f023e3d8784d2aa1f2a09cb1e5f45ace6dca4fc0e07b7bccdb2e505f3407dbf",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/resource-s3-real-file-smoke.ts",
+      "sha256": "7a36167845f5641a40c9e0391fd7de6afa51fdc2be0227981626277b16e1aeba",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/schema.prisma",
+      "sha256": "8b0460d05e12186a468658613ee822862d68783aa0c841316dbd2c6f3a5d7174",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/secure-assignment-storage.ts",
+      "sha256": "fb852a3c0f7643333db02f45b984667b32c9df37d6b0b30e9115c13c4ae88e73",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "prisma/unified-gradebook-post-audit.ts",
+      "sha256": "326bea0f6fe694dbd2af9c20b603025fecc5a556babeed60e976a645877591f5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/ai-question-approval.e2e-spec.ts",
+      "sha256": "d0254bffa8bf9ca3bd8e07fe6809b1e662f81043299b8a9b881ddc8464714aff",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/assignment-s3.e2e-spec.ts",
+      "sha256": "7bd349a85778832443088e203187b9ea64eceb90a07ebf9285276b518f7e30c5",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/assignments.e2e-spec.ts",
+      "sha256": "1694239edd02a6ab64428cab280e0a1149f038a22b33887da6cc7de437ec1ef4",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/attendance-sessions.e2e-spec.ts",
+      "sha256": "b3a4c47f06470ef7a486d1699b4b799db3d4c7a4717d603ade92c84310e95eda",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/calendar.e2e-spec.ts",
+      "sha256": "d58c98544940a6d71861baab6c7ef0a59fc474557cd92365e553fdaba9c154c2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/content-http-s3-smoke.e2e-spec.ts",
+      "sha256": "a9d3e87f6354bd934c6103bf4b5efa71b5ce1b2f233601568b3e0f589bb66d57",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/content-s3-smoke.e2e-spec.ts",
+      "sha256": "5bd3e84c6194f5ef0e3cb18335331d3fd4e321ae8a9c6254986d10443ff5af89",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/content-structure.e2e-spec.ts",
+      "sha256": "52f9a0ec1c069f2f5b4926b0d0d3d0d7d5f4110356dac46e98266138fda651e3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/exam-analysis-ai-smoke.e2e-spec.ts",
+      "sha256": "0e181617036a00126e8fca246c980bd22cd9fe8b20d4acb8f8c4a185a6f11498",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/exam-class-analysis.e2e-spec.ts",
+      "sha256": "4a6e9c49aec619cdeb16cbbd81f17f6306c5c10a40a2dcdd162c1522f8512ffa",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/exam-completion.e2e-spec.ts",
+      "sha256": "ef0082adfbd73e1cd5332a29f1b66d390b8490324efb6c67641a6f7db1acd57a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/gradebooks.e2e-spec.ts",
+      "sha256": "d101cde7faa42a99b055ed9a3429934093b85bfe2ad01fb150b7780090a5aab0",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/internal-results.e2e-spec.ts",
+      "sha256": "32c249d6e000e4f07c90116140e69b80f718fbfb3fed6d116423b543b004eb2c",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/jest-e2e.json",
+      "sha256": "f2500530efc7e2316af092b718f70659263cc10cc5cffcac6846c3f1c5c2d162",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/parent-child-overview.e2e-spec.ts",
+      "sha256": "3497cf54eec8d223f0d33d60426866ea0dcf8f8b18eb38643c30b7f68bd3c482",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/progress-completion.e2e-spec.ts",
+      "sha256": "96d69e198e3c9426abb6989b999db293fa86636672530aa9e42380592ea0e686",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/ai-failure.e2e-spec.ts",
+      "sha256": "870f5b6416dae25e3e564d33c1b9bd6a3c2434b662bcb2306b58a8ee722aa264",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/async-worker.e2e-spec.ts",
+      "sha256": "d0ea230fd2100bbeeb7c43f325b29e1174d08b49848f77b0f3142c082ba22eac",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/concurrency.e2e-spec.ts",
+      "sha256": "12a4b8c658707b94a2d79927429951ad11b356261c367c221f83be8edaa65f9d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/environment.e2e-spec.ts",
+      "sha256": "ff7555fab0961cbdb26ca27f464dbfb2ad4893d48123388198133d4d129871ad",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/explain.e2e-spec.ts",
+      "sha256": "da5f13c55fe6f32dee0215e58509126cf711ea0add3940cb721bad965c3fd8b7",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/gemini-smoke.e2e-spec.ts",
+      "sha256": "10a0f8b6fa8691e615119ee464dc4dabffd095f365343f8b069e36d47c9bf51e",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/http.e2e-spec.ts",
+      "sha256": "fadf03c19b5d5c7269633f00bb23f3454d78aa3357a71ea1121568ff26344c82",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/performance.e2e-spec.ts",
+      "sha256": "e41b9be9e07b3567f06c9171f13970bbb11fe4706b31c923d2982b7b1672f8cb",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/s3-smoke.e2e-spec.ts",
+      "sha256": "2e33124804f37a5bd13f715f1cfc9f4ccb28f2a6009fd8f63e8f8c878bba7bcd",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/security.e2e-spec.ts",
+      "sha256": "def60b71343cf1d4742cb6e16ff9263f6f86c9809aa5c20db7a4994dbae2d5fd",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/staging-environment.ts",
+      "sha256": "e8c198e378aad248c1ef7e03503d0931e228cef9ab678e60b5f8bb02a9eab957",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/staging-harness.ts",
+      "sha256": "903cc31fc5560ea0a7e66b1bb0202a9d9d3837001dabb3894a5d3973a5acd057",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/synthetic-pdf.ts",
+      "sha256": "a310cb9a07770df34f00e133f193beac6b9db6757cded205d7e63d24e7f76d80",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-coach/transactions.e2e-spec.ts",
+      "sha256": "59b8c251705d4063c17635512559495828663950df2f7bf06df68e3c148e7be9",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/study-evidence.e2e-spec.ts",
+      "sha256": "640d0f3eb0edc890d5aa73ddcace3dc2b4fa0cd4646f85aaecb99ca006f66f25",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "test/tsconfig.e2e.json",
+      "sha256": "52aee2f9bd26ee3f6df5aef71ebaa4d5518d8bff80958fd6ab93afd8121bfdc5",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/about/page.tsx",
+      "sha256": "14ccbc20007059aaeb25663b58043283a677e466e8b4c2ef28dc0bd8e7a6edf7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/academic-data/page.tsx",
+      "sha256": "183738148c00dd97bf2c3e016680c8b17e79377b59eb9d05e97fd43c817f6b74",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/accounts/page.tsx",
+      "sha256": "2d05128a43335451b6d8476ad445669f7dc76ce2d9c1a21afaa67a838fb9e71d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/classes/page.tsx",
+      "sha256": "4ba3e510359bef0a296037f4902a746a0924f705473aeec436c46a8898b5a1bc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/course-offerings/page.tsx",
+      "sha256": "e88445a6e18d2e903cfa71dc07bf52c07da3bc831c5a0981fe2ed01728c9f8da",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/dashboard/page.tsx",
+      "sha256": "9f650acf225b1fe593711d3b1f2923a3b41c81fc41f5f43a8e74b53c65a5c69f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/login/page.tsx",
+      "sha256": "2591fd13b7cd30678030ebe1abd69f0e595a453e7e42847f34ba9c09554ad662",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/page.tsx",
+      "sha256": "da8366f013dae2d8807c223e09cd4d9b41d6c1ad0c3783015e03f54c64333f78",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/parent-student-links/page.tsx",
+      "sha256": "cf4705da34abb4818235cd764e27f207d2cf276ae37715ddf65a384e36fefed9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/ai-question/page.tsx",
+      "sha256": "ca8fb0c6ca3619e56e86c54a9434991a24ee172992d2dde638a6224bfa3b3d18",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/attendance/page.tsx",
+      "sha256": "718a558993ab30fd4844b8eb3e68a36cce2439f9a252dce4401aa4e86097198d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/default-passwords/page.tsx",
+      "sha256": "2e2a7ee567764b8ee0e2bf85c4f7a1bcacd1a0a7bb59a2aa55cd94ea2e0edc1f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/notifications/page.tsx",
+      "sha256": "5efe87a3e057880874693bb51b750601331e0737edc81c7a266c9cdf7919c047",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/page.tsx",
+      "sha256": "ead8f6fc18af55feabb2449bb3dbe239171e09db91755dc015f0841295f834cb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/parent-links/page.tsx",
+      "sha256": "0c62b14d4cbac2415794ecbec35ccf7a5dcf0fe1c8946a8089e8550b0c5f0d2a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/performance/page.tsx",
+      "sha256": "940b6e78cc57405d4ba4a96b8e647d6387cc23e3cd2f3c703fb763b1ea4193fc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/permissions/page.tsx",
+      "sha256": "d755c92d1de3fc0d47e9140757d9c1c4f7e33149dd87d4a026fbdd2c4a01c04f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/security/page.tsx",
+      "sha256": "3bccdaa167a1715a0efb4c5b3d3f374897996377c37921c487ee22aba90f063f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/settings/sessions/page.tsx",
+      "sha256": "cd1fa8bf02d69c448b791ec41d8fecd378d6f3cc3fca3975f891415c73402e63",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/subject-assignments/page.tsx",
+      "sha256": "abe867f1d7e6b31b127285bcdf485fcc29730b4bf30f24866ad4d72198c7268a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/subjects/page.tsx",
+      "sha256": "6de581001ea3170bc9e1fddbb3e170cfe34958539c99d63330ef74c1576d8ae9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/users/page.tsx",
+      "sha256": "4df13fa60a529d3f2fb0c23546e4fa12d2df38814c281b19d13370b1e0f47492",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/users/parents/page.tsx",
+      "sha256": "d886e048a59014cc5e587e092a7aaa6830f1ed2e4f2720b0a588977fdc8205b2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/users/students/[id]/page.tsx",
+      "sha256": "a12235253f5762bf83f9d8c109a6e3fc666affe105c3ed2ae2fd21f8ca19b4e5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/users/students/page.tsx",
+      "sha256": "57cd02d760f4d75fe5de8c1c9959b4a0b0a70496cfbd4bc51d8fb2d194f803a3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/admin/users/teachers/page.tsx",
+      "sha256": "b6ccac194fda4d56a95668623c8b91acd6ccefe718dfde8931bac2813345cf6e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/dashboard/page.tsx",
+      "sha256": "b997a45f423ef64b3ffa91ffb9b06742a08e6964feb0b58f6d02d30474d73a7a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/first-login/setup/page.tsx",
+      "sha256": "161166cbdc9386ee1643b33d03495103d2e35523bdfa8822b691fe76bf8b52de",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/help/page.tsx",
+      "sha256": "006c8cb85350d05aabbf7efac2833c1a67aff0c69dfc23986da951a417136b16",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/layout.tsx",
+      "sha256": "9dfba687fe5a43427521dcdfc8c3ffefcf89ce953b6ac64a90f0aceccdb7ecf1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/login/page.tsx",
+      "sha256": "5ee0d427cccd4a54bcb8beeea02b6df420b29e66b597ac77e00df7f93dab0dd5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/page.tsx",
+      "sha256": "f8192a2abb178169d24f7423e3cd06cfb36e964b2f0ece442d14de3317dbdd83",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/dashboard/[studentId]/page.tsx",
+      "sha256": "4003b62849e935621a25639d8781bc5d213a3148abd544f5da4354a7667a739e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/dashboard/page.tsx",
+      "sha256": "ea41fef6c157d3513476248e3210c50f068cf1635bc2e240d9674eb57286caa6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/forgot-password/page.tsx",
+      "sha256": "57143d6373f2f2c16e31e0f4b2e0295756382ad8704f3266474876a9ec198850",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/login/page.tsx",
+      "sha256": "6ea95fb1dde8919144a0ce7c5574a2e73128558df8a80ac1839554f5e55da193",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/page.tsx",
+      "sha256": "b2dfd9049d34c01b69e0c5b878c27983f996d8563ae61647cad04a4345d60492",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/parent/settings/sessions/page.tsx",
+      "sha256": "784bad9bb497d172761ba20cb59a8536f5e39ced70d4cd9f9f94088d3927a8da",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/register/page.tsx",
+      "sha256": "4b8b74777bfbc29717dc5605382d449612703ae5c435eb2a757496cd14069733",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/activity/page.tsx",
+      "sha256": "52e51913c0dcd18d00c072517c0699b2ae1b78b3e9776db68d102a6236427d99",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/assignments/[id]/page.tsx",
+      "sha256": "c5d45c18e598e334e1987492e63b0ba1e5ee537f2e72d0ba0bcf730f0ff3e459",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/assignments/page.tsx",
+      "sha256": "da2ea58aab90fa86c6cfb7facfd5ad61ea1999623c80f3aafe3ba25889a300a0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/attempts/[id]/page.tsx",
+      "sha256": "14bb726a60a2a91ed8f8e3e47aef7adcdda737dbaea16c292aa3e7df647143d1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/attempts/[id]/result/page.tsx",
+      "sha256": "51c8186b0784ce8a92ae887a976dad8642d487541c0cda09dfb50b807d653731",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/attempts/[id]/study/page.tsx",
+      "sha256": "af140bee17643b500caf93ae702d986b58d897f106533ef18b3e7efc31417565",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/calendar/page.tsx",
+      "sha256": "2e4f52bcc605086241e0844d39dea67dae057f68d2998a401c15b89b96272b14",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/courses/[classId]/[subjectId]/page.tsx",
+      "sha256": "79c2826bcf81627517ed54629fb6a5e12f9b426f6ab6f836157298866bdf6616",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/courses/page.tsx",
+      "sha256": "e1b8325eab60e8dedd3e6e07ce77d82d63772005ad057cbdbadeae0c916fa67e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/dashboard/page.tsx",
+      "sha256": "ed53ca299ea18ad634bf211ddfd6c0f15e3d48480f24f67535a45a1dbfea3937",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/exams/[id]/page.tsx",
+      "sha256": "1be4c45779deaddc487110eae7b3f42aa718b346909d5bb901ab1bc5e562b787",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/exams/page.tsx",
+      "sha256": "fbf5cd3712ce467f185e13e6fd59486d0f03366273efe685e24fbe50d6dd47d2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/forgot-password/page.tsx",
+      "sha256": "f7547633d06706060d81df60c8eaf174a3849a5a0c372bbdd27a7c978d009be5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/grades/page.tsx",
+      "sha256": "a0d1bc8810349dd1c7ffb0871e6fba5e2c5f9126f6c1081bae861a3812302174",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/learning-plans/[id]/page.tsx",
+      "sha256": "11e7bf0c6625d03cd23548fb0ddee18470dca844e9082ca1080dc5560b7a78b1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/learning-plans/[id]/practice/page.tsx",
+      "sha256": "d265d8b043a86a26873ab009d834165979264ef6ec3870af4b249e2928087b57",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/learning-plans/page.tsx",
+      "sha256": "745871f6e522202bbbbb27c1e6f296ccdd0527bae1b5edda1789730b7818d989",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/login/page.tsx",
+      "sha256": "304885b39c44cc6468e4ebb8e55c504050e162c7b2d4a6046e12eda11886ae00",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/page.tsx",
+      "sha256": "7551ddb5226354461977e56f39c47733816f84e4b532890b0c1df51dcbc03eb6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/review/flashcards/page.tsx",
+      "sha256": "e4c7befe011692d5aeffd467061c683f3e51852d49f37be4ddf1f36d0a92c173",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/review/page.tsx",
+      "sha256": "64d1bec8862170a5ccb3a04477bd3c947490b680da09f05df56546ec7b9ec40b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/review/quiz/page.tsx",
+      "sha256": "08fbca4a791c6b4f771016c4812ca8b7d834a738810eb3c864d37ca31c5efa0e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/settings/sessions/page.tsx",
+      "sha256": "f0dfe2628f5a7928496cb1c1ddf0cca4b6eb4145cdcaaaa7c9aed72a5a564400",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/insights/page.tsx",
+      "sha256": "bb122fdcee5ff907dcf7389b0f3e827190db2f79f3d59add2f03c557f6edb768",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/mastery/page.tsx",
+      "sha256": "d70a4b105daafb4e65b565c818f2d7b9c83be8f8a67e5f6c25a9bd4186f59822",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/flashcards/page.tsx",
+      "sha256": "2ad8efb6634f49a838b524d02b0ed7499c3374381aefdc5e1c4a7b562be32357",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/insights/page.tsx",
+      "sha256": "3bb5046fe5dd6bf7afa12a671c50fffb07beb561cb564307788a6bd7f43b4026",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/knowledge-map/page.tsx",
+      "sha256": "5b4681e91bc93b6f3c517e501af31d251e3551857fa8effdd569b673d90fd9e9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/mastery/page.tsx",
+      "sha256": "ad9dcede6f437e69e1c1f983d589e6dd5b335d40fa474597139da0cd3fc2ac0e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/page.tsx",
+      "sha256": "301499d315331310e30f062411bcc2343892a454b335226bc394128e18afa667",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/materials/[materialId]/quiz/page.tsx",
+      "sha256": "874386fc364d2befb7a0468707911143355b9e47388c37444924191ea1d6e241",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/page.tsx",
+      "sha256": "ec0b61316115718a81f90e920d6e272f3589f78ef01e7d40963d8537b4457ecb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/practice/[attemptId]/page.tsx",
+      "sha256": "107979dac41679ca1056fb479950c155fcab7512410ae7a08b04f87dd1e68967",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/student/study-coach/practice-results/[practiceAttemptId]/page.tsx",
+      "sha256": "f49c41e4a181f175e05817249d0f2fb394d5c78656b16469250f42ef68395114",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/attendance/page.tsx",
+      "sha256": "22a46675b1bfe4d3c6a53682644863dc289fd21cf0c3fdac4ede5a9b9090aeff",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/classes/[id]/page.tsx",
+      "sha256": "6b782aa5d4c1102e9885b745c14c3ad939bfdf1373dbf78a36b24bb19de49f81",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/classes/page.tsx",
+      "sha256": "78438933e126994c9cb2c6b27607a52ffb875bbcf66a152246f2b1b62b42cd20",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/cohorts/[cohortId]/page.tsx",
+      "sha256": "7f13bee1198c2e78368f3abbd80d382c714d0d6fb04a9bbf55ca27928c43a5ef",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/courses/page.tsx",
+      "sha256": "dcd0c4374e75efc8c109b4eb04b0f8a4ba5ff93770316a87562330cd80fdd7de",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/dashboard/page.tsx",
+      "sha256": "33d30ecfc65db55e230c215bee92f21e2cd4824454436a3481c2ea95ada168c4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/analysis/page.tsx",
+      "sha256": "20db217464499cf101df570af3759e1e927abcd9428e87a841dc3bba628efc80",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/edit/page.tsx",
+      "sha256": "0e4f0d99c94cbb716f06b1eef6adf45006027e40c4f7c740ee38c5374c9d02cd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/improvement/page.tsx",
+      "sha256": "9ef20bf948aad0445a2ed382c0971b0f19a021877a9be79e4949881b4f244adc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/page.tsx",
+      "sha256": "40ba2c60c1ff9ca39a8bde5b0b3773a5bef13dcc6c3dfcaddff4dcc7be63e570",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/subject-support/page.tsx",
+      "sha256": "6feab8a4d1b0b9e357ae890589dd8164c6bf75fc5a7753d040c88df187300482",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/submissions/[attemptId]/page.tsx",
+      "sha256": "564a0ed2196cc6fb97f0d7fbd74b3519d0823ef2436fc8854cb8ff04ae0be479",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/[id]/submissions/page.tsx",
+      "sha256": "94c32576195f477e075eeb4f04737d10840bd2b288034a09f1208366afb5cd24",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/new/page.tsx",
+      "sha256": "3756f31876e577c1d51d62a143503a790bd4bb0571458a92c58325c3922b338d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/exams/page.tsx",
+      "sha256": "5a1746a3be8f0254c80fd13f3f4b860776079951496e77c098fc6734c995aa45",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/forgot-password/page.tsx",
+      "sha256": "27a7122450e3f1a299d5ca4a45460a90e87b1691676bca4b73b0b22481d0e6dd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/learning-plans/[id]/page.tsx",
+      "sha256": "335f1040aadf57cd0faddfadcabede5a7cb397ca84679be73cd1f1447868f5d1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/learning-support/[classId]/[subjectId]/page.tsx",
+      "sha256": "fe9032ea7328504d84e46e09abe688c6dd03690971645aadc240de53e5c5c7d0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/learning-support/page.tsx",
+      "sha256": "c73de489fdf06329234071b6cc46b8a2bfda6a844e0e80701029984b5000ab9b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/login/page.tsx",
+      "sha256": "9cc3337cfa9ba1f23c0c43bb673dba6a480cec80ce9a7f50210cc7775372624b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/materials/page.tsx",
+      "sha256": "515067f80a0b3fb9b921eea4b09f138cc092e4379a929e9d94e756324e4821d8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/notifications/page.tsx",
+      "sha256": "3decdff104b1f3c4353706b6677f381bdd3c9519d6967072143df47217a84e4b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/page.tsx",
+      "sha256": "2ff7d6868088b12b1be3e3ac879b96c9e6186543c2c4f09be649473e2783f987",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/question-bank/[id]/edit/page.tsx",
+      "sha256": "a88a1ce281ed0a9b7144e14bf7f69c81f659ac0ab4a5405deda9e96632bc4286",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/question-bank/generate/page.tsx",
+      "sha256": "10817257594235b8b8329feb5450b97ecdef0e77342c5239c59373c45a3fea5c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/question-bank/new/page.tsx",
+      "sha256": "bb5763c792902209977742a26fffd5ccc4798202b380a4c170cc085eb82d5c72",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/question-bank/page.tsx",
+      "sha256": "02f913a97048ba5b4fd2685c9ead1fe78c01804a17530b8317b4537a9f3351d1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/settings/exam-defaults/page.tsx",
+      "sha256": "b4b59e97f7e4fb0c0ae97882f186cece4778b3c47b8182c1f9120903916a3465",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/settings/sessions/page.tsx",
+      "sha256": "ff4c421e8c8f4dd360a766ffd0ccb5632e9004896be672e49b44e745d023f455",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/students/[id]/page.tsx",
+      "sha256": "b2764c703a2cad5c1f4ff6653dae8087ea4d9209153fe87fe6bd13fd13315ab6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/students/page.tsx",
+      "sha256": "00fb8edcaec644218aa74c1a02cc9a599b51fa954cd4474eb488d9bcb94498af",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "app/teacher/support-requests/page.tsx",
+      "sha256": "3b7e955e84874575e68ad2f9d6142359e020147edfc5aa2ac3279d821616d34c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/academic-data-panel.tsx",
+      "sha256": "ed01396106eedc64a3bb7e4009ad1de1cda97831ba0dbc8a6c47151bf389a21b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/account-management-panel.tsx",
+      "sha256": "e25cf445103c8dc73cfc72a3a26aaa81dc8963ca2740ff0922c5d97c64ac8ca4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/ai-difficulty-settings-panel.tsx",
+      "sha256": "60ab1000ca4bc6bc04298d9f9027132a1790f1029e851d5205f5d7361872a8ce",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/audit-actor.tsx",
+      "sha256": "7591f337bdc079a7f04a99dcf7c0238bc0e6facfbc8d9f4388b330f76419870f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/automatic-feature-notification-panel.tsx",
+      "sha256": "4c4aa3545b28b9d03c35321f9f6ac73ea1582402fb304ee90b265d6773dcbc88",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/class-assignment-panel.tsx",
+      "sha256": "690c73c81b05fe03134eb09ecacadead522e5358206df9bcf50ec8ce9557a2de",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/class-gradebook-config.tsx",
+      "sha256": "0f4fc43882e9b4603fe64b239b55dffc7fb0412c9a30bd999e6efb14a6ea191e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/class-management-panel.tsx",
+      "sha256": "0393409138ff1f86fc519670bf5a1457bc44b3843b9e03150ee7fc5c910538b1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/course-offering-panel.tsx",
+      "sha256": "c4b87fc93499bb034050b1ce187334dcf631897a9f12ec49a980a13253d93124",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/legacy-purpose-review.tsx",
+      "sha256": "77c54f3e21dcf35f0f70dfe5a319d9b8d3c5dc43197b89b94bf30d3641431036",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/parent-student-links-panel.tsx",
+      "sha256": "ed9dd5bcf2b9baa4470bf4a03283bdedd9cb6bd18bdd8d861505f6609d91b929",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/permissions-panel.tsx",
+      "sha256": "b3d1250d771c2480028787e400d24c8c56772ce0bb6058620374a5794ef074c1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/student-detail-panel.tsx",
+      "sha256": "5146f406f8adbe5bfe3fbbe18ea999405ee71cac113f71ab9912e1633df8d081",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/subject-management-panel.tsx",
+      "sha256": "0ab9ac84b8f170a4deddbaef13380c42c2611ad8698073f8d93397f7b216232c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/subject-teacher-assignment-panel.tsx",
+      "sha256": "85bef4968dc3d15e1c3772c1d4f5b98ae2941373c5c4616be5605a7e4b81b98e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/system-settings-panel.tsx",
+      "sha256": "2090214b4fe9d98fbcb99925d1352b1af97b771595fa0c433e6c25f43bba38d8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/admin/user-management-panel.tsx",
+      "sha256": "ed9befcec7841a2291ea60c391cc2dbcb62399636584f9958d9bc99e8ef5ec0a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/ai-question-generator-page.tsx",
+      "sha256": "6723e9250edf134d058ea87a62afadb674d4aa6e5b19bfd13d322479fa609bd6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/assessment-shell.tsx",
+      "sha256": "dcc4f775d2af39bc00a0d85790a93187d34ee6200109cdd5f9d2f6a2783b1fd3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/class-improvement-page.tsx",
+      "sha256": "31ad71148a8761a5b600f9f0a59ea16c815f54d48b7f7480bd7d6adf0934bbd1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-analysis-page.tsx",
+      "sha256": "61577f9f1b034e0680a0d7a5623b48a10e6c371570d69dc5a28924c91ae09b83",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-detail-tabs.tsx",
+      "sha256": "b9027e13f71f676dcf938da121a430b634ed714898d68a290e279cfee15dd47b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-pages.tsx",
+      "sha256": "8b5f9cfcde15a8ca225c98bdb39a9d2305cd7bf680162dc5553d425113606077",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-recovery-panel.tsx",
+      "sha256": "6f08e89e4ad2ccb0ff9142d554325d2149e9753ac66f83138ff5dea8ee15bf9a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-results-overview.tsx",
+      "sha256": "c7823ebb942f90c290f306a4cf8531fc14e22b1c4a3d628da5d94006124db37b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/exam-submissions-panel.tsx",
+      "sha256": "69fe5c46d5114c94ed4926dfa5ed2052e42706d409b0d3dfb5ac4f3a9a2c5fad",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/internal-grade-report.tsx",
+      "sha256": "a740c65725f5616b7a0e081b0311f226c1db629ec9c1ac34b97e5b5e7d7d3f22",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-improvement-panel.tsx",
+      "sha256": "efdd3d64095f7844e74dfbb2b54045cb1fc4586d9608eefaddda3bb42589d7ab",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-support-cohort-detail-page.tsx",
+      "sha256": "f53d79b5b3076f7dd755828a9ec8fb743b9477b17e92c7ca677fb42d0ffc80c8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-support-group-panel.tsx",
+      "sha256": "40a3f3d2caf4f6c2bd1a6549e01b76cfc03e50449ac260a50f3f8060dbf1b463",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-support-inbox-page.tsx",
+      "sha256": "99cb5f6a23f43a40afcba62051b5c357c45ca494825bada3cbd93dbc738097e1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-support-overview-page.tsx",
+      "sha256": "bd93bb0242283cdc3e6c3a69446afd110531600a86e5cb199b64a80d38c6b572",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/learning-support-scope-page.tsx",
+      "sha256": "12b8445d19ae505a196da286d7f72bd9f12a3b215bc7ab3252e5dab84c5ac527",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/material-plan-practice-page.tsx",
+      "sha256": "5bcecaf96cba0d7b5364b671c8a48eac9a88dbfff7d6c5a9c29a344ab91aa45d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/official-grade-report.tsx",
+      "sha256": "2436348354584c52542b3303ae4a0331218ac11ad1adbbbbbaabc1c05af5ffb7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/practice-attempt-history.tsx",
+      "sha256": "9cb9e38c6fda0c739df190c08c86385c13d87b711d90ebb7e93ce75c65142ce5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/question-bank-page.tsx",
+      "sha256": "c372e395736d811032c8824565f6e231e3e39a67e0751f3b704e76800112ca2d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/question-editor-page.tsx",
+      "sha256": "2349a9e7611738918a06a039b745b5e0b11ecaf6ff2bbc3569fa9a51c7a6bbe9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/question-folder-tree.tsx",
+      "sha256": "8c13456f7fa9e67520249a7aed5a76c43d38bbbb043fcc84b1995f49cbc1a969",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/question-image-viewer.tsx",
+      "sha256": "9cc3cf985560ba0a032015ef1ee03718ae3b6d9db72d6299b33f4426205f43d2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/student-evidence-panel.tsx",
+      "sha256": "0ed6eeca2bdd314f0519b1c94d648b1878dae02946f81b060dc57299f27a0cf1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/student-exam-pages.tsx",
+      "sha256": "ccf722f66456df1a64226680c1f70ddb8a0c6827d4d747c11508bdc470af43e5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/student-improvement-panel.tsx",
+      "sha256": "6e43ebe833198a2ae8b1dbb756bf6a198450e15550b2ea6f2364d4f58a2e6721",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/student-intervention-panel.tsx",
+      "sha256": "ba688e07fed2e9dca02796678b1113b26423656ee3bff5cb39311cc629172063",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/student-learning-plans-page.tsx",
+      "sha256": "0bf11fbf42e67936f9b2e71a60cbbdf6a644162aae9b208f091c823b045c4cba",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-activity-dashboard.tsx",
+      "sha256": "339cdb33f22db59df3ae6b1292d8e860b8477954d51807d69a8a4399d27024eb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-analysis-details.tsx",
+      "sha256": "4245b2864e7ed0e090685e54e3bf2d55b8f0e79a03942eae9302d6314155856d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-analysis-page.tsx",
+      "sha256": "698218cbafafbf316c413e1409c58e885f547e90590802a1c1785a71f4fdcbd4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-evidence-panel.tsx",
+      "sha256": "993ee88c283575dab80297a70ef70a72dd3c9e06beee667730d3a6571e4c5053",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-practice-history.tsx",
+      "sha256": "1a63ba48c560371eba907d44726343c8b78f5109b49c5e7769ac5fe443f5e971",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/study-topic-suggestions-panel.tsx",
+      "sha256": "6c1ffcaf31be272a73df2a27e19a2ea4a6d7fcc062f98cd015764b4a57dfdeef",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/subject-support-page.tsx",
+      "sha256": "66ca0509b194004bc0abbb3ee292d0ac7bba626be5911797b64df15f26d20c16",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/submissions-page.tsx",
+      "sha256": "643ae33bfcc2edca78d127a0cbc75f78a5a911117df24cef49ae6ca621d5fee9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/teacher-learning-plan-page.tsx",
+      "sha256": "ff7f5ad8d4e7920a0f49fe8c46b27b138803eb92466c57e83a8434b1e60be233",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/teacher-study-progress.tsx",
+      "sha256": "b21c7952069c9ff999dceda03bfb0947dea624da4fa4b63c3d2d524cff8e181c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/text-to-image-converter.tsx",
+      "sha256": "83800606af1135c9a713e30f38b9c588f941ade5f298e30cc10adf4ce53a62e6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assessment/unsaved-question-changes.tsx",
+      "sha256": "55689a6d583800a6c9fed76f041adf151fe9867a89e61bdb68593b1ba31573cb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assignments/student-assignment.tsx",
+      "sha256": "abae372ce37f5ad13bd5af210145981dfd58fa023bc2863c239f92b20edd4b8d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/assignments/teacher-assignment-panel.tsx",
+      "sha256": "0ce190dce399b7e13889c7577428a2506aca92e21932f0e67d167fe7f42f103e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/admin-login-form.tsx",
+      "sha256": "7323641d61af213bb185762c543a9a7b9fee9c289118244613a1243d04d24b71",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/auth-heading.tsx",
+      "sha256": "77b61b620f09eaccd53a563a8eba46b089df309ddb6990ad5b7695375cbcfda5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/auth-notice.tsx",
+      "sha256": "51b172a9cb31a006330777e906c079cb13e3ff4bb09eeb6a2ebfbc04431acbd3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/auth-shell.tsx",
+      "sha256": "7f3a2d7c7f2b94248b32be95ad4e7cc37eb3a56488ce8b1341b6b28f36266cb8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/first-login-setup-form.tsx",
+      "sha256": "8f83461b092bd45e177b55d2ed15eb3b44f3c9ffdeb6249608f373c0eb179617",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/form-field.tsx",
+      "sha256": "b9ad644eace20342979ff778ab59bd6f8320ce04228194da8f9d157bd861ec1f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/login-form.tsx",
+      "sha256": "edf367ee900b16087f6dc3a413abc990b7ca9848c84b942bc733a8d895274cde",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/module-launcher.tsx",
+      "sha256": "e0940b4d1a3fccbe776b12c0b8ceaebebcdc0240110663506b17377741abb32d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/password-recovery-page.tsx",
+      "sha256": "92e2e373a5f28e61cc68cb4ac54eccf7b01f173ec1e71c31736f942269ec9fef",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/profile-modal.tsx",
+      "sha256": "930041773413dfa5e2ed57d7d439f5ddd1d59952c7d8451de82bee4d15afb61c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/register-form.tsx",
+      "sha256": "b63d93ec59db3019c9264cd0231777a31113481bcb9ad431f8391d44f37a6c1e",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/role-gate.tsx",
+      "sha256": "3a84d165db534dd30c25278968237442179e09bd0919be642a6de00e66b56d3d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/role-redirect.tsx",
+      "sha256": "5fd5be653681b0866660299f0230f2c13bb08522e5f3d34642a9dd97211dd0bf",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/auth/session-manager-view.tsx",
+      "sha256": "20690ef9e92f96d71376682e27e8358ac09a8e6700fff39fe27399f6bf160af9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/brand-logo.tsx",
+      "sha256": "d64c4e0d735a340ebe5174a47361927a00c744df0b5c38d6e4d708355812f224",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/class-chat/class-chat-panel.tsx",
+      "sha256": "bbbad0d5324fb123b53099b9db22787b248551a7c8a468707289e5cdb0df93b4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/dashboard-view.tsx",
+      "sha256": "419205d7491bb580d1db815ad9b92336ddb4631bdba5cd959815e180c0c96f9b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/month-calendar.tsx",
+      "sha256": "0cb45ffdbb76a2e64109e5d0782511eff0e223b88a7ebfc8c1e62e3862a2f24f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/month-year-picker.tsx",
+      "sha256": "a46228ccc3478b4634115345a4a4e9d30daf6403ccc520ca7082daebcd11332c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/monthly-timetable.tsx",
+      "sha256": "23e05fbe9da781a022ba3d57edc5b224a88e8fd9d77334af5480b85df983b565",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/overview-dashboard.tsx",
+      "sha256": "4e6858a75d9f85cf355e6d35de8d5e4442d74a62cb1ae78ee30e76c2a08823b5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/dashboard/staff-dashboard-view.tsx",
+      "sha256": "dbd1f8e89b9a955b9b2a88ffb46156da7230908e3231cf9d8560eaebc9c6db39",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/help/help-center.tsx",
+      "sha256": "9a1f5d19dd6c47e08b7a233291f70eb1ab867623423e8d7fd8c8663c833a35a9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/learning/learning-exception-form.tsx",
+      "sha256": "8d753505d0bbfac217e12f0cec26e66fd6f96d7385fc4ce1a654c409ab4250c6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/marketing/about-page.tsx",
+      "sha256": "7b53229936c3aa7d4d6cd85153dfb77ebadfa919552a19e7978b5e4440fb8324",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/marketing/landing-page.tsx",
+      "sha256": "8f8a40ccef074aa1bf1f8fc5273e6f222cc2e59e7ff34d86b4dd8bb99d71fe91",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/parent/parent-dashboard.tsx",
+      "sha256": "82e3441c0598086bff0bd4de7592d8a1807cc39a0ea0b7a9edcfd1a94a3fbf33",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/parent/parent-overview-panels.tsx",
+      "sha256": "84ddc15add160b606dd8270820565b733407d4d505d2954733c084b3a7c1d916",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/parent/parent-shell.tsx",
+      "sha256": "a49b17d34f4aa093f426f82b80f6a15fc0fff7b55b1c8581ebb72046ba9ea4ec",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/course-progress-summary.tsx",
+      "sha256": "f4b1742fd0e9015966bbded6f337ee95370ddcb4295281a5a7e11df02b3561e2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/exam-practice-workspace.tsx",
+      "sha256": "232de561a5972f398cb00a0cd378b008a7037b0ad1607022095ed921a3927758",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/learning-content-view.tsx",
+      "sha256": "18b36793788a78d78f42e93f4e0c5f4abbff2b936e0ba2b11a946f61431ba092",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-activity-page.tsx",
+      "sha256": "04dfafad06f3df38e4418d4905b592a7d27533eb3e7888202e9bead0dc24fe66",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-calendar-page.tsx",
+      "sha256": "5468d2995f2968c5e29e092c5a17e25b8a4779142fd310144760180164594b5d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-calendar-panel.tsx",
+      "sha256": "076b3b6eceea039aa295817c1388cffa63c02443968c232754adee997280e2fe",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-course-pages.tsx",
+      "sha256": "2dc57a8cf627686ffab9f50238355c2f39b21d877b67b05c78c8d9683d3e4be1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-exam-practice-page.tsx",
+      "sha256": "55d3b79561570b44eba339506bad86a5e818a26fafe1dfd1119468a6cabd8d1d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-flashcards-page.tsx",
+      "sha256": "54a3f0acc43cd871beadd83e487f4e72d7c530847b589642e3431214b189f071",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-grades-page.tsx",
+      "sha256": "784ad3e38b6482c4eceeb0ce6b8f29e7d2487191ec68870564a256f22be85d77",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-notification-popup.tsx",
+      "sha256": "d1226e55c38d3c1d67dec43d814c457f82c780cee3084f9a9c34362225ea8974",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-practice-attempt-result-page.tsx",
+      "sha256": "37ee28ffc585094a0c0f1b6d7b43077ac15e00505f8ea40f4eaa5ef5b1a851bc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-quiz-page.tsx",
+      "sha256": "64da6ff0e173bbb4c334bad156a61e3e7f74debcdba14ec862da57e897c4838d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-review-page.tsx",
+      "sha256": "028a7a1f7948e6ae374489cbf6f2f4f6287b64d8926496f61f89c057c08e0717",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/student-shell.tsx",
+      "sha256": "f8bf04f4744377fafa72da7416997963adb5b14e362f75ffaa66d598b6fb6d1d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-home-page.tsx",
+      "sha256": "be2c09b9e07fd4f24b336545dd4f908d0fd1c989e17fa9d09edf2c0ac195967b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-insights-page.tsx",
+      "sha256": "f47823be996c554ac515eb15eb528e73a53b045640b989077e02a111e119413a",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-knowledge-map-page.tsx",
+      "sha256": "8591e670121196f1614d91f390d03cb2780905f1347077aead2c699743ab4461",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-mastery-page.tsx",
+      "sha256": "03b12c658c16f064f784825a6eae32b9bcb9f5747dbbd42afc69104fe76c45a9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-material-detail-page.tsx",
+      "sha256": "92103b803495dd7305104bb0a95d70221e5ac7369d2dc76fef6ff11a4cdb1b05",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-coach-material-library.tsx",
+      "sha256": "d6f7b18746decb9d28f6952dc8eaa43b88bd9f40ea2fb3ac6ebbfb6d14f270e4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/student/study-review-reminder-popup.tsx",
+      "sha256": "1031d619fe9e18bf962b39acf75951443a90bea33f6d9db2b89264cca86b2fec",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/assigned-classes-panel.tsx",
+      "sha256": "2004042c26ce57ed1c65144d65fe0da945c7426b23876d6edf6f1005a0aac639",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/assigned-courses-panel.tsx",
+      "sha256": "c196dfa57874eeff2e58f82c285a8dddd196f7841bc6c17e67182789fc207c3b",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/class-learning-space.tsx",
+      "sha256": "ee0b52e5011651575026a18c3f150e74019158baf628ccaf0d2634381b88d9ce",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/class-topic-library-picker.tsx",
+      "sha256": "a45b07437c4055ee2d9dc1b7cda0b2904b8d836e14d35e728120b209a88d3fa2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/course-content-panel.tsx",
+      "sha256": "9f4e6deaf324157152acc7372412c668d5ebb752833a11c006f0fee55f29bfc3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/engagement-center.tsx",
+      "sha256": "c8de5e545a06f143c3311a285cad5fdb0cb878974581d4d65d6b9e4ae53fa599",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/gradebook-panel.tsx",
+      "sha256": "21805448d133655328d144aaa9d2bb9c556973cf1f06cd2356ef7c5055711be6",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/internal-gradebook-panel.tsx",
+      "sha256": "625dd406a18e63dae6519df358f0e219bc2681fb7690d7f97a8a08b8b0ca36a3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/material-library-panel.tsx",
+      "sha256": "342e64fdcc7869ff0c9f1aceac48aade42a1c1dcf9af913bdf4f88fec94f9013",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/students-panel.tsx",
+      "sha256": "4e45650c3dd9faa005cd9d6b75d4907ae6279066a5eccc671bb716b05e0806e9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/teacher-attendance-panel.tsx",
+      "sha256": "f388c35f1ff952c035aa29667a61ad539563e12237ffda1934afad57d72009c3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/teacher-progress-panel.tsx",
+      "sha256": "607480afa3d926a688db1eb5e8a5091039133a42add0a67fc990502b80e550ef",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/teacher-settings-page.tsx",
+      "sha256": "18bee3e053fb009f2a11a7e810c8759e1f1a29844828768db3463fcde5f60395",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/teacher/unified-grade-items.tsx",
+      "sha256": "821af5303746414b9b06a1a18627ecc8113cd9fa8a7bcb1c591e5d3c308c8a68",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/action-notification.tsx",
+      "sha256": "f4fe29f5d83907f5f7bbe09a2064ccf23fc6b675bd3cf35c05bcbc3ce9da02a1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/bar-chart.tsx",
+      "sha256": "08afbda3c4dfaba7db17d840912a1074ded60ca6c59685fdfb88df3b63d7424f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/button.tsx",
+      "sha256": "1dc29af8c9bda1020cc1759cc84f8f441549390f836706f6579c73628d2a9111",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/confirmation-dialog.tsx",
+      "sha256": "67cf796ae167e0ad321a48f27fec2d1704fca6060df214591c22f8f951ab5ca8",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/content-loading.tsx",
+      "sha256": "38c6c0d80a57e9d04e72e99003b0628999f325146698c85acedb1a5f2223820d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/data-table-footer.tsx",
+      "sha256": "d10a30deeebbd5ec61a309d8f63483aba314f88fac3b571e29ff94a298194342",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/data-table.tsx",
+      "sha256": "d24e535fed134afd0a7aafb8fdc75bc9d2d83497753895f67e310e686e1dac9f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/date-range-picker.tsx",
+      "sha256": "69ae839a59a07713bef02872bde76679fe6f3db8e7c8ef7aef8951de52d3555f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/debounced-search-input.tsx",
+      "sha256": "fd5f4291c67226e01fd65232a0a41a364fc9049c70ceb329ffd5531033ffdcf5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/form-control.tsx",
+      "sha256": "020c2bdb8e406c7f74bcde91d7ce9a4943d650e524ee8d3dca9090a59773006f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/modal.tsx",
+      "sha256": "1463fa8ef850242a464b827d67281ccbb133a3edd74f21ae135e70547813acb5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/pagination.tsx",
+      "sha256": "52d584510b270059f9c94e70133239f3b9a5aa1113a3dca77b24e7fdef654932",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "components/ui/toggle-switch.tsx",
+      "sha256": "13bbaf432876d5255921344f1a4be33cb723cef2e538ed179fdad6a6a92872bb",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/account-security.ts",
+      "sha256": "fc21aeaff6319b4168138ef82f0747a4876a5ca81598090b84534bd2d164e8da",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/assessment-api.ts",
+      "sha256": "d6ed02bc8a3cd10ac9c9a3ceabb5ca498c9246a0cedb1c11773a5fa7d2f9c043",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/assignment-api.ts",
+      "sha256": "15af89a8ef01a95dcc2f6abefd71d69ea77a0c987c377b3545d8de3223c94533",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/auth-api.ts",
+      "sha256": "b6a823e592bb7351c2eef6ea9d59d181afae64f631cf6a4b61c7c6eb767a5fac",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/calendar-api.ts",
+      "sha256": "4e61956cc2eab8504e460e4708bedb5c06d7a1229c3137514be54cb27bcc0663",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/calendar-view.ts",
+      "sha256": "2808db3c1abf62a8995324c38c5032fed9ddbe93883c3179dfeaa8671f6820d1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/cn.ts",
+      "sha256": "d8bc9b6d58c9660616465e3e0f6daeea31639401990e1b55a299244eb0cdbf9f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/content-api.ts",
+      "sha256": "05ba0473bdd2f61132a904d78fe097b29a92a4eb6d0727b32b1845c712da7cc0",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/course-offering-api.ts",
+      "sha256": "cfe13ae2a90f0ada05ae125111254afc2a264745d6e908d6e7192b1ef1821fc3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/course-resource-file.ts",
+      "sha256": "215cd48c4ce8385bde5db8e1d46f02380362067c492363ff44447510b8e43e83",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/dashboard-api.ts",
+      "sha256": "f2cc2725a7aa71c34a25ce1a606f26b61ef82da9f86a95c57654c6d471e5b79d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/engagement-api.ts",
+      "sha256": "0bc8a7ac37b6a76a1143aa8d5f7f1dd20e386057a579960da945ea27c451a867",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/exam-question-picker.ts",
+      "sha256": "b96011d298bd3d9a7b5c00e9dc72a1c1af36f6b8377d5836a39b6f46a0e9861f",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/gradebook-api.ts",
+      "sha256": "04da3220d9163da30074fdbb6ff339d84a431cb7a364cdb35832dd13fbd7077d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/internal-results.ts",
+      "sha256": "b84b281a80db7a3a46d676f7ac5e208aa33ca3a49e7a56800c6b4ed8a7be9e29",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/learning-support-api.ts",
+      "sha256": "ace661a6abe44050e16ca53f4f3c3fd32ca7b06dc0f531b0fb7b3101f6cac228",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/permissions.ts",
+      "sha256": "710064edbd9bb0958350af0113815b623ebd4e881d94b76d7458e43b9eadf0bd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/portal.ts",
+      "sha256": "7c83d44b2d80efea31c88c71a85fca566022a430b5182f03789a7af615355348",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/progress-api.ts",
+      "sha256": "6d11b31713317ebfc1dbe5c50f09a9d1bcef40c9762d03594d5e59dcf3ad4d97",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/role-routes.ts",
+      "sha256": "99ad892f407dce631b78213ab194ddc47ff6292a4e9cadb9d5ede49666fbdd4d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/search-keyword.ts",
+      "sha256": "3963a0f6aebce70e7af5d6ac272f6c916650b301add8a6a9c1fdc9afd27e5d62",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/student-recent-courses.ts",
+      "sha256": "f5721aa8e0b73d74b903600d18f24429aa71940a985c9f3a00abaece3498362d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/study-activity-review.ts",
+      "sha256": "4eaf47cde605c71d9b71ddc1e5486568b295f4fa4f78904f39be293d4b7abdd1",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/study-analysis-loader.ts",
+      "sha256": "248b3ddfb24713601e4897f7d469762cf1f8ccb49694bcb5204de998e70aca1c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/study-coach-api.ts",
+      "sha256": "a42aca1f96dd8461d052bd0cb4bf3a3393854c97cde5340d022fb811a6165b2d",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/study-coach-view.ts",
+      "sha256": "a3b748739dc18eda5f8de0286faef861a7e7d9a6dc72b770ff30e340bd5750b7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/subject-localization.ts",
+      "sha256": "f4d850b16970ba9be27b90ac363c027cf67201097a281c3fa6224faff97a4bfc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/teacher-course-selection.ts",
+      "sha256": "b967cc501c31ed0fa4fa81a5bd4d7212cb4b6f30ebc751b30cddaace51b576c7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "lib/workspace-navigation.ts",
+      "sha256": "6de9c09d0d45693e4e4734fbb6420a6f4a23c0da21e7ef0c84fa91cf9da6a5da",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "context/auth-context.tsx",
+      "sha256": "d2c2390f06bd6b443300c80ab1fb49896485ddbd1d8f009ccd0c70ef6f321bdc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "context/permissions-context.tsx",
+      "sha256": "a294061ecad1520e0152350c912c5e86ec7b2d1e93bacbc1d5124d6f0c62e9bd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/account-recovery.test.cjs",
+      "sha256": "b9b7a76a5ec89f7a1b7cfefec97a7082b6aa86d8af21bb35d172d4d7ec2c5bb7",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/ai-question-api-routes.test.cjs",
+      "sha256": "92b77daf8a70748acc5a49e009eea26c2eb686b0d8318de96b522901ade81219",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/ai-question-bulk-approve.test.cjs",
+      "sha256": "cdd55e351f094d1816e70432674e7501132ead7609876ed0e117c157fc7021ed",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/assignment.test.cjs",
+      "sha256": "d70173d9cdebdeaced59eb775254d6a2287154d0340e33aad1030c85a15349d8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/attendance-concurrency.test.cjs",
+      "sha256": "fcba33fe2c170821f04b223f6d3874a50fab880bacf5c9224b8482e0570153c8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/class-chat.test.cjs",
+      "sha256": "f4b03f83fef31b1d13831987ed149f7060aa129ba3aae503e674bfed9e32b552",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/class-topic-library-picker.test.cjs",
+      "sha256": "86d64c036068d45835b38ae714e24cb809cb5c88a09d3b37e9dde4976599493f",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/content.test.cjs",
+      "sha256": "1996e3a2543f26cf603684575508d9ddf1aaacec2276720d744f2fea1ede0c2e",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-analysis-page.test.cjs",
+      "sha256": "24b9a00ba863460804823d8b057dc592d8abea3ac2e4747af93c6d55d0fdbb5b",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-class-report.test.cjs",
+      "sha256": "d61c16acf3862ccb3f404659e68942f58e0a3c479dcd55d4a1c232fdb4bc5a2f",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-question-picker.test.cjs",
+      "sha256": "6d456801206816707b53b5b87fa72a5fe2f8aa93141642a4f519acd151827c93",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-recovery.test.cjs",
+      "sha256": "84cf58351b962872ecbfe71d93a18bc7095f7748bde692645636d526e0efe811",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-results-overview.test.cjs",
+      "sha256": "9214049b0924392e43e870daa573ac9806c9a767dd97bac5447eda55a5df3d2c",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/exam-submissions-panel.test.cjs",
+      "sha256": "ea790464447f80cd6310a6df29e29f53c16ff01111f36c8c633483ec3da1e757",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/gradebook.test.cjs",
+      "sha256": "f01274838b2f4e62ebb975261afa14be90704853685d1303f265ba5858cc5bd5",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/helpers/load-typescript.cjs",
+      "sha256": "7c6b703a4b30365c1bde562fdffe753abbf41e5beabe2c6c1e5de7babfa8a4fd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/internal-results.test.cjs",
+      "sha256": "9a6b8cf8acc09d143704453707bae9e90a2333ae5ad1a13b57ae759c9363979f",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/learning-exceptions.test.cjs",
+      "sha256": "99801034f1331a285363df0feec471af8511c953cf15008f4a2665b594faf0ec",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/learning-interventions.test.cjs",
+      "sha256": "e3ec7828d3b9851802aa34bb8779785f03d7b25679083c9d86543c2c76168bf8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/learning-support-group.test.cjs",
+      "sha256": "54aa9151db36a5fb35ad697e25de984a9697e39dcbc82344f30c2d9ae01bc83d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/learning-support-inbox.test.cjs",
+      "sha256": "985827049a739645fb29b571e2b96e406af6e971da44b767b6a2202d94baad8a",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/material-plan-practice-page.test.cjs",
+      "sha256": "550b1b871f52dfc5cfc0ed04034c0155ce57281c434be4ab69b275e0eae0444c",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/parent-child-navigation.test.cjs",
+      "sha256": "a77d02c6efb1cb17a385e23907541dc6952265890cdb182c27b9951993df15a2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/parent-learning-alerts.test.cjs",
+      "sha256": "9dcade0c6cd8b3a600ee759162bdb875a1b2d5f335f4bccffedd69166178d810",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/question-folder-tree.test.cjs",
+      "sha256": "54f919fe43e4721597434286981e7828fc7816ef5497f709dd635a305d567556",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/role-navigation.test.cjs",
+      "sha256": "648704c0763eecbd81a4f575caec968e0ac603c86d8557c628b17d09f072e383",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/student-analysis-comparison.test.cjs",
+      "sha256": "f1fb04de1e010ed6b412b82d135b8b1e602caa80eba150a0c0e2e25228f98d53",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/student-attempt-concurrency.test.cjs",
+      "sha256": "97a4292f3ee530abc129485344831faa92090cf1a794f32f7a49534293f2c9bb",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/student-exam-access.test.cjs",
+      "sha256": "6230f7e2d5c12779fb2e2fd8a4d2ae8176a383108b05963f0e6f089437f2d8ea",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/student-learning-plans-page.test.cjs",
+      "sha256": "034751829e604cd70171f631964621a7e2b3add243a965f1c30cdfc017075269",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/student-support-plan-link.test.cjs",
+      "sha256": "f6b5d09040a19fd03ef8b311b5a0698027e8f31b886aac7a278d06b489e0e25d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-coach-flashcards.test.cjs",
+      "sha256": "9cae15e62f59e1c306b8fce13b0faf369982b6231ebf690ca831f46331a6e374",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-coach-materials.test.cjs",
+      "sha256": "5d2e041b54c5fef97d4b1a09333d8e1f463d84e987e66ea4a14c2ae38c934487",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-coach-quiz.test.cjs",
+      "sha256": "f32304a135212d814c1764af2cafca2e0974e60a8b4d771abc63fc244dafbf15",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-coach-ui.test.cjs",
+      "sha256": "a06a393d3b07fe417717ffa8e8254364cfaf0970f843ceaabbb13b847f9a9795",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-evidence-api.test.cjs",
+      "sha256": "74ebef8c09da0fc57a3452e8101ec3cc0d6cd2a1dda9e08d528289364b71c211",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-evidence-panels.test.cjs",
+      "sha256": "34ac556df31c04662afbcfdb30af41274551d1832af0c45c2e0a1b36ddc156e3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-evidence.test.cjs",
+      "sha256": "e1b4797aa5a6a6a20592d29da35da64f0203ffeea2faf8dcd26c3651c88891f3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/study-review-reminder-popup.test.cjs",
+      "sha256": "df62b869084eb31ca890d3a1d245282e89d0120e9bbade5be14dcb92e83c25b2",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/subject-support.test.cjs",
+      "sha256": "f134e539faf69ad3d4cd2f8dc893183f9c25472580b4d9073ecc6e0f18d3efa8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/submission-detail-tabs.test.cjs",
+      "sha256": "187ba71cd0f0400a53f61d841f8db2ee97f2dfd8a0eb21c3cd5e20eabfff96ad",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/teacher-courses.test.cjs",
+      "sha256": "5ce5d412a1affdecccca3550f8e7a64b994742dfb35519ba7f11adfeef9170c3",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/teacher-learning-plan-page.test.cjs",
+      "sha256": "ec5a30d738d3aeb721d654775877df78fde8123a5acbf818cafe5752423474d8",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/teacher-study-progress.test.cjs",
+      "sha256": "130ae4ceadf119834aaca24ffe38a232c7d5fb28bcc43dd45689e1fa37702fcc",
+      "kind": "TEST"
+    },
+    {
+      "repo": "frontend",
+      "file": "tests/unsaved-question-changes.test.cjs",
+      "sha256": "3ed52c21874c7d21068de5f7422a8bc1586157f8e2e38fa18ba8c8464fcc8658",
+      "kind": "TEST"
+    },
+    {
+      "repo": "go",
+      "file": "cmd/api/main.go",
+      "sha256": "70e976d91f350e3b6ea61b0e824b90c64506ccb16b31e4f00e4b4105fca6bfb7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "cmd/dispatcher/main.go",
+      "sha256": "cfd0d29e6bfbffbd0f15f6061950e0e9493741504b3846b2b238e790dc581449",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "cmd/estude/main.go",
+      "sha256": "833d58eb9550ff7c28c2cdbccb92e37f1ed85ad411d505abd0fa3039a685c3bd",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "cmd/worker/main.go",
+      "sha256": "aae4bdca28133945dbb642d9bc6458bb5a8f2ef446eac987b833127358cf713c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/identity/catalog.json",
+      "sha256": "86fca2562385138e51e1fdfd8f0c8dd34038cd183e6fe1970b07eac130161f34",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/identity/events.go",
+      "sha256": "bdcefcc25a96de52c0529ffb79f2f41849fc2f4484cdb9f91933a098d486e5f7",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/identity/model.go",
+      "sha256": "621c6718e1f006720395230d218d758c4c255a7c04a2027c54d944b80871ce0c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/identity/permissions.go",
+      "sha256": "a3efb99e4546c78eadec591b93dd81c9426b4f7d02619af0011341894555a111",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/identity/service.go",
+      "sha256": "f8a0f825656aad4b9fbca5a67da366509e783e648108952cdf43b540391165e5",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/modules/notifications/handler.go",
+      "sha256": "d6a018c9808460d55267d3f4d708c7f7df344570ceb54e768aa31f081a274a03",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/config/config.go",
+      "sha256": "d4410e67fcbd31ae0bd6d1864c985729777c8eb6bea57b6e606d2f6c147c20b9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/config/config_test.go",
+      "sha256": "fca8e63cc2d6a1f45a3b200aad0d6c4552328b327732ebacc6d89ee20c940f0d",
+      "kind": "TEST"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/database/database.go",
+      "sha256": "aa4a98ac1e417533e09888df408f037898111561a9cdb796cb38b9f2207a12b4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/jobs/events.go",
+      "sha256": "954c8c17ceec6b7794a3bda7d0e0aa16f6fc75012df64d09f2d8619cdb903c37",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/jobs/redis.go",
+      "sha256": "e615d9d6cde09a33ec0bd235df51951412e5861329ffadd46511ef94dddaa434",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/security/jwt.go",
+      "sha256": "71611000fa0484aabdf9342ec89c6ed6bf3a8d9aa480c1c5e25583fb00282322",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/security/password.go",
+      "sha256": "5b6d7208a80cf8a31632c05f228d08d6c371f4310218829427c156dcd5ddf5b2",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/security/security_test.go",
+      "sha256": "9da2f02e4c65c6e465004d77e86d709a03bebff3d124e200b5bd92c4b52b5f42",
+      "kind": "TEST"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/tenancy/migrations.go",
+      "sha256": "2fb1f50c034c94d2663f2c1c41e799741e6ef110d3a7fe89e18b6e7abf3d59cc",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/tenancy/provision.go",
+      "sha256": "28f2a3cd5c7216d88e70ed6e0764d8406f05eb32a78e927419994e18b0f52f05",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/tenancy/tenant.go",
+      "sha256": "2a0ea0bb9ce48b75b809c5069301187b8b472b2f481f8cf3cd51acf7041764b3",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "internal/platform/tenancy/tenant_test.go",
+      "sha256": "3866bd2e55b055645e467bdffe8f035b92bc18eb617c744efe660fe9e31f55a6",
+      "kind": "TEST"
+    },
+    {
+      "repo": "go",
+      "file": "internal/transport/httpapi/server.go",
+      "sha256": "879f3541b9769b68c4057cb4099a9e23f83eadd3504a1b56ef549135b9ba7bcf",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "migrations/control/001_platform.sql",
+      "sha256": "a8e078d43ba08cdaa08476f6bd04ce5f6ab0157db140a323d388b6a53085ddc4",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "migrations/embed.go",
+      "sha256": "0f6950f9c76f15e78b174fc0fb55a52cd0cea693b1bebc79426557e3379ec3b9",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "migrations/tenant/001_identity_events.sql",
+      "sha256": "3576cf8cb50db72420a5b03f6ac1719d48c76863c55207a128c2ea1b17970e7c",
+      "kind": "SOURCE"
+    },
+    {
+      "repo": "go",
+      "file": "tests/integration/foundation_test.go",
+      "sha256": "de04287d1655a368f721c2886ac17f59251666fe7febf9d69be18724bc541344",
+      "kind": "TEST"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "package.json",
+      "sha256": "5ff5c0d6cbecfc1f443614800eeae89af69b4cda98044f6cd76cce4f09db5d48",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "package-lock.json",
+      "sha256": "5621d0eb97bfe0646456b47a1267ca2940934288b1ac0a92ee4089c4db926ebb",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "legacyBackend",
+      "file": "tsconfig.json",
+      "sha256": "17d748996e13d1ab3c40a4a2471f5275df8d2c6b780d3b9c1bac7227fad43b24",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "frontend",
+      "file": "package.json",
+      "sha256": "a46bb03e03e039ab035112bb2c275eb3b961a9e24a4600aa0af4e13e3b55e757",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "frontend",
+      "file": "package-lock.json",
+      "sha256": "c48bcd8dd57b32ca1752a461c4f71375c74cae0864a99fc75b166bb95c742b06",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "frontend",
+      "file": "tsconfig.json",
+      "sha256": "8edbaaf368ab01313e1eedaee448f0dbdc42ac2cd72e7da6398969e3bb74da48",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "go",
+      "file": "go.mod",
+      "sha256": "f234d5885d1077f2a135d40fca5551f52c64a381fa077e4232bb285556eeb40e",
+      "kind": "CONFIG"
+    },
+    {
+      "repo": "go",
+      "file": "go.sum",
+      "sha256": "05e9cfbd97440520528a6ee9a27d9543d7502570fe8e409027f7c272087cc765",
+      "kind": "CONFIG"
+    }
+  ],
+  "notes": [
+    "Hashes cover working files including uncommitted source; no .env or real data read.",
+    "G00 baseline tests are separate from future target acceptance scenarios."
+  ]
+}

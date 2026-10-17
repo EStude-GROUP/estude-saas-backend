@@ -1,0 +1,1 @@
+{"name":"estude-g00-contract-validation","version":"1.0.0","private":true,"description":"Development-only validation of the G00 OpenAPI contract","devDependencies":{"@apidevtools/swagger-parser":"10.1.1"}}

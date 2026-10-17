@@ -1,70 +1,226 @@
-# EStude Backend
+# EStude SaaS — Go backend
 
-NestJS API sử dụng Prisma ORM 6.19 và MongoDB Atlas.
+Backend chạy bằng Go; source NestJS được giữ để đối chiếu nghiệp vụ trong quá trình chuyển đổi. **G00–G12 đã nghiệm thu: nền SaaS, tài khoản, học vụ, nội dung, bài tập, ngân hàng câu hỏi, bài thi, sổ điểm/tiến độ, điểm danh, lịch, thông báo, chat, AI/RAG, Study Coach, phân tích cá nhân, kế hoạch và hỗ trợ học tập, dashboard, phụ huynh và SaaS job operations.** Source cũ có 92 models và 339 HTTP endpoints; **339/339 endpoint** đã đạt gate. Xem [G12](docs/g12/README.md), [inventory](docs/LEGACY_INVENTORY.md) và [lộ trình](docs/MIGRATION_PLAN.md).
 
-## Phân quyền động
+Module Go là `github.com/EStude-IUH/estude-backend`, khớp Git remote `https://github.com/EStude-IUH/estude-backend.git`. Tên thư mục checkout có thể giữ `estude-backend-go`; các lệnh Make, Docker và URL API giữ nguyên.
 
-Xem [thiết kế, rà soát nghiệp vụ và hướng dẫn phân quyền](docs/dynamic-permissions.md).
-Nhóm quyền cấu hình trong MongoDB thay thế kiểm tra role tại API; loại tài khoản
-vẫn xác định portal đăng nhập và đối tượng nghiệp vụ.
+Kế hoạch thực hiện hiện hành gồm **14 giai đoạn G00–G13**, với phạm vi từng API/model/page/job tại [MIGRATION_SCOPE.json](docs/MIGRATION_SCOPE.json) và bảng tổng hợp [MIGRATION_COVERAGE.md](docs/MIGRATION_COVERAGE.md). Frontend được nối và nghiệm thu theo từng module.
 
-## Cấu hình MongoDB Atlas
+**G00 đã hoàn thiện đặc tả và kiểm chứng baseline:** xem [hồ sơ G00](docs/g00/README.md), [contract API](docs/g00/API_CONTRACT.md), [thiết kế dữ liệu](docs/g00/DATA_MODEL.md) và [70 tình huống nghiệm thu](docs/g00/ACCEPTANCE.md). [G01 hoàn thiện nền và adapter](docs/g01/README.md); [G02 hoàn thiện tài khoản/OTP/RBAC](docs/g02/README.md). [G03 hoàn thiện học vụ, phân công, roster và liên kết phụ huynh](docs/g03/README.md). [G04 hoàn thiện nội dung, tài liệu và không gian học tập](docs/g04/README.md). [G05 hoàn thiện bài tập/nộp bài và nền sổ điểm](docs/g05/README.md). [G06 hoàn thiện ngân hàng câu hỏi thủ công, folders, ảnh riêng tư và snapshot port](docs/g06/README.md). [G07 hoàn thiện bài thi, attempt, grading, công bố kết quả và thi bù](docs/g07/README.md). [G08 hoàn thiện sổ điểm, báo cáo học kỳ/cả năm và tiến độ](docs/g08/README.md). [G09 hoàn thiện điểm danh, lịch, thông báo và chat](docs/g09/README.md). [G10 hoàn thiện AI/RAG, Study Coach và phân tích lớp](docs/g10/README.md). [G11 hoàn thiện phân tích cá nhân, evidence/baseline, kế hoạch, đánh giá lại và hỗ trợ học tập](docs/g11/README.md). [G12 hoàn thiện dashboard, báo cáo/phụ huynh, branding và SaaS job operations](docs/g12/README.md). Bước tiếp theo là G13 — nghiệm thu production và cutover.
 
-1. Sao chép `.env.example` thành `.env`.
-2. Đặt `DATABASE_URL` theo connection string Atlas và nhớ thêm tên database `estude` sau hostname.
-3. Cho phép IP máy chạy API trong Atlas Network Access.
-4. Đồng bộ schema và index bằng `npm run prisma:push`.
-5. Tạo quản trị viên bằng `npm run admin:create`, dùng các biến môi trường `ADMIN_ACCOUNT_NAME`, `ADMIN_PASSWORD` và `ADMIN_FULL_NAME`.
-6. Chạy API bằng `npm run dev`.
+Quyết định đã chốt với chủ project:
 
-MongoDB không sử dụng Prisma Migrate. Không chạy `prisma db push` trong deployment.
-Mỗi thay đổi index production phải dùng audit/migration có kiểm soát; riêng Study Coach xem
-`docs/study-coach-database-migration.md`.
+- Mỗi trường/trung tâm là một tenant.
+- Khởi tạo dữ liệu PostgreSQL mới; giữ nghiệp vụ và giao diện, không nhập dữ liệu MongoDB cũ.
+- Giữ Next.js/TypeScript/Tailwind. Chuyển nghiệp vụ backend sang Go + Gin, GORM + SQL.
+- Modular monolith; API, control API, scheduler, outbox dispatcher và Asynq worker là các process cùng codebase.
+- Một PostgreSQL database, schema `platform` dùng chung và schema `tenant_<uuid>` riêng cho từng tenant.
 
-## Chạy scripts
+## Đã triển khai
 
-npm run users:audit:backfill
-npm run study-coach:worker
+- Tenant provisioning nguyên tử: tạo registry, schema, role, chạy migration, seed nhóm quyền, tạo admin, tạo domain và event trong một transaction.
+- CLI tạo/list/suspend/resume tenant và nâng phiên bản schema có checksum/advisory lock.
+- API/worker dùng login `NOINHERIT`; chỉ vào tenant role bằng `SET LOCAL ROLE` trong transaction. Connection trả pool không giữ role/search_path của tenant trước.
+- Resolve tenant bằng hostname đã đăng ký. JWT và refresh cookie gắn tenant; không lấy schema từ header hoặc JWT.
+- Đăng nhập đúng portal, Argon2id, JWT HS256 có issuer/audience/expiration; refresh token opaque lưu SHA-256, xoay vòng và thu hồi phiên khi phát hiện token đã dùng lại.
+- Thu hồi phiên hiện tại, mọi phiên, hoặc một thiết bị; kiểm tra user/session/quyền từ DB trên mỗi request.
+- Quyền động: policy/group/assignment, revision CAS, nhóm mặc định vs gán rỗng, chống tự mất quyền quản trị và bảo vệ tài khoản quản lý quyền; UI ma trận quyền dùng Go trong bản staging.
+- Transactional outbox → Redis/Asynq → consumer; inbox chống tác dụng DB bị lặp. Consumer thông báo chào mừng là luồng chứng minh xuyên suốt.
+- Rate limit Redis theo tenant/IP; health/readiness, request ID, structured log, Prometheus metrics.
+- Docker Compose local, cấu hình Nginx/Grafana/Prometheus và workflow CI.
+- G01: operator credentials/audience/session/DB role riêng; plan/subscription/branding và quota nguyên tử.
+- G01: signed private storage upload/confirm/download, SMTP delivery state có mã hóa/reconcile; scheduler, DLQ/replay/retention và queue-loss recovery.
+- G02: cấp tài khoản, default password hashes, OTP/first login/reset, profile/avatar, import/export XLSX nguyên tử tối đa 10.000 dòng, actor audit và phiên nhiều tab.
+- G04: nội dung nháp/công bố/lưu trữ, bài học/tài nguyên có lịch mở, thư viện và file riêng tư tối đa 50 MiB, signed preview/download, raw access revision history; `make test-g04` / Pipeline RAG đã nối ở G10 và completion ở G08.
+- G03: năm học/học kỳ, môn học/thành phần điểm, XLSX môn tối đa 1.000 dòng, lớp/phân công/ghi danh có lịch sử interval, scope giáo viên và liên kết phụ huynh; audit/outbox/inbox nguyên tử. CourseOffering giữ đủ 15 route ở trạng thái pause.
 
-## Xác thực và phiên đăng nhập
+Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard phụ huynh và AI tiếp tục theo các gate sau. Frontend chỉ dùng Go qua same-origin `/api/v1`; không còn biến chọn backend. Những module chưa chuyển xong được kiểm soát theo trạng thái trong `lib/features.ts`. Adapter S3-compatible và SMTP đã có; credential/provider thật chưa được kiểm trên production. [Giao diện quản trị SaaS](docs/saas-console/README.md) đã được bổ sung sớm theo yêu cầu; payment provider, Sentry và các dashboard liên module tiếp tục theo lộ trình. Không có fallback gọi backend NestJS cho route chưa port.
 
-- Access JWT được gửi qua header `Authorization: Bearer ...` và gắn với một session đang hoạt động.
-- Refresh JWT chỉ được gửi bằng cookie `HttpOnly`; API không nhận hoặc trả refresh token trong JSON.
-- Mỗi portal dùng một cookie host-only riêng trên API: `adminRefreshToken`, `teacherRefreshToken` và `studentRefreshToken`.
-- Đăng nhập/làm mới token đi qua `POST /api/v1/auth/:portal/login` và `POST /api/v1/auth/:portal/refresh-token`; backend kiểm tra role khớp với `admin`, `teacher` hoặc `student` trước khi phát session.
-- JWT sử dụng cố định `HS256`, đồng thời xác minh `issuer` và `audience`.
-- `POST /api/v1/auth/:portal/logout` thu hồi phiên hiện tại.
-- `POST /api/v1/auth/:portal/logout-all` thu hồi tất cả thiết bị.
-- `GET /api/v1/auth/sessions` liệt kê các phiên đang hoạt động.
-- `DELETE /api/v1/auth/:portal/sessions/:sessionId` thu hồi một phiên.
-- Session hết hạn được dọn khi API khởi động và theo chu kỳ `SESSION_CLEANUP_INTERVAL_MS`.
+## Chạy local
 
-Trong production, `REFRESH_COOKIE_SECURE` bắt buộc phải là `true` và frontend/backend phải chạy qua HTTPS.
-`CORS_ORIGINS` cần chứa đủ `https://admin.estude.io.vn`, `https://teacher.estude.io.vn` và `https://student.estude.io.vn`.
+Các lệnh thường dùng qua Makefile:
 
-## Email OTP và thiết lập tài khoản học sinh lần đầu
+```bash
+make help                 # Xem các target
+make build                # Build 7 binary vào bin/
+make build-api            # Chỉ build API
+make build-control        # Chỉ build control API
+make check                # Format check + vet + race tests
+make docker-build         # Build image estude-go:local
+make up                   # Build/chạy các process nghiệp vụ bằng Compose
+make control-up           # Build/chạy control API và provisioner
+make ps                   # Xem trạng thái
+make logs SERVICES="api control"
+```
 
-Web và app dùng Gmail SMTP để khôi phục mật khẩu và xác minh email trong popup đổi mật khẩu mặc định. Xem [cấu hình, API và kiểm tra luồng OTP](docs/account-email-otp.md).
+`make build` tạo `api`, `worker`, `dispatcher`, `scheduler`, `control`, `provisioner`, `estude` trong `bin/`. Có thể build song song bằng `make -j2 build`, đổi thư mục bằng `BIN_DIR=...` hoặc đổi image bằng `make docker-build IMAGE=estude-go:dev`. Build mặc định dùng `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"` như Dockerfile; không cần database hoặc `.env` để build.
 
-## Tạo câu hỏi tự động từ thư viện giáo viên
+Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make up`; thiết lập control local lần đầu bằng `make setup-console`, các lần sau dùng `make control-up`. `make down` giữ volume dữ liệu.
 
-Pipeline AI lấy PDF trực tiếp từ S3, kiểm tra tài liệu thuộc giáo viên đang đăng nhập, chia nội dung theo trang, tạo Gemini embedding và truy xuất 8 đoạn phù hợp trước khi sinh câu hỏi. Kết quả được lưu ở trạng thái `PENDING`; giáo viên có thể sửa, tạo lại, từ chối hoặc duyệt vào ngân hàng câu hỏi.
+Các target chạy trực tiếp trên host (`make run-api`, `make run-worker`, `make run-control`, ...) và migration (`make migrate`) cần export các biến môi trường như hướng dẫn dưới. Makefile không tự nạp secret vào biến Make. `run-worker`/`run-scheduler` chọn `WORKER_DATABASE_URL`, `run-dispatcher` chọn `DISPATCHER_DATABASE_URL`; migration dùng `MIGRATION_DATABASE_URL`. `make migrate` luôn chạy platform trước tenant, kể cả khi dùng `-j`. Integration đầy đủ dùng `make integration`; kiểm tra SaaS admin trên Chrome dùng `make test-console`.
 
-Trang tạo câu hỏi hỗ trợ lưu bản nháp vào tài khoản và cảnh báo khi rời trang còn thay đổi chưa lưu. Xem [bản nháp trang tạo câu hỏi AI](./docs/ai-question-workspace-draft.md) để biết phạm vi lưu, API và cách kiểm tra.
+Cần Docker Compose v2 và Go 1.25 (toolchain được khai báo trong `go.mod`). Chạy từ thư mục này:
 
-“Duyệt tất cả” gửi một request cho cả danh sách và lưu bằng `createMany`/`updateMany` trong một transaction. Xem [duyệt hàng loạt câu hỏi AI](./docs/ai-question-bulk-approval.md).
+```bash
+[ -f .env ] || cp .env.example .env
+# Thay JWT_ACCESS_SECRET bằng giá trị riêng trước khi chạy.
+set -a
+source .env
+set +a
+docker compose up -d --wait postgres redis
+go run ./cmd/estude migrate-control
+go run ./cmd/estude migrate-tenants
+```
 
-Các biến cấu hình cần thiết nằm trong `.env.example`: `GEMINI_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `EMBEDDING_BATCH_CONCURRENCY`, `LLM_MODEL`, `VECTOR_SEARCH_INDEX` và `VECTOR_SEARCH_FALLBACK`.
+Tạo tenant mới. CLI nhận mật khẩu qua môi trường, không qua argument:
 
-Luồng tạo câu hỏi chỉ đọc lớp văn bản của PDF, không chạy OCR. Embedding mặc định chạy tối đa 2 request song song cho mỗi tài liệu, có thể giảm về 1 nếu quota thấp. Upload chưa lập chỉ mục AI; phần này thực hiện ở lần tạo đầu tiên và được dùng lại ở những lần sau. Xem [thời gian xử lý tài liệu AI](./docs/ai-document-processing-performance.md) để phân biệt các bước và đọc log.
+```bash
+read -rs -p 'Mật khẩu admin tenant: ' BOOTSTRAP_ADMIN_PASSWORD
+export BOOTSTRAP_ADMIN_PASSWORD
+go run ./cmd/estude tenant-create \
+  --slug demo-school --name 'Trường Demo' --base-domain localhost \
+  --account admin --operator local-owner
+unset BOOTSTRAP_ADMIN_PASSWORD
+go run ./cmd/estude tenant-list
+```
 
-Sau khi chạy `npm run prisma:push` và tạo collection `learning_material_chunks`, tạo Atlas Vector Search index từ [docs/atlas-learning-material-vector-index.json](./docs/atlas-learning-material-vector-index.json). Tên index và số chiều phải trùng với `VECTOR_SEARCH_INDEX` và `EMBEDDING_DIMENSIONS`. Nếu index chưa sẵn sàng và `VECTOR_SEARCH_FALLBACK=true`, API tự dùng cosine similarity trên các chunk của đúng tài liệu đã chọn.
+Khởi động API/dispatcher/worker/scheduler trong bốn terminal đã nạp `.env`:
 
-API dành cho giáo viên:
+```bash
+go run ./cmd/api
+# Terminal khác:
+DATABASE_URL="$DISPATCHER_DATABASE_URL" go run ./cmd/dispatcher
+# Terminal khác:
+DATABASE_URL="$WORKER_DATABASE_URL" go run ./cmd/worker
+# Terminal khác:
+DATABASE_URL="$WORKER_DATABASE_URL" go run ./cmd/scheduler
+```
 
-- `POST /api/v1/ai-questions/generate`
-- `PATCH /api/v1/ai-questions/:id`
-- `POST /api/v1/ai-questions/:id/regenerate`
-- `POST /api/v1/ai-questions/:id/approve`
-- `POST /api/v1/ai-questions/approve-bulk` với `{ "questionIds": ["..."] }`
-- `POST /api/v1/ai-questions/:id/reject`
+Hoặc sau migration và tạo tenant, chạy bốn process bằng Docker:
+
+```bash
+docker compose --profile app up -d --build
+```
+
+Nếu chỉ chạy bằng Docker, CLI trong image có thể dùng mạng Compose để migration vào đúng PostgreSQL. Sau khi đã build API:
+
+```bash
+docker compose run --rm --no-deps \
+  -e MIGRATION_DATABASE_URL='postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable' \
+  api /app/estude migrate-control
+docker compose run --rm --no-deps \
+  -e MIGRATION_DATABASE_URL='postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable' \
+  api /app/estude migrate-tenants
+```
+
+Lệnh host `go run` dùng `localhost:55431` trong `.env`; CLI bên trong container dùng `postgres:5432`. Go không tự nạp `.env`, cần `source` như bước trên. Container PostgreSQL healthy chỉ xác nhận database chạy, không xác nhận đã migration hoặc có tenant.
+
+Nếu `/readyz` trả 503 và log dispatcher báo `database schema is unavailable or incompatible`, kiểm migration trước. Nếu readiness 200 nhưng `/tenant` trả 404, kiểm `tenant-list` và hostname đã đăng ký, rồi tạo tenant khi chưa có. Không xóa volume để sửa lỗi thiếu migration.
+
+Kiểm tra tenant bằng host đã đăng ký:
+
+```bash
+curl -H 'Host: admin.demo-school.localhost' http://127.0.0.1:8090/api/v1/tenant
+curl http://127.0.0.1:8090/readyz
+```
+
+Hostname của bốn portal: `admin.demo-school.localhost`, `teacher.demo-school.localhost`, `student.demo-school.localhost`, `parent.demo-school.localhost`. Production dùng dạng `admin.<tenant>.estude.io.vn`; DNS/TLS wildcard phù hợp phải được cấu hình riêng.
+
+Ở local có thể bật `ALLOW_TENANT_HEADER=true` rồi gửi `X-Tenant-Slug: demo-school` tới API trực tiếp. Production từ chối khởi động khi bật cờ này. Không dùng tenant header làm cơ chế routing production.
+
+## Frontend
+
+Frontend staging Go dùng cùng origin với API:
+
+```env
+NEXT_PUBLIC_API_URL=/api/v1
+```
+
+Local development dùng proxy Node trên máy host để tránh kết nối từ container tới Next.js bị firewall chặn. Nếu đã bật Nginx Docker, dừng riêng dịch vụ đó để giải phóng port 8091:
+
+```bash
+docker compose --profile app --profile edge stop nginx
+```
+
+Giữ Go API chạy tại 8090; dừng Next dev server cũ trước khi chạy frontend:
+
+```bash
+cd ../estude-frontend
+npm run dev:saas
+```
+
+Lệnh `dev:saas` chạy Next ở 3000 và proxy local ở 8091, tự đặt hai biến trên và để trống biến ép portal để hostname chọn đúng vai trò. Mở `http://admin.demo-school.localhost:8091/login` hoặc hostname teacher/student/parent tương ứng. Proxy giữ Host gốc, chuyển `/api/v1` tới Go port 8090 và các đường dẫn giao diện/HMR tới Next port 3000. Backend phụ thuộc hostname để xác định tenant; không dùng một URL cố định `localhost:8090` cho mọi tenant. Sau khi đổi biến `NEXT_PUBLIC_*`, restart dev server hoặc build lại frontend.
+
+`deploy/nginx/default.conf` vẫn là cấu hình edge riêng, chỉ bật Nginx ở port 8091 khi đã dừng proxy Node và bảo đảm container kết nối được `host.docker.internal:3000`. Proxy Node chỉ phục vụ local development.
+
+Frontend mặc định vẫn dùng backend cũ nếu chưa opt-in. Chỉ các module đã đạt gate được bàn giao trong bản staging Go; phần lớn nghiệp vụ LMS tiếp tục theo lộ trình, không fallback sang NestJS khi route chưa port.
+
+## Giao diện quản trị SaaS
+
+Source riêng: [estude-saas-admin](../estude-saas-admin/README.md). Local: thiết lập backend bằng `python3 scripts/setup-console-local.py`, sau đó chạy `npm ci` và `npm run dev` tại thư mục `estude-saas-admin`, mở **http://platform.localhost:3005/platform**. Không cần chạy FE trường học để quản trị SaaS. Credential `saas.admin` nằm trong `.env.platform-local` (0600). Các lần chạy Compose sau cần `--env-file .env --env-file .env.platform-local --profile app --profile control` để giữ khóa phiên độc lập. Xem [phạm vi, API và kiểm chứng console](docs/saas-console/README.md).
+
+## Vận hành tenant
+
+```bash
+go run ./cmd/estude tenant-status --slug demo-school --status SUSPENDED --operator local-owner
+go run ./cmd/estude tenant-status --slug demo-school --status ACTIVE --operator local-owner
+go run ./cmd/estude migrate-tenants
+```
+
+Migration là thao tác operator riêng. API, dispatcher và worker không cần owner credential và không tự chạy DDL/AutoMigrate. Compose hiện là môi trường local với credential mẫu, chưa phải cấu hình production. Runtime credentials, Redis authentication/TLS, TLS ở edge, backup/restore và giám sát queue cần cấu hình cho môi trường thật.
+
+`user-create` là công cụ bootstrap có mật khẩu chỉ định qua `BOOTSTRAP_USER_PASSWORD`, chưa thay thế luồng tài khoản nhà trường cấp, default password và first-login OTP của LMS cũ.
+
+## Kiểm chứng
+
+```bash
+go test -race ./...
+go vet ./...
+go build ./cmd/...
+bash scripts/test-integration.sh
+docker build -t estude-go:local .
+bash scripts/smoke-container.sh
+```
+
+Integration script tạo PostgreSQL/Redis **riêng**, port ngẫu nhiên, database `estude_saas_test`, rồi dọn đúng Compose project vừa tạo. Test từ chối chạy mutation nếu thiếu opt-in và tên database test. Không dùng `.env` MongoDB hoặc service dev của các project khác.
+
+Các tình huống được kiểm chứng: hai tenant cùng account name; DB ACL và connection pool; rollback provisioning; JWT/refresh khác tenant; token reuse; giả mạo host/header; thu hồi quyền trong phiên; suspension; duplicate event; rollback outbox; Redis → worker → notification thật. Xem [hướng dẫn kiểm thử](docs/VALIDATION.md).
+
+Tái tạo inventory từ source NestJS, không truy cập database:
+
+```bash
+node scripts/inventory-legacy.cjs
+```
+
+G05: `make test-g05` kiểm API, private S3, Chrome và hồi quy G02–G04. GradeItem thiếu cấu hình giữ pending; completion/official mapping/sổ điểm đầy đủ thuộc G08.
+
+G06: `make test-g06` kiểm ngân hàng câu hỏi/folders/private PNG/snapshot port và hồi quy G02–G05. Đề công bố, active attempt và student exam projection đã kiểm lại ở G07; AI generation/approval G10.
+
+G07: `make test-g07` kiểm 23 API, 11 trang và expiration job. Highest finalized family, chấm tự luận, công bố/regrade giữ snapshot, thi bù và lịch riêng đã nối FE Go. Xem [vận hành G07](docs/g07/OPERATIONS.md); official mapping/report và aggregate completion đã kiểm lại ở G08.
+
+G08: `make test-g08` kiểm 17 API, sổ điểm/nhập Excel/báo cáo, progress và hồi quy API/Chrome. Tổng **211/339 endpoint** đã nghiệm thu. Tenant migration 009 và sáu runtime local đã cập nhật, giữ volume và credentials. Xem [vận hành G08](docs/g08/OPERATIONS.md).
+
+G09: `make test-g09` kiểm 18 API, điểm danh/closure, calendar, notification và WebSocket, cùng hồi quy API/Chrome. Tổng **229/339 endpoint** đã nghiệm thu. Migration tenant 010 và sáu runtime local đã cập nhật, giữ volume/credentials. FE vẫn `npm run dev:saas`; khởi động lại proxy để nhận WebSocket. Xem [vận hành G09](docs/g09/README.md#van-hanh).
+
+
+### G10: AI, RAG và Study Coach
+
+Xem [cấu hình và nâng cấp](docs/g10/README.md#van-hanh), [hợp đồng 43 API](docs/g10/README.md#api) và [phạm vi G10](docs/g10/README.md). Cần pgvector (image `deploy/postgres`) và Poppler (`poppler-utils` khi chạy Go trên host). Khóa `GEMINI_API_KEY` chỉ ở backend; Next.js tiếp tục gọi `/api/v1`. `STUDY_COACH_INSIGHTS_ENABLED` mặc định false. Thiếu provider/storage trả capability/lỗi 503 rõ ràng.
+
+`make test-g10` chạy fixture riêng với PDF/AI synthetic, PostgreSQL pgvector/Redis/S3 và Chrome; không dùng dữ liệu trường hiện tại. Log test chỉ giữ local dưới `/tmp`. Generation/class analysis/Study Coach chạy ngoài transaction khi gọi provider, rồi recheck quyền/source/lease trước khi commit.
+
+### G11: Evidence, kế hoạch và hỗ trợ học tập
+
+G11 bổ sung 62 API, 22 model, 13 page, 2 jobs và 4 work package; tổng **334/339 endpoint**. Bao gồm phân tích có trích dẫn, practice/hints/retry/history, baseline/version, review AI, plans/cohorts/tasks, AFTER/RETENTION và inbox hỗ trợ. Xem [hướng dẫn G11](docs/g11/README.md#van-hanh).
+
+`make test-g11` kiểm Go/race, toàn bộ API, Next production và Chrome. Frontend giữ `npm run dev:saas`, API `/api/v1`. Local đã nâng tenant 014 và chạy sáu process Go; giữ PostgreSQL volume/tenant registry. Nhắc ôn tập 18:00 Asia/Ho_Chi_Minh dùng outbox/Asynq và chống trùng theo tenant, học sinh, ngày.
+
+Bằng chứng luyện có gợi ý không dùng thay đánh giá tự làm; xác nhận đọc tài liệu không khẳng định đã hiểu. So sánh cải thiện chỉ khi đủ câu mới, đúng mục tiêu/quy tắc và giáo viên xác nhận tương đương. Live provider quality/cost và production load/cutover tiếp tục G13.
+
+### G12: Dashboard, phụ huynh và SaaS job operations
+
+G12 hoàn thiện 5 API legacy cuối, 9 trang trường học, ngưỡng cảnh báo có revision/audit và branding theo tenant ở cả bốn portal. Source SaaS admin riêng bổ sung metadata/dead-job replay có lý do, CAS, Redis/inbox guard và hai audit. Tổng **339/339 endpoint legacy** đã nghiệm thu nghiệp vụ; G13 còn kiểm tải, disaster recovery, live provider và deployment cuối.
+
+`make test-g12` chạy Go/race, toàn bộ API, hai Next production apps, Chrome và Docker. Local đã nâng control006/tenant015 và sáu process Go, giữ registry/tài khoản/volume. FE vẫn `npm run dev:saas`, API `/api/v1`; SaaS admin `npm run dev` tại project riêng. Xem [contract và vận hành G12](docs/g12/README.md#van-hanh).
+
+Báo cáo nghiệm thu từng giai đoạn không lưu trong Git. README, contract, kiến trúc, kế hoạch và source kiểm thử được giữ; xem [các lệnh kiểm tra](docs/VALIDATION.md) để kiểm source hiện tại.

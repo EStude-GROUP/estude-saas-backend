@@ -1,0 +1,5761 @@
+{
+  "sourceManifest": [
+    {
+      "file": "src/config/app.config.ts",
+      "sha256": "75ef4f6b71a0ca5fd6469d2e6dc22dbdd536b3326f68c650a3f480f817f589d6",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/config/database.config.ts",
+      "sha256": "2e0b4b407b5e29b0d4917ebe90a6ff65c715e5ac289c611f9ccb2af0c895fab3",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/config/jwt.config.ts",
+      "sha256": "a4c6cf9740705f92550f30818b59f96e691f7ad302db68ac0daad4c50fe57917",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/config/validation-schema.ts",
+      "sha256": "02061ceb0a9104ccc3951b0aaa04174698e6536d44cf73f5688a202c285f0e55",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/filters/http-exception.filter.ts",
+      "sha256": "4810e86b37806c0b5ceb6c4f1d87047f6fbd6dc162205fe9061aa17d259fb2e8",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/decorators/public.decorator.ts",
+      "sha256": "bb149c7568f240afbabb885243d83abe7ec86fe6a27777ba4d028b7fb3b463dc",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/enums/user-role.enum.ts",
+      "sha256": "368608835716ebb1b6205415e61ff99dcea919b546aa591e0d38099f0e71db87",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/enums/user-status.enum.ts",
+      "sha256": "ddc5a677ef66e39fafce9049cd5133cad19a89e9ecd10b4bb0b09621dc2a2779",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/interfaces/authenticated-user.interface.ts",
+      "sha256": "5dcf50b36134560f8b393e45d1f772f0b60854664e00f64a6bfae95555958d17",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/interfaces/request-with-user.interface.ts",
+      "sha256": "7efa11950628c5a631c4b0c366d95eddd98fde77e0326027d9f8da5ee37eacf3",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/guards/student-setup.guard.ts",
+      "sha256": "612151fcb17a43c5015ecf686c09b37f74210fef723d89b73b527f02be9deaf7",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/guards/jwt-auth.guard.ts",
+      "sha256": "41dd3f96e21b49b99afc90b3c355f63a34521724cb7eec48963fec98befaed9d",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/permissions/permission-catalog.ts",
+      "sha256": "68aa5dffb05fae2fb758b3fe99360c0d68332ed1996b229f0fc6ca0fbb222ca4",
+      "sourceModule": "permissions",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/database/prisma.service.ts",
+      "sha256": "cf2b73a3b6ef3cbd453b5fce700259584e9075ce27692d2461ae70bfcbc07643",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/permissions/permissions.dto.ts",
+      "sha256": "ac14379e9179523acd951f426b9433cc56be7decdcfe1782848079bff9f19a94",
+      "sourceModule": "permissions",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/assigned-exam.ts",
+      "sha256": "a5e98ffd07dfee2aa2db6201e327643b2c6039706f5bd97084f4ca4fbdd06128",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/application/dto/engagement.dto.ts",
+      "sha256": "2709dbcc9208ebcb54cbd9e5cd84ed30c748d136d9a773c03908c783c4899b56",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/application/services/engagement.service.ts",
+      "sha256": "178a7c907acac0415f01192f70edf4391d0221cc853f38e2f0389bf731ae8922",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G02",
+        "G07",
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "identity",
+        "exams",
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/permissions/permissions.service.ts",
+      "sha256": "c4fe2bc0d181b4e75c24c1124ae27470d5f472c49bb8d987c97f2b5050dd7277",
+      "sourceModule": "permissions",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/guards/permissions.guard.ts",
+      "sha256": "4909bbcf993eba6975415720525e465300dc29ed9e9216561a7444985bf4432d",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/decorators/current-user.decorator.ts",
+      "sha256": "6f317892a1dfa9bd6a4c7b6b5bd51ecdfef0f2d758d7395bb3df6001621c48e0",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/pipes/parse-object-id.pipe.ts",
+      "sha256": "cdb178fdb0946ca52a8777bd69a1bfda2cb42583f9523f9906ede0c163c6e0fe",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/permissions/permissions.controller.ts",
+      "sha256": "0c605daa1196388ba29c95e668321bf5246fa8319a411c895e8ec46f08ad66f1",
+      "sourceModule": "permissions",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/interfaces/api-response.interface.ts",
+      "sha256": "2c472f2ed22e5261c1a3f530658d6b90e06f0d879b0b178f9e09c4eeac36fa39",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/presentation/engagement.controller.ts",
+      "sha256": "f0f2d572485700f6a15bd66d8a2f56a365de826a263865d19ea329cf90c20d38",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/application/dto/attendance.dto.ts",
+      "sha256": "a137cf90f81c6cc62a94209f83d0bced1739eb1bebaa64db7319cbbf06d38118",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-dates.ts",
+      "sha256": "8d2da0520c307f487cc9505e15b42658437ed09649439da3b3e390a08760743c",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G07",
+        "G09"
+      ],
+      "targetModules": [
+        "academic",
+        "exams",
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/domain/attendance-time.ts",
+      "sha256": "815f26a1e6b4374198824098540c20167dcbf27232ef42535f9a1ac014d9f8f9",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/exam-academic-boundary.ts",
+      "sha256": "99c2e75129597df1b18006a2d4f4a2c29834d97539b3e8c9b73b484c2f9a1a0e",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "exams",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/application/services/attendance.service.ts",
+      "sha256": "27dc829db6a0a7bb3716910d72679b460ca513fc8f898671c2cf5470d0f7cf25",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/presentation/attendance.controller.ts",
+      "sha256": "b10819d32a9529488bd45dfcd0aaf8b28008eaeb8b712603669d83bd83064f2e",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/engagement.module.ts",
+      "sha256": "7020eb500b74cead9017adf9af3e165dfa0896e9bad6b23f96aa63cbe1d35159",
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/permissions/permissions.module.ts",
+      "sha256": "7262ce57976cba1c44ceabae21939bb833dc2c40e9d4619db2640166531e321c",
+      "sourceModule": "permissions",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/interceptors/logging.interceptor.ts",
+      "sha256": "0a8811af9849ee24d69aa56a68dbff7b70cb64811e711dc1c3222af9e6aed1a8",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/interceptors/response.interceptor.ts",
+      "sha256": "2495431929985f2afe0187105d8bd82adb8567c475fc541d8558018b2bfadafc",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/database/prisma.module.ts",
+      "sha256": "9223a0889abb0669020e94a9b8c1e68274cdc05533c1f79d84fe516450e94ebd",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/health/health.controller.ts",
+      "sha256": "492c612037b3cbc53ae8fbf1fd3d6789dde7adab2809d930f2007195d7c820bb",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/health/health.module.ts",
+      "sha256": "09b379f5dbecf2ac3f92ac60bb8e5c9cee86377125efcbb7dd1c4122e3bb766f",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/auth/infrastructure/services/gmail-otp-mailer.ts",
+      "sha256": "f10d9d634fd9d4a4de40e561102d2b3ee2e40e200933731fb4c6cea6673f1bbc",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/enums/auth-portal.enum.ts",
+      "sha256": "fa1d747880926b7ecd5d5bf4cb95b21d7e8322f1ad9c03157bbfca823e1cf6b5",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/interfaces/user-record.interface.ts",
+      "sha256": "a4b800784ef9323e8df3d536bcadc1a8d14705612fea1268923cb6cce7a27baa",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/interfaces/refresh-session-record.interface.ts",
+      "sha256": "f96037901d360daa864838c08ff5b7e3010b1ace84c6dd506f78912705fd3819",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/repositories/auth.repository.ts",
+      "sha256": "8097339c9856ab1df2662b788d1564f8ece34065f879c6f0a304cd41f3b59d06",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/services/password-hasher.ts",
+      "sha256": "d65ad5aa071b70a7a00a9997d41d251fb22aabe1146d2c04d8d65c061a9196e7",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/constants/security.constants.ts",
+      "sha256": "9b3a4c741c8c90bb1a61cb773c75b6aa594ca4a4333ae6139825a2dd5dbe1eff",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/common/validators/match.validator.ts",
+      "sha256": "22674f473b38b42876afaebec95f4f58eabeb26a95d8644275ad6cb7ce8318fd",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/account-recovery.dto.ts",
+      "sha256": "5b0d54a8053f5e81000ace5ca771c42bb73352a00fa740b2004f5489af546564",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/services/account-recovery.service.ts",
+      "sha256": "49a9768ddd662c1d10bf685bce6283523293068c3ad32570731cccfa23ecd375",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/services/token.service.ts",
+      "sha256": "7ff618b654bfdbfa1a3699747e290933163af0b72064ba967e754682a2d95d1b",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/change-password.dto.ts",
+      "sha256": "06fcbd84599a5f813d745e49d098b137e98e88e2bfa8dba76b3409b8a31320e9",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/login.dto.ts",
+      "sha256": "9dd400c7b082963282205f8b8e45bd26199ea48d466919a937dacfc5d1335fa5",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/session-response.dto.ts",
+      "sha256": "a6f353b8b2d0d778f2d36bb9f59045bc47045eb5c02d0b5fb46e41cef9a49813",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/user-response.dto.ts",
+      "sha256": "cf2a93f2a2c4193fa40ad12473d33d90da3fad68014ba1dbec7ee95b176babde",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02",
+        "G03",
+        "G12"
+      ],
+      "targetModules": [
+        "identity",
+        "academic",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/token-response.dto.ts",
+      "sha256": "a87a6f40a0f7a0bfb6a4fcff9c7774f95972b3e0b8b0047075aa8cb618813313",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/update-profile.dto.ts",
+      "sha256": "291e786f029c85845767745fd395f2b19a59d14d0b0ccdd1404f782ab422bcc7",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/infrastructure/s3-storage.service.ts",
+      "sha256": "9c09f0b9b27e62a2842ca659d8cd9a8bc6aeb8f023313403e2ee4040727c5e69",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G02",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "identity",
+        "content",
+        "assignments+gradebook",
+        "questions",
+        "exams",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/services/auth.service.ts",
+      "sha256": "5f5d8b78298818fafb66d0638267d910091c68b8f3f92a18ad1bb5771622df57",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/services/session-cleanup.service.ts",
+      "sha256": "e0c54403ebcb9ffc5a9de3eb12a4b21f40fd167a1ec017861b6fd1b3203611e8",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/utils/search-keyword.util.ts",
+      "sha256": "fe6e0eb8584048f2ec94945ea4c2f32afcce9939d41a69ac711279d04816cca5",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G06",
+        "G07",
+        "G10"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "questions",
+        "exams",
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/auth/infrastructure/repositories/prisma-auth.repository.ts",
+      "sha256": "176770dc22edd8aa9266188b3fb3da029ce9928c2625db57704a9b540fc9f865",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/infrastructure/services/argon2-password-hasher.ts",
+      "sha256": "fec9ba5e98387a8ef8d4109eb8bb9351c27e9bfe3525eb511b597d53da004551",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/infrastructure/services/jwt-token.service.ts",
+      "sha256": "603f7b648ee85272b024e1473ba9fcc1a05fa915d6b44f4ce87be0ed7935809b",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/infrastructure/strategies/jwt-access.strategy.ts",
+      "sha256": "7d37cf7bfabbe15ff572aac63af7c834ab2c04182e7a42e4699219a3aeb1d7aa",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/presentation/auth.controller.ts",
+      "sha256": "ebfde73d24aa212b6cc7dff2896bf5d964ce70fe5911849e220e68520974ad4f",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/domain/assignment-rules.ts",
+      "sha256": "14b8557069ca8cfb63b5a9406beef829621ee4e49e4a67ee8e5fb26f35b65d13",
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G08",
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "gradebook+progress",
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/learning-exceptions.ts",
+      "sha256": "4ad111ce9f7d924d866a4fa85c1aa734ee96605464106f51ec54ccc2a55f6be3",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11",
+        "G12"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "exams",
+        "gradebook+progress",
+        "engagement",
+        "studycoach",
+        "learning",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/learning-membership.ts",
+      "sha256": "aac8b3ed5cd5618dd5eed511889af52477130954d2d550893b87dd89dc4593f0",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G08",
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "gradebook+progress",
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/internal-results.ts",
+      "sha256": "fc9b401cde2aa7805d5692cead4d2962a7ab14382386bf65443abac429661e6d",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08",
+        "G12"
+      ],
+      "targetModules": [
+        "gradebook+progress",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/grade-calculation.ts",
+      "sha256": "b251b121a51a7dc257a6049be9e8d84cb8bfa5355d6bc5f2df6593fb4f92270f",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/dto/gradebook.dto.ts",
+      "sha256": "d25bbba2627e622d576392bb568f4557b5e79eebe84e6cd44b5b68af3393d35e",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/internal-results.service.ts",
+      "sha256": "4622ce73db0f1e19b21f750a2dc8cfebb91d27a30dd79d1c748e050f0fae98ff",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08",
+        "G12"
+      ],
+      "targetModules": [
+        "gradebook+progress",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/dto/content.dto.ts",
+      "sha256": "ab0a518cb1c85404ed7018ab10c200fb4a229f979d1ed16d0622c4c61a5a8b66",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/dto/academic-data.dto.ts",
+      "sha256": "f5ec6467d4b38539c1c936d8db2d0b1a47aae7109544e7308fc9ad1064c7ed8e",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-closure-checklist.ts",
+      "sha256": "45d1594f22a43de6a1f97974a6f97fbd392449aeb529f90a9102cf1193dab5de",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/content-visibility.ts",
+      "sha256": "4a75773e3c93022f27faa830578345fe9984dfde14bf9213f83525f3501620de",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04",
+        "G05",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "content",
+        "assignments+gradebook",
+        "exams",
+        "gradebook+progress",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/progress.service.ts",
+      "sha256": "19cfe689a4c9c3281432a6cf377be9473458c7bbe23574aa3f2536d95e238c97",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04",
+        "G05",
+        "G07",
+        "G08",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "content",
+        "assignments+gradebook",
+        "exams",
+        "gradebook+progress",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/course-resource-file-policy.ts",
+      "sha256": "4f22d89d91a6fbc80c3a22dba50caa2982bba97205f57b06aae3ddd80b33bde3",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04"
+      ],
+      "targetModules": [
+        "content"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/activity-archive-boundary.ts",
+      "sha256": "6db9d213050e780291a6898e6cc578da301bea3b0fcd1dbd1581fdb8c12f2435",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04"
+      ],
+      "targetModules": [
+        "content"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/content.service.ts",
+      "sha256": "428f9bc613b3c5d909d1e4c098f8f25dc3025cc293d2fcf2b16479bcb9b7e4cd",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04",
+        "G05",
+        "G11"
+      ],
+      "targetModules": [
+        "content",
+        "assignments+gradebook",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-work-boundary.ts",
+      "sha256": "a8fadbc2092502c693aa85019b5647a0202cadbc946ad6a5e811164c5817a121",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/academic-data.service.ts",
+      "sha256": "5a5bbee9ca9501516c3ef8999084938026a95ed2c2361891d67565d199dd982d",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/presentation/academic-data.controller.ts",
+      "sha256": "48745a49b8d4c503d53cc6cd55dbb731d8fa4b8b92b484d633765fcf33e01db9",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/unified-gradebook.service.ts",
+      "sha256": "e53db170419983be3c16062abc658f95173d784177bee04422f9d009af986fcb",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G05",
+        "G07",
+        "G08",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "assignments+gradebook",
+        "exams",
+        "gradebook+progress",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/unified-grade-projection.ts",
+      "sha256": "da16472a564968419b9a72ec7730cba1fcced9587dadf5c17b71b73fa7475e51",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/application/services/gradebook.service.ts",
+      "sha256": "31dc0c3f7caea49a0cde988db27d7ec565ac5bc42a073d807de18d14bb9d9938",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/presentation/gradebook.controller.ts",
+      "sha256": "7d52a9d69bea9dbfdd615bda73f815057263a31e3a53e75d526af16e25f88efd",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/presentation/content.controller.ts",
+      "sha256": "afef7fd21df80742e39086a91c414e00f0e00d26755a681a777871474ad494cd",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04"
+      ],
+      "targetModules": [
+        "content"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/presentation/progress.controller.ts",
+      "sha256": "d2e335cfa4b8befa48f2a58a823ae7b955a71108050ba01255ca562382b6851d",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/academic-data.module.ts",
+      "sha256": "7e5bc128b88b5d866df05b4875a8fa23e7a34f24e865145ba18876512964aec7",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G04",
+        "G08"
+      ],
+      "targetModules": [
+        "academic",
+        "content",
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/auth/auth.module.ts",
+      "sha256": "5e08e81973a06a1a4d41f789a065590ba4ecfede3dbf7d71eecc1b9bba10a9d0",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/domain/repositories/users.repository.ts",
+      "sha256": "adabc19bd1ad75b2d87e0d5e95376e9588130063e117e945f32f5fd67eb084b9",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/create-user.dto.ts",
+      "sha256": "7cb6c8cd39f80b95e91eae506c17989dab374475ae006f324c76b1ac834222d0",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/default-password-settings.dto.ts",
+      "sha256": "61d84b33b5c518ee80ada322a031782b02413407627dd9264d7494438a80cbbd",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/import-users-response.dto.ts",
+      "sha256": "419d050a3df2ee30763840507aa0e589446db0d5d2b5c1a338f3b489eabbacda",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/import-users.dto.ts",
+      "sha256": "cc863c41fde55e4ec78e5a3b214928029b0f3ecb7839f76775b351a2b37b706f",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/list-users-query.dto.ts",
+      "sha256": "d68e2a35bb6710d26d74a4bcf79ef93dad387931ecdc04026a3817ad0374a62e",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/update-user.dto.ts",
+      "sha256": "dd4f18e847661e5d8d71dc6b4a3e5945031e799d3d0d4a10d6cfe5343049339e",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/users-page-response.dto.ts",
+      "sha256": "a140d6113eb0f38f0173433ac36974e49fcf09893eade3903a28d52fea8f0676",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/list-parent-student-links-query.dto.ts",
+      "sha256": "3d7a7dcb063c0424004718daf21794106549ff92a152d9993decac186a08cadc",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/parent-student-links-page-response.dto.ts",
+      "sha256": "a0f73b8f823d268f4359d60596d9bfb981e7e5c9712836410c4c68eb2bf9919a",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/create-parent-student-links.dto.ts",
+      "sha256": "5e0b422295e84365710bef3a8df7d9fcfa37aea58ec08eed13e99ed3ef417371",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/update-parent-link-settings.dto.ts",
+      "sha256": "5b2a7d724d313b936ebd415170296f35a543b64036a4e57792bd3ebe167d7ed7",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/update-parent-student-link.dto.ts",
+      "sha256": "34ea35f6048c4b3e95d127471e4a65e4d020bdf63561a1af7bf017ec8095f210",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/services/users.service.ts",
+      "sha256": "37d348bbe6bffc42e8a2b52b01e97d3625d1b521b30868697dfbadfa0d2b5f17",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02",
+        "G03",
+        "G12"
+      ],
+      "targetModules": [
+        "identity",
+        "academic",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/services/student-overview.service.ts",
+      "sha256": "806d308725c06d26013f56823d0821e8628762f4a80f2e6db40f69edd6bbbcd4",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G12"
+      ],
+      "targetModules": [
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/users/infrastructure/repositories/prisma-users.repository.ts",
+      "sha256": "84ce136f0cce8ff3f722564ae73820d6fc2e2d31dceeb601a2a2ef98036da7c6",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/import-template-query.dto.ts",
+      "sha256": "ce9a95236ab2d127cc14476bc74b8f54b27813cc36ddb6f42717ab680b923c59",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/update-user-role.dto.ts",
+      "sha256": "82219381dba719cc3d7cd19cc702396867119f16d9ed775da544790204342029",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/application/dto/update-user-status.dto.ts",
+      "sha256": "e92c10d355ba4c9a2456e2d5ceb8371df416a2440eee9d0cc585a6df9d2f9c89",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/users/presentation/users.controller.ts",
+      "sha256": "4412e7abc46cdf6e22818f69291a7ba2196cec349271d23f4287f8273c89d691",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02",
+        "G03",
+        "G12"
+      ],
+      "targetModules": [
+        "identity",
+        "academic",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/users/users.module.ts",
+      "sha256": "bbf428211931f6ff379dbdb3d4ec6d48cd3857c1ccb9b9bdd08c07d032510ba9",
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/attempt.dto.ts",
+      "sha256": "4fd57a33df83c3caee9d39a4638b07a3c22fa61b80ea7023262376a3592a12e9",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/learning-exception.dto.ts",
+      "sha256": "1f929dec7d2d04166bd5392a29bf7913a791ecbddc73561c0cf4a42d52553f4e",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/calendar-time.ts",
+      "sha256": "fa14c21ebdeec2d8f407c8a6fc9ebd6f218b44f0eb100c94ac355f1bfbaf56ef",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G05",
+        "G07",
+        "G09"
+      ],
+      "targetModules": [
+        "assignments+gradebook",
+        "exams",
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/exam.dto.ts",
+      "sha256": "339a841c4925d1f6279b24bbef76da89cd81945c9a01fe65b4890b7e56a3b727",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/exam-report.dto.ts",
+      "sha256": "f3bacc2f26ce9ee0c9effa082021b7558e964cd102ad262c421fb05f2e6c320b",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/validators/generated-question.validator.ts",
+      "sha256": "b23ffa118c3d2474b3a25362450e20c799ea317b3c26d00b8612e6bf7874dc33",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/validators/study-support.validator.ts",
+      "sha256": "befcb08d9ac8d02abc29438fca78fed79c454debdcbb04a2c20d445324e69617",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/gemini-question.service.ts",
+      "sha256": "29bf525ffb16b5b5e294337718f6d8b68a6add43b90ea23e670246adc91084e8",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/class-report-ai.service.ts",
+      "sha256": "8943863e757f37e7eeb934306aa186dddb7c60fd78c422837e6c6b35fbb56b9c",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/question.dto.ts",
+      "sha256": "3df4803efe29b0a7833cfeb551a1ad0a265c91083e01c71d00193e78328ea27d",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/exam-learning-access.ts",
+      "sha256": "939649b07eb47bd3746d3dcb46287622a0404c6622bd8c6fc21a63c94b39de2b",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/learning-evidence.ts",
+      "sha256": "2fe19412239fac4a46cc16c3b54ae76c6acade549b7b6027e710af881a7dccab",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/study-topic-mapping.ts",
+      "sha256": "77d28ee98aeba8901d4b1a01fa653dd6c0fdd7c114f07f24aefd77bd35a4c0d9",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-evidence.service.ts",
+      "sha256": "23412ab48d2682daab626cedb914ca3b5466c60d965c9744476a6d68b4688342",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/assessment.service.ts",
+      "sha256": "49f0612cdf0bff926512b22ca1aad1a784e1aa193f6569d06c96af736d378e56",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/exam-attempts.controller.ts",
+      "sha256": "f7ce44202eee0889c30e805f43646cc58c761bc3334e7b30f94a0a7bbd5dd6b4",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07"
+      ],
+      "targetModules": [
+        "exams"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/exam-class-analysis.service.ts",
+      "sha256": "83bd3ddd4d164eef631399982f869208de8c437af873a6931e13e3263673b7b8",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/subject-support.ts",
+      "sha256": "c8425b4102315fc017339e35b7fd7cf60084776fc70291fc029b1c4ed855d926",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-course-materials.ts",
+      "sha256": "d0328824eb028ecae0ed80bcc04044053fe721a7dc3f8e98e7edd05d02b49f59",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/subject-support.service.ts",
+      "sha256": "4bb67b17b371c77ade15bc6174d54816bac8201a2d72b38f13c4c13805c7a1a7",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/study-analysis.dto.ts",
+      "sha256": "1df6813293025ef52e6e3159e00d7d9568d4e0d661dc2359c19279a44855efe8",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/learning-intervention.dto.ts",
+      "sha256": "460085debb57ea9771de1ce5a3b50aad52516fe7f918fa16e946c1714e4859b5",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/common/utils/vietnamese-text.util.ts",
+      "sha256": "075edf2b6c2a5f9d5bfcade048f0f6c5a3ce4a6ee94c2f9bbf6767987bdd5adc",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/infrastructure/pdf-text-extractor.ts",
+      "sha256": "54891a8244bd299d6db2fe651ad5a722a3d4f82e66e132110bfe6df7d1297000",
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/material-rag.service.ts",
+      "sha256": "d2d2a9ef21ddfea8060776ab476a84bff4871fdcbfd306d117c104858ea0ed7e",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/learning-profile.ts",
+      "sha256": "7a120e4eb1ed32a6fc1ea1d0694fa8340714b4af805c98ba5c0ae299420b9cf0",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/study-material-section.ts",
+      "sha256": "94db6d0202965aa3aced7178fdf61dbd34f522d37fd4a64523fff06528d0d807",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/learning-plan.service.ts",
+      "sha256": "8cfb7b39973b312c91fc3e6d1333f376bda3978bc9cb9dd3565696086f582751",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-practice-attempt.service.ts",
+      "sha256": "7c590a931721483b597371923ed0d7b8528feea53b7440de92f233d67c5bf1b5",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-analysis.service.ts",
+      "sha256": "37761ffa10f65c66ecbb185624d64c5f085f2c0d3619fc8064c540a9e05b1893",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-ai-review.service.ts",
+      "sha256": "0051942cdf95eb5f4fa8f12ced2f89f6e37d3ecb69c964c4d38202b37f5f75ff",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/exams.controller.ts",
+      "sha256": "769b512aec6754c2f8e018b06b1f601ea3770c4267f73b16b7c7599f2e5e4a77",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/questions.controller.ts",
+      "sha256": "a14ec8b2d092099dc9ca9a97c809baa4a9432388db40a35014d77b395db04535",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06"
+      ],
+      "targetModules": [
+        "questions"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/ai-question.dto.ts",
+      "sha256": "9d902ef3d44df5fa578e0d98307e7291bded5a628641150762e1c30b208e8977",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/difficulty-settings.dto.ts",
+      "sha256": "9ef2132c3abeb945cb36ca6ed7139ee4dc067a9808be9b9115a7b962b5279a68",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/difficulty-settings.service.ts",
+      "sha256": "3eb3ca78bfbee6641a28bc80f915d39556b87181daf9341627027d8e12136e29",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/ai-question-generation.service.ts",
+      "sha256": "ce05893e5cc83accc87c0d8892814f9014198f25772c2076045f91850c4af986",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/ai-questions.controller.ts",
+      "sha256": "0aac084321269acf8c4de5adcc867198035497f7c69d28526d5bc6a613d76885",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
+      "sha256": "36e79ac2fa602f47e4f4a10b5e48924ec88325c99501f174b9a9864c2586dbd6",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/dto/teacher-settings.dto.ts",
+      "sha256": "44c61474840e4cdfb6daf92bb3b2c3cb7f09027d7679d095fc66df6122ac5a50",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/teacher-settings.service.ts",
+      "sha256": "092ac7474dccfea39990e5420bf13000d2db83e24677e2ab90aa5534083f044b",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07"
+      ],
+      "targetModules": [
+        "exams"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/teacher-settings.controller.ts",
+      "sha256": "73e635f6ab87f06fccefa5bdb870092f731d930688ee451ed292fa22fdef0247",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07"
+      ],
+      "targetModules": [
+        "exams"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-activity.service.ts",
+      "sha256": "28fd5c8924745e4bf76af3d7de0d6c68c7ec3590acd4be8e8ba8b23e337877d2",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/study-analysis.controller.ts",
+      "sha256": "e563e95a6becf766e7c90df2912dd91d102778e9ab0ddee07bbf450592aa23b9",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/learning-support-request.service.ts",
+      "sha256": "9c2869f71249cb6c928e25b4121a0ddb63455d4ecb348284bdfe086761eadbde",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/learning-improvement.ts",
+      "sha256": "0381566c86af9df5f483343d876e27f1d052e24a1067fdc72f4fb3d9e28c06ed",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/learning-improvement.service.ts",
+      "sha256": "48346b29a9c055c8cfc3ead12dcc396c289a5170cb49afff48335e4a1f9616e5",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/services/study-review-reminder.service.ts",
+      "sha256": "9588d8c375210dddc8a53d6986461282f68813b0b6800cf44914e14ba203a09d",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/presentation/learning-plans.controller.ts",
+      "sha256": "7a947a3e43139142d51e345fff7c3a0f919ac78d11aededa5ffb572dd909df75",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/assessment.module.ts",
+      "sha256": "b38b197b105d5607d98dab1f3a7d80ea86c8af6f6fea1eb6f9545f6199e97b19",
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/dashboard/application/services/dashboard.service.ts",
+      "sha256": "9d877fd9b179f3a2a462cfff8352f6a3744a94ac65d2f0504dd510e05377f91a",
+      "sourceModule": "dashboard",
+      "phaseIds": [
+        "G12"
+      ],
+      "targetModules": [
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/dashboard/presentation/dashboard.controller.ts",
+      "sha256": "a8862e9c2846bc596bc891fa1c8b8c9b02be96853d5d44dc1735a3cb73599bd4",
+      "sourceModule": "dashboard",
+      "phaseIds": [
+        "G12"
+      ],
+      "targetModules": [
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/dashboard/dashboard.module.ts",
+      "sha256": "d426b5cca5385487092d53c1c03f4058c24f6632f25f16bc08d6e8e72b36152e",
+      "sourceModule": "dashboard",
+      "phaseIds": [
+        "G12"
+      ],
+      "targetModules": [
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/class-chat/application/dto/class-chat.dto.ts",
+      "sha256": "806669a38e74c9505dbf9c1776a5747ff8981142d67c147bcea4da7a1b093a9c",
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/class-chat/application/services/class-chat.service.ts",
+      "sha256": "e217c94d47141d2a9e8783105e55af4cbdcf5d86d1d7da2b430847516bc8a1f0",
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/class-chat/presentation/class-chat.controller.ts",
+      "sha256": "ba1efa16f9ebe8027b7a52378ad419abc8934caf1eeedfa16019070fcba95fce",
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "sha256": "594af302d5859de8954fd9bd5d2f736ed48cd6e7ad7cc8210e16834bf2bd789c",
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/class-chat/class-chat.module.ts",
+      "sha256": "fbf17441c664a9c3f40ab5feeb88b7a56838d57185e427e5dd562d76219e159a",
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-processing.ts",
+      "sha256": "45e0c92c10de2d9395ea708eea4b27cc77bd1245f42a802ba97affb08154cc0e",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/ai-generation-job.service.ts",
+      "sha256": "2f6c8b50f81255e377d9ee3600b971903c439c075dd47b029380cbb6a17767dc",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/content-hash.service.ts",
+      "sha256": "065ee4059013c00981b9ad734c5203101a40897a3d354d4f59ab135d027e45d2",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/document-chunking.service.ts",
+      "sha256": "4aba58061e85987452396a171fabe0d8544e0a07a7f911e555985a4f0e12376f",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/document-extraction.service.ts",
+      "sha256": "d71a452e0bed32bae0c724b64907b82e21989e7314fdb2a7c80d323568e6b8eb",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/document-normalization.service.ts",
+      "sha256": "8d311ff8b16113f7d8bd4d5f7383f849fda41eb2db96808f991a507e9528e305",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/validation/study-coach-generation.schema.ts",
+      "sha256": "a1d3ae933f4f167fe1f7d13bf19ec2ea34272c3fb017ecd2f5f7da27062e52b9",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-bundle-persistence.service.ts",
+      "sha256": "37b5ca3b84b602c3966cfdbcaddc03aa542611360b62eaa18f42214c72c2a384",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-mastery.ts",
+      "sha256": "9c7558827667f55ae0f81b1a7e3be59680d89f714f1721e39710eb874fa27b8b",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/dto/study-coach.dto.ts",
+      "sha256": "40d1826865a0ad1c3e76c219065a2146f0874451a9b94aa3cc5ce446a31ac91a",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-domain.ts",
+      "sha256": "ea0b3dbb6a839b96405448f9cf7dc871cb51b72d41fe43f9eecaef526b0333a2",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-ownership.service.ts",
+      "sha256": "a367fee71fe2f2b5264ce4e36f71e256caa9e67255f31c5a94052ba63e69e440",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-material.service.ts",
+      "sha256": "e9ed802ec0bbda455052de82f94300a5efbf2f831367cd05933a4c7058745c4f",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-generation.service.ts",
+      "sha256": "77540c913abfcf98b2c45d4f146cb5591d4d9cb6c840d09a2b351d2dba814215",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-flashcard.service.ts",
+      "sha256": "8d993cc381e07da88e58a316ea6b55fd8cef8ea2dd55475f2da5ae4052836241",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-quiz.ts",
+      "sha256": "41298d7cafb875de899f216c0342bf3f57abd5427205d066d8f4fa45e6fca0e6",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/concept-mastery.service.ts",
+      "sha256": "16908a5dc87f79b622acccf5b6d0e56a0bb5c8594f16fe33b61daa695dbeb4a8",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-quiz.service.ts",
+      "sha256": "ac59ff86dadac2c8b815e1f3d88aa76a286a5f9b2df12a2afa4a5be5e1d6421d",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-output-validator.service.ts",
+      "sha256": "50244099882c4a1d17530b914396b22d09548fee69d43794c7436cdc8bf0586e",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/infrastructure/gemini-study-coach-content-generator.service.ts",
+      "sha256": "471437538cefc42ed37c9feff1b5f1db8f1cd2a4b11350fece57c10792e4b02c",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/validation/learning-insight.schema.ts",
+      "sha256": "e981bb1230bb5885d38a36ea692c117b5f80799dfa6ed9a7a8ca87141643766b",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/dto/learning-insight.dto.ts",
+      "sha256": "4c02fbd50674e474d647d5970f1f42791caeb7e0689196a31c2dd95170a20889",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/infrastructure/gemini-learning-insight.service.ts",
+      "sha256": "4f5568c9646dba4d602cf41633db1ad3690d245a6f1cc8e2b92b8bae0e1e54d6",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/learning-summary.service.ts",
+      "sha256": "3462a6ef55f60d7ab95dab3b682305d3eba7812bb321ea43b5dd2fb7290ee8f5",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/learning-insight.service.ts",
+      "sha256": "b929437e5bb5b785fcbb9247d5a2670dbaf843cd4b94ad6e62163c629b285cd1",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/dto/study-coach-read.dto.ts",
+      "sha256": "b83faffb56effba671b27f33015f9db04ecae7a6e1891bf5361fe1215b8dfe22",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-read.service.ts",
+      "sha256": "758afa4a68752902c944991cdd773ab0aec223f1f6ea6a904742729b942ff7b1",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-capability.service.ts",
+      "sha256": "88b57a818a747b3d7743be8f48068e4ed616f71fef462f3fdc1e04757da83fbb",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/presentation/study-coach.controller.ts",
+      "sha256": "d6c6ea4b46613b7037a100c96f50ea3dd7016a45a5c357a498e69afb0e984617",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/application/services/study-coach-worker.service.ts",
+      "sha256": "12040f7bb7565ec5fb0d7d418ecf6a35783d435464eadf787dd4306227ab5812",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/study-coach.module.ts",
+      "sha256": "ee32fcdb20028b741381a552343031aa32608be4e30479f3229256bf6dfee5bb",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/application/assignment.dto.ts",
+      "sha256": "91b1fb671b001cdd17303b861fa734c29c0778147410d54f4da566a3ae735f4d",
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G05"
+      ],
+      "targetModules": [
+        "assignments+gradebook"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/application/assignment.service.ts",
+      "sha256": "9f421a596eb20ba1a84ae0d8140ed2b20d7dcf34b2dfd88589d9d3f701913e3b",
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G05"
+      ],
+      "targetModules": [
+        "assignments+gradebook"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/presentation/assignment.controller.ts",
+      "sha256": "299befae1f67a56e998ddfae37fa2ca9039604750a8cb3e683d8c3fbd6d0a81e",
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G05"
+      ],
+      "targetModules": [
+        "assignments+gradebook"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/assignments.module.ts",
+      "sha256": "410fe5c43a53eddcc1908101b4ad31f6597c043926098b8d390b492a51da24a3",
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G05"
+      ],
+      "targetModules": [
+        "assignments+gradebook"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/calendar-state.ts",
+      "sha256": "a32e2389dec9d8b3f2ccb7f02a6e4c3ba6cf29ddd5d608a384c6601ee66291fb",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/calendar.service.ts",
+      "sha256": "744f9244c57ed5aa5aa4055ec7d1c7064a45be9451dd0ee6fd5bcd2fe5c2510e",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/calendar.controller.ts",
+      "sha256": "51e99f91a8535f6dbb84ff64c13587fe78f4ab9d44bd88b7938f92338e0b12f4",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/calendar/calendar.module.ts",
+      "sha256": "254756dbb799ce955178de11375ee111613a2cbcc286d7056b8c8de5847ad1ac",
+      "sourceModule": "calendar",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/courses/course.dto.ts",
+      "sha256": "4d1d149bafa90d92fcdaa4c6af44382d141a565be01b0003354877075edbf05c",
+      "sourceModule": "courses",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/modules/courses/course.service.ts",
+      "sha256": "d49b9a350f5483349d8ddaf372512e627ef4d6b8d040fc5e899b65144f3a1e9a",
+      "sourceModule": "courses",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/modules/courses/course.controller.ts",
+      "sha256": "8d32c5bf1ca2fdf37ec8530ac73872e615388b0e33b9615038a3d56636b95a32",
+      "sourceModule": "courses",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/modules/courses/course.module.ts",
+      "sha256": "75bcebc1149f8a863da946b05c2c2634e13c94396eef33c92161dd9bd7187916",
+      "sourceModule": "courses",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/app.module.ts",
+      "sha256": "cf2bf36654d26554896eb6c14c9d87218f6012a2bfe87d892585076c3f9f6c93",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/main.ts",
+      "sha256": "d98dfd63eeebf5250a19d413faf075ea6a711059d908fb0a71ecfde34a558a37",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/study-coach-worker.ts",
+      "sha256": "4ac71594e622bd2671ef7600f1aa4021d0e544708f0f9e9b10f6f24d086abacc",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/database/migrations/learning-intervention-indexes.ts",
+      "sha256": "887a6403b4bac358da1a14646754d6fdfb5b30b029164201223edfd507e4f41d",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/database/migrations/study-coach-index-migration.ts",
+      "sha256": "953f98483fdd4aa7a298eefe991c80bc0ceaf2f8ac290761aeb9ea7982d410a8",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/database/migrations/study-evidence-indexes.ts",
+      "sha256": "8ba977f689105564949980bdec6d3f0dd8c32d9102b86ff79995ce68bd22ec29",
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/auth/application/dto/register.dto.ts",
+      "sha256": "d27c97a94cd0ff35e6d6bdd8c76c3633718e2112831a0cd3b007f04a21ab4e6e",
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/learning-insight-test.fixture.ts",
+      "sha256": "cb303ea3d4bc3be3eb5573cf714513ed609f5226c27664bb5377ae78df941338",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/study-coach-test.fixture.ts",
+      "sha256": "d8ffa1028d3619912c1a8e1d60c071e0e8e3673b6862737d9b5c3051ab37193f",
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    }
+  ],
+  "domainFiles": [
+    {
+      "file": "src/modules/assessment/domain/assigned-exam.ts",
+      "sha256": "a5e98ffd07dfee2aa2db6201e327643b2c6039706f5bd97084f4ca4fbdd06128",
+      "exports": [
+        "AssignedExamRecord",
+        "isAssignedExamRecord"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-dates.ts",
+      "sha256": "8d2da0520c307f487cc9505e15b42658437ed09649439da3b3e390a08760743c",
+      "exports": [
+        "academicDate",
+        "exclusiveEnd",
+        "withinAcademicWindow"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G07",
+        "G09"
+      ],
+      "targetModules": [
+        "academic",
+        "exams",
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/engagement/domain/attendance-time.ts",
+      "sha256": "815f26a1e6b4374198824098540c20167dcbf27232ef42535f9a1ac014d9f8f9",
+      "exports": [
+        "attendanceDateOnly",
+        "attendanceLocalDay",
+        "attendanceDayRange"
+      ],
+      "sourceModule": "engagement",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/exam-academic-boundary.ts",
+      "sha256": "99c2e75129597df1b18006a2d4f4a2c29834d97539b3e8c9b73b484c2f9a1a0e",
+      "exports": [
+        "requireWritableExamTerm",
+        "assertExamsSettled"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "exams",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/repositories/auth.repository.ts",
+      "sha256": "8097339c9856ab1df2662b788d1564f8ece34065f879c6f0a304cd41f3b59d06",
+      "exports": [
+        "CreateAuthUserInput",
+        "CreateSessionInput",
+        "RotateSessionInput",
+        "UpdateProfileInput",
+        "AuthRepository"
+      ],
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/services/password-hasher.ts",
+      "sha256": "d65ad5aa071b70a7a00a9997d41d251fb22aabe1146d2c04d8d65c061a9196e7",
+      "exports": [
+        "PasswordHasher"
+      ],
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/common/validators/match.validator.ts",
+      "sha256": "22674f473b38b42876afaebec95f4f58eabeb26a95d8644275ad6cb7ce8318fd",
+      "exports": [
+        "MatchConstraint",
+        "Match"
+      ],
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "file": "src/modules/auth/domain/services/token.service.ts",
+      "sha256": "7ff618b654bfdbfa1a3699747e290933163af0b72064ba967e754682a2d95d1b",
+      "exports": [
+        "AccessTokenPayload",
+        "RefreshTokenPayload",
+        "SignedRefreshToken",
+        "TokenService"
+      ],
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/assignments/domain/assignment-rules.ts",
+      "sha256": "14b8557069ca8cfb63b5a9406beef829621ee4e49e4a67ee8e5fb26f35b65d13",
+      "exports": [
+        "DeadlinePolicy",
+        "validateDeadlines",
+        "submissionWindow",
+        "assertSubmissionWindow",
+        "recipientState",
+        "missingBeforeWithdrawal",
+        "assertAttempts",
+        "validateScore"
+      ],
+      "sourceModule": "assignments",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G08",
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "gradebook+progress",
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/learning-membership.ts",
+      "sha256": "aac8b3ed5cd5618dd5eed511889af52477130954d2d550893b87dd89dc4593f0",
+      "exports": [
+        "recipientCoversMembership"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03",
+        "G05",
+        "G08",
+        "G09",
+        "G12"
+      ],
+      "targetModules": [
+        "academic",
+        "assignments+gradebook",
+        "gradebook+progress",
+        "engagement",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/internal-results.ts",
+      "sha256": "fc9b401cde2aa7805d5692cead4d2962a7ab14382386bf65443abac429661e6d",
+      "exports": [
+        "AssessmentPurposeValue",
+        "PublishedResult",
+        "normalizedPublishedScore",
+        "summarizePublishedResults"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08",
+        "G12"
+      ],
+      "targetModules": [
+        "gradebook+progress",
+        "reporting"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/grade-calculation.ts",
+      "sha256": "b251b121a51a7dc257a6049be9e8d84cb8bfa5355d6bc5f2df6593fb4f92270f",
+      "exports": [
+        "AssessmentMode",
+        "Mark",
+        "GradeMarks",
+        "GradePolicy",
+        "SubjectOutcome",
+        "regularCount",
+        "validateMarks",
+        "semesterOutcome",
+        "annualOutcome",
+        "LearningLevel",
+        "learningLevel"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-closure-checklist.ts",
+      "sha256": "45d1594f22a43de6a1f97974a6f97fbd392449aeb529f90a9102cf1193dab5de",
+      "exports": [
+        "academicClosureChecklist"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/content-visibility.ts",
+      "sha256": "4a75773e3c93022f27faa830578345fe9984dfde14bf9213f83525f3501620de",
+      "exports": [
+        "ContentVisibility",
+        "topicStatus",
+        "isContentVisible",
+        "legacyLessonId",
+        "legacyResourceId",
+        "resourceType"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04",
+        "G05",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "content",
+        "assignments+gradebook",
+        "exams",
+        "gradebook+progress",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/course-resource-file-policy.ts",
+      "sha256": "4f22d89d91a6fbc80c3a22dba50caa2982bba97205f57b06aae3ddd80b33bde3",
+      "exports": [
+        "CourseResourceFileType",
+        "courseResourceFileType",
+        "verifyCourseResourceBytes"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04"
+      ],
+      "targetModules": [
+        "content"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/activity-archive-boundary.ts",
+      "sha256": "6db9d213050e780291a6898e6cc578da301bea3b0fcd1dbd1581fdb8c12f2435",
+      "exports": [
+        "assertLessonActivitiesArchivable"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G04"
+      ],
+      "targetModules": [
+        "content"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/academic-work-boundary.ts",
+      "sha256": "a8fadbc2092502c693aa85019b5647a0202cadbc946ad6a5e811164c5817a121",
+      "exports": [
+        "assertAcademicWorkSettled"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G03"
+      ],
+      "targetModules": [
+        "academic"
+      ]
+    },
+    {
+      "file": "src/modules/academic-data/domain/unified-grade-projection.ts",
+      "sha256": "da16472a564968419b9a72ec7730cba1fcced9587dadf5c17b71b73fa7475e51",
+      "exports": [
+        "SlotProjection",
+        "officialSlotKeys",
+        "publishedMark",
+        "projectOfficialSlots"
+      ],
+      "sourceModule": "academic-data",
+      "phaseIds": [
+        "G08"
+      ],
+      "targetModules": [
+        "gradebook+progress"
+      ]
+    },
+    {
+      "file": "src/modules/users/domain/repositories/users.repository.ts",
+      "sha256": "adabc19bd1ad75b2d87e0d5e95376e9588130063e117e945f32f5fd67eb084b9",
+      "exports": [
+        "CreateManagedUserInput",
+        "UserListCriteria",
+        "UserListResult",
+        "ParentStudentLinkListCriteria",
+        "ParentStudentLinkRecord",
+        "ParentStudentLinkListResult",
+        "ParentLinkSettingsRecord",
+        "CreateParentStudentLinksInput",
+        "CreateParentStudentLinksResult",
+        "DefaultPasswordSettingsRecord",
+        "UpdateDefaultPasswordSettingsInput",
+        "UpdateManagedUserInput",
+        "UserAuditActorInput",
+        "UsersRepository"
+      ],
+      "sourceModule": "users",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/validators/generated-question.validator.ts",
+      "sha256": "b23ffa118c3d2474b3a25362450e20c799ea317b3c26d00b8612e6bf7874dc33",
+      "exports": [
+        "normalizeQuestionText",
+        "hasDuplicateQuestion",
+        "AiQuestion"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/application/validators/study-support.validator.ts",
+      "sha256": "befcb08d9ac8d02abc29438fca78fed79c454debdcbb04a2c20d445324e69617",
+      "exports": [],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/exam-learning-access.ts",
+      "sha256": "939649b07eb47bd3746d3dcb46287622a0404c6622bd8c6fc21a63c94b39de2b",
+      "exports": [
+        "currentExamLearning",
+        "hasExamContinuationProof"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "engagement",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/learning-evidence.ts",
+      "sha256": "2fe19412239fac4a46cc16c3b54ae76c6acade549b7b6027e710af881a7dccab",
+      "exports": [
+        "EvidenceQuestion",
+        "EvidenceAnswer",
+        "objectiveIdentity",
+        "readEvidenceSnapshot",
+        "isCorrect",
+        "summarizeEvidence",
+        "baselineIneligibility",
+        "readExamEvidenceSnapshot"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/study-topic-mapping.ts",
+      "sha256": "77d28ee98aeba8901d4b1a01fa653dd6c0fdd7c114f07f24aefd77bd35a4c0d9",
+      "exports": [
+        "StudyTopicSuggestion",
+        "applyConfirmedTopics",
+        "remapTopicPerformance",
+        "remapPracticeQuestions"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/subject-support.ts",
+      "sha256": "c8425b4102315fc017339e35b7fd7cf60084776fc70291fc029b1c4ed855d926",
+      "exports": [
+        "SupportExamEvidence",
+        "buildSubjectSupport"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/study-material-section.ts",
+      "sha256": "94db6d0202965aa3aced7178fdf61dbd34f522d37fd4a64523fff06528d0d807",
+      "exports": [
+        "formatStudyMaterialSection"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/assessment/domain/learning-improvement.ts",
+      "sha256": "0381566c86af9df5f483343d876e27f1d052e24a1067fdc72f4fb3d9e28c06ed",
+      "exports": [
+        "ImprovementEvidence",
+        "ImprovementStatus",
+        "questionIds",
+        "difficultyCounts",
+        "evaluateImprovement",
+        "ImprovementReportRow",
+        "aggregateImprovementRows"
+      ],
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-processing.ts",
+      "sha256": "45e0c92c10de2d9395ea708eea4b27cc77bd1245f42a802ba97affb08154cc0e",
+      "exports": [
+        "StudyCoachProcessingErrorCode",
+        "studyCoachMaxJobAttempts",
+        "studyCoachJobLeaseMs",
+        "studyCoachRetryDelayMs",
+        "studyCoachWorkerPollMs",
+        "studyCoachHeartbeatMs",
+        "studyCoachOperationTimeoutMs",
+        "StudyCoachProcessingError",
+        "NormalizedDocumentPage",
+        "StudyCoachSourceChunk",
+        "StudyCoachGenerationProfile",
+        "StudyCoachGenerationInput",
+        "StudyCoachGenerationResult",
+        "StudyCoachContentGenerator"
+      ],
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-mastery.ts",
+      "sha256": "9c7558827667f55ae0f81b1a7e3be59680d89f714f1721e39710eb874fa27b8b",
+      "exports": [
+        "ConceptMasteryState",
+        "MasterySummary",
+        "AdaptiveQuestionCandidate",
+        "conceptEvidenceWeight",
+        "classifyMastery",
+        "targetDifficulty",
+        "selectAdaptiveQuestions"
+      ],
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-domain.ts",
+      "sha256": "ea0b3dbb6a839b96405448f9cf7dc871cb51b72d41fe43f9eecaef526b0333a2",
+      "exports": [
+        "ExamContext",
+        "MasteryEvidenceState",
+        "MasteryEvidence",
+        "ReviewState",
+        "assertStudyCoachStudent",
+        "assertResourceOwner",
+        "assertValidExamContext",
+        "assertKnowledgeHierarchy",
+        "assertFlashcardContext",
+        "applyMasteryEvidence",
+        "calculateNextReview"
+      ],
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "file": "src/modules/study-coach/domain/study-coach-quiz.ts",
+      "sha256": "41298d7cafb875de899f216c0342bf3f57abd5427205d066d8f4fa45e6fca0e6",
+      "exports": [
+        "ObjectiveQuestionSnapshot",
+        "StudyCoachQuizAnswer",
+        "normalizeFillBlankAnswer",
+        "scoreFillBlankAnswer",
+        "validateSelectedOptionIndexes",
+        "scoreObjectiveAnswer",
+        "calculateStudyCoachQuizResult"
+      ],
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "kind": "onModuleInit",
+      "root": "src/database/prisma.service.ts:15",
+      "file": "src/database/prisma.service.ts",
+      "line": 15,
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "kind": "onModuleDestroy",
+      "root": "src/database/prisma.service.ts:19",
+      "file": "src/database/prisma.service.ts",
+      "line": 19,
+      "sourceModule": "platform",
+      "phaseIds": [
+        "G01"
+      ],
+      "targetModules": [
+        "platform"
+      ]
+    },
+    {
+      "kind": "onModuleInit",
+      "root": "src/modules/auth/application/services/session-cleanup.service.ts:15",
+      "file": "src/modules/auth/application/services/session-cleanup.service.ts",
+      "line": 15,
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "kind": "setInterval",
+      "expression": "setInterval(() => {\n      void this.cleanup().catch((error: unknown) => {\n        this.logger.error('Không thể dọn các phiên đăng nhập hết hạn', error);\n      });\n    }, intervalMs)",
+      "file": "src/modules/auth/application/services/session-cleanup.service.ts",
+      "line": 18,
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "kind": "onModuleDestroy",
+      "root": "src/modules/auth/application/services/session-cleanup.service.ts:26",
+      "file": "src/modules/auth/application/services/session-cleanup.service.ts",
+      "line": 26,
+      "sourceModule": "auth",
+      "phaseIds": [
+        "G02"
+      ],
+      "targetModules": [
+        "identity"
+      ]
+    },
+    {
+      "kind": "onModuleInit",
+      "root": "src/modules/assessment/application/services/assessment.service.ts:276",
+      "file": "src/modules/assessment/application/services/assessment.service.ts",
+      "line": 276,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "kind": "setInterval",
+      "expression": "setInterval(() => {\n      void this.sweepExpiredAttempts().catch((error: unknown) =>\n        this.logger.error('Exam auto-submit sweep failed', error));\n    }, 30_000)",
+      "file": "src/modules/assessment/application/services/assessment.service.ts",
+      "line": 277,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "kind": "onModuleDestroy",
+      "root": "src/modules/assessment/application/services/assessment.service.ts:284",
+      "file": "src/modules/assessment/application/services/assessment.service.ts",
+      "line": 284,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "kind": "onModuleInit",
+      "root": "src/modules/assessment/application/services/exam-class-analysis.service.ts:37",
+      "file": "src/modules/assessment/application/services/exam-class-analysis.service.ts",
+      "line": 37,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setInterval",
+      "expression": "setInterval(() => {\n      void this.processNext();\n    }, 3_000)",
+      "file": "src/modules/assessment/application/services/exam-class-analysis.service.ts",
+      "line": 38,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "onModuleDestroy",
+      "root": "src/modules/assessment/application/services/exam-class-analysis.service.ts:45",
+      "file": "src/modules/assessment/application/services/exam-class-analysis.service.ts",
+      "line": 45,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "onModuleInit",
+      "root": "src/modules/assessment/application/services/subject-support.service.ts:101",
+      "file": "src/modules/assessment/application/services/subject-support.service.ts",
+      "line": 101,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "kind": "setInterval",
+      "expression": "setInterval(() => {\n      void this.refreshDueReports();\n    }, CACHE_WORKER_INTERVAL_MS)",
+      "file": "src/modules/assessment/application/services/subject-support.service.ts",
+      "line": 103,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "kind": "onModuleDestroy",
+      "root": "src/modules/assessment/application/services/subject-support.service.ts:110",
+      "file": "src/modules/assessment/application/services/subject-support.service.ts",
+      "line": 110,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G11"
+      ],
+      "targetModules": [
+        "learning"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(resolve, 25 * (attempt + 1))",
+      "file": "src/modules/assessment/application/services/ai-question-generation.service.ts",
+      "line": 402,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "Cron",
+      "expression": "Cron('0 0 18 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })",
+      "file": "src/modules/assessment/application/services/study-review-reminder.service.ts",
+      "line": 51,
+      "sourceModule": "assessment",
+      "phaseIds": [
+        "G06",
+        "G07",
+        "G10",
+        "G11"
+      ],
+      "targetModules": [
+        "questions",
+        "exams",
+        "studycoach",
+        "learning"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(() => {\n      client.emit('chat:error', { code: 'AUTH_REQUIRED', message: 'Phiên chat cần được làm mới' });\n      client.disconnect(true);\n    }, Math.max(0, Math.min(remaining, 2_147_483_647)))",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 51,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(resolve, 25 * 2 ** attempt)",
+      "file": "src/modules/study-coach/application/services/study-coach-bundle-persistence.service.ts",
+      "line": 56,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(() => reject(new Error('S3 HEAD timeout')), timeoutMs)",
+      "file": "src/modules/study-coach/application/services/study-coach-generation.service.ts",
+      "line": 324,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(resolve, Math.min(5 * 2 ** attempt, 250))",
+      "file": "src/modules/study-coach/application/services/study-coach-flashcard.service.ts",
+      "line": 499,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(resolve, Math.min(5 * 2 ** attempt, 250))",
+      "file": "src/modules/study-coach/application/services/study-coach-quiz.service.ts",
+      "line": 901,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setInterval",
+      "expression": "setInterval(() => {\n      void this.jobs\n        .heartbeat(job.id, job.leaseToken, job.leaseOwner)\n        .then((owned) => {\n          if (!owned) leaseLost = true;\n          if (!owned) abortController.abort('Study Coach lease lost');\n        })\n        .catch(() => {\n          leaseLost = true;\n          abortController.abort('Study Coach heartbeat failed');\n        });\n    }, studyCoachHeartbeatMs())",
+      "file": "src/modules/study-coach/application/services/study-coach-worker.service.ts",
+      "line": 86,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    },
+    {
+      "kind": "setTimeout",
+      "expression": "setTimeout(() => reject(error), timeoutMs)",
+      "file": "src/modules/study-coach/application/services/study-coach-worker.service.ts",
+      "line": 305,
+      "sourceModule": "study-coach",
+      "phaseIds": [
+        "G10"
+      ],
+      "targetModules": [
+        "studycoach"
+      ]
+    }
+  ],
+  "realtime": [
+    {
+      "direction": "server-to-client",
+      "event": "chat:error",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 52,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "direction": "client-to-server",
+      "event": "class:join",
+      "root": "src/modules/class-chat/presentation/class-chat.gateway.ts:62",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 62,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "direction": "client-to-server",
+      "event": "class:leave",
+      "root": "src/modules/class-chat/presentation/class-chat.gateway.ts:77",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 77,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "direction": "client-to-server",
+      "event": "class:message",
+      "root": "src/modules/class-chat/presentation/class-chat.gateway.ts:88",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 88,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "direction": "server-to-client",
+      "event": "class:message",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 105,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    },
+    {
+      "direction": "server-to-client",
+      "event": "chat:error",
+      "file": "src/modules/class-chat/presentation/class-chat.gateway.ts",
+      "line": 108,
+      "sourceModule": "class-chat",
+      "phaseIds": [
+        "G09"
+      ],
+      "targetModules": [
+        "engagement"
+      ]
+    }
+  ],
+  "frontendCallers": [
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 89,
+      "method": "GET",
+      "route": "/api/v1/academic-years:value",
+      "expression": "`/academic-years${includeInactive ? \"?includeInactive=true\" : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 98,
+      "method": "GET",
+      "route": "/api/v1/terms:value` : \"\"}",
+      "expression": "`/terms${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 110,
+      "method": "GET",
+      "route": "/api/v1/subjects:value` : \"\"}",
+      "expression": "`/subjects${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 115,
+      "method": "GET",
+      "route": "/api/v1/subjects/import-template",
+      "expression": "\"/subjects/import-template\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 123,
+      "method": "GET",
+      "route": "/api/v1/subjects/import",
+      "expression": "\"/subjects/import\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 141,
+      "method": "GET",
+      "route": "/api/v1/classes:value` : \"\"}",
+      "expression": "`/classes${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 149,
+      "method": "GET",
+      "route": "/api/v1/topics:value",
+      "expression": "`/topics${query}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 154,
+      "method": "POST",
+      "route": "/api/v1/academic-years",
+      "expression": "\"/academic-years\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 165,
+      "method": "PATCH",
+      "route": "/api/v1/academic-years/:value",
+      "expression": "`/academic-years/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 171,
+      "method": "DELETE",
+      "route": "/api/v1/academic-years/:value",
+      "expression": "`/academic-years/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 187,
+      "method": "POST",
+      "route": "/api/v1/terms",
+      "expression": "\"/terms\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 206,
+      "method": "PATCH",
+      "route": "/api/v1/terms/:value",
+      "expression": "`/terms/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 212,
+      "method": "GET",
+      "route": "/api/v1/terms/:value/closure-checklist",
+      "expression": "`/terms/${encodeURIComponent(id)}/closure-checklist?target=${target}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 215,
+      "method": "DELETE",
+      "route": "/api/v1/terms/:value",
+      "expression": "`/terms/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 226,
+      "method": "POST",
+      "route": "/api/v1/subjects",
+      "expression": "\"/subjects\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 240,
+      "method": "PATCH",
+      "route": "/api/v1/subjects/:value",
+      "expression": "`/subjects/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 246,
+      "method": "DELETE",
+      "route": "/api/v1/subjects/:value",
+      "expression": "`/subjects/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 259,
+      "method": "GET",
+      "route": "/api/v1/grade-components:value` : \"\"}",
+      "expression": "`/grade-components${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 268,
+      "method": "POST",
+      "route": "/api/v1/grade-components",
+      "expression": "\"/grade-components\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 288,
+      "method": "PATCH",
+      "route": "/api/v1/grade-components/:value",
+      "expression": "`/grade-components/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 294,
+      "method": "DELETE",
+      "route": "/api/v1/grade-components/:value",
+      "expression": "`/grade-components/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 302,
+      "method": "POST",
+      "route": "/api/v1/grade-components/validate",
+      "expression": "\"/grade-components/validate\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 314,
+      "method": "POST",
+      "route": "/api/v1/classes",
+      "expression": "\"/classes\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 325,
+      "method": "PATCH",
+      "route": "/api/v1/classes/:value",
+      "expression": "`/classes/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 331,
+      "method": "DELETE",
+      "route": "/api/v1/classes/:value",
+      "expression": "`/classes/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 337,
+      "method": "GET",
+      "route": "/api/v1/classes/:value/roster",
+      "expression": "`/classes/${encodeURIComponent(classId)}/roster`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 350,
+      "method": "GET",
+      "route": "/api/v1/classes/:value/available-students",
+      "expression": "`/classes/${encodeURIComponent(classId)}/available-students?${params.toString()}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 358,
+      "method": "POST",
+      "route": "/api/v1/classes/:value/students",
+      "expression": "`/classes/${encodeURIComponent(classId)}/students`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 367,
+      "method": "DELETE",
+      "route": "/api/v1/classes/:value/students/:value",
+      "expression": "`/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 385,
+      "method": "GET",
+      "route": "/api/v1/subject-teacher-assignments:value` : \"\"}",
+      "expression": "`/subject-teacher-assignments${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 390,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes",
+      "expression": "\"/teacher/assigned-classes\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 395,
+      "method": "GET",
+      "route": "/api/v1/teacher/students",
+      "expression": "\"/teacher/students\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 398,
+      "method": "GET",
+      "route": "/api/v1/student/courses",
+      "expression": "\"/student/courses\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 404,
+      "method": "GET",
+      "route": "/api/v1/student/courses/:value/:value",
+      "expression": "`/student/courses/${encodeURIComponent(classId)}/${encodeURIComponent(subjectId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 411,
+      "method": "GET",
+      "route": "/api/v1/student/materials/:value/download-url",
+      "expression": "`/student/materials/${encodeURIComponent(materialId)}/download-url`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 418,
+      "method": "GET",
+      "route": "/api/v1/student/materials/:value/preview-url",
+      "expression": "`/student/materials/${encodeURIComponent(materialId)}/preview-url`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 423,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 428,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/topics",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/topics`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 436,
+      "method": "POST",
+      "route": "/api/v1/teacher/assigned-classes/:value/topics",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/topics`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 448,
+      "method": "PATCH",
+      "route": "/api/v1/teacher/class-topics/:value",
+      "expression": "`/teacher/class-topics/${encodeURIComponent(topicId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 457,
+      "method": "DELETE",
+      "route": "/api/v1/teacher/class-topics/:value",
+      "expression": "`/teacher/class-topics/${encodeURIComponent(topicId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 464,
+      "method": "POST",
+      "route": "/api/v1/teacher/class-topics/:value/materials/upload-url",
+      "expression": "`/teacher/class-topics/${encodeURIComponent(topicId)}/materials/upload-url`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 486,
+      "method": "POST",
+      "route": "/api/v1/teacher/materials/:value/confirm",
+      "expression": "`/teacher/materials/${encodeURIComponent(session.material.id)}/confirm`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 492,
+      "method": "GET",
+      "route": "/api/v1/teacher/material-library",
+      "expression": "\"/teacher/material-library\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 498,
+      "method": "POST",
+      "route": "/api/v1/teacher/material-library/upload-url",
+      "expression": "\"/teacher/material-library/upload-url\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 517,
+      "method": "POST",
+      "route": "/api/v1/teacher/materials/:value/confirm",
+      "expression": "`/teacher/materials/${encodeURIComponent(session.material.id)}/confirm`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 526,
+      "method": "POST",
+      "route": "/api/v1/teacher/material-library/assign",
+      "expression": "\"/teacher/material-library/assign\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 538,
+      "method": "DELETE",
+      "route": "/api/v1/teacher/class-topics/:value/materials/:value",
+      "expression": "`/teacher/class-topics/${encodeURIComponent(topicId)}/materials/${encodeURIComponent(materialId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 546,
+      "method": "GET",
+      "route": "/api/v1/teacher/materials/:value/download-url",
+      "expression": "`/teacher/materials/${encodeURIComponent(materialId)}/download-url`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 553,
+      "method": "GET",
+      "route": "/api/v1/teacher/materials/:value/preview-url",
+      "expression": "`/teacher/materials/${encodeURIComponent(materialId)}/preview-url`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 558,
+      "method": "DELETE",
+      "route": "/api/v1/teacher/materials/:value",
+      "expression": "`/teacher/materials/${encodeURIComponent(materialId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 564,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/roster",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/roster`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 572,
+      "method": "POST",
+      "route": "/api/v1/classes/:value/teachers",
+      "expression": "`/classes/${encodeURIComponent(classId)}/teachers`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 581,
+      "method": "DELETE",
+      "route": "/api/v1/classes/:value/teachers/:value",
+      "expression": "`/classes/${encodeURIComponent(classId)}/teachers/${encodeURIComponent(teacherId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 592,
+      "method": "POST",
+      "route": "/api/v1/subject-teacher-assignments",
+      "expression": "\"/subject-teacher-assignments\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 606,
+      "method": "PATCH",
+      "route": "/api/v1/subject-teacher-assignments/:value",
+      "expression": "`/subject-teacher-assignments/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 614,
+      "method": "DELETE",
+      "route": "/api/v1/subject-teacher-assignments/:value",
+      "expression": "`/subject-teacher-assignments/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 622,
+      "method": "POST",
+      "route": "/api/v1/topics",
+      "expression": "\"/topics\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 631,
+      "method": "GET",
+      "route": "/api/v1/question-bank/folders",
+      "expression": "\"/question-bank/folders\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 637,
+      "method": "POST",
+      "route": "/api/v1/question-bank/folders",
+      "expression": "\"/question-bank/folders\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 643,
+      "method": "PATCH",
+      "route": "/api/v1/question-bank/folders/:value",
+      "expression": "`/question-bank/folders/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 649,
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/folders/:value",
+      "expression": "`/question-bank/folders/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 658,
+      "method": "POST",
+      "route": "/api/v1/question-bank/move-folder",
+      "expression": "\"/question-bank/move-folder\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 672,
+      "method": "GET",
+      "route": "/api/v1/question-bank:value` : \"\"}",
+      "expression": "`/question-bank${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 677,
+      "method": "GET",
+      "route": "/api/v1/question-bank/:value",
+      "expression": "`/question-bank/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 682,
+      "method": "POST",
+      "route": "/api/v1/question-bank",
+      "expression": "\"/question-bank\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 691,
+      "method": "PATCH",
+      "route": "/api/v1/question-bank/:value",
+      "expression": "`/question-bank/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 697,
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/:value",
+      "expression": "`/question-bank/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 705,
+      "method": "GET",
+      "route": "/api/v1/question-bank/:value/image",
+      "expression": "`/question-bank/${encodeURIComponent(id)}/image`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 712,
+      "method": "GET",
+      "route": "/api/v1/question-bank/:value/image",
+      "expression": "`/question-bank/${encodeURIComponent(id)}/image`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 717,
+      "method": "DELETE",
+      "route": "/api/v1/question-bank/:value/image",
+      "expression": "`/question-bank/${encodeURIComponent(id)}/image`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 725,
+      "method": "POST",
+      "route": "/api/v1/question-bank/move-topic",
+      "expression": "\"/question-bank/move-topic\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 737,
+      "method": "GET",
+      "route": "/api/v1/ai-questions/draft",
+      "expression": "\"/ai-questions/draft\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 740,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/draft",
+      "expression": "\"/ai-questions/draft\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 748,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/generate",
+      "expression": "\"/ai-questions/generate\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 760,
+      "method": "PATCH",
+      "route": "/api/v1/ai-questions/:value",
+      "expression": "`/ai-questions/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 769,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:value/regenerate",
+      "expression": "`/ai-questions/${encodeURIComponent(id)}/regenerate`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 780,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:value/approve",
+      "expression": "`/ai-questions/${encodeURIComponent(id)}/approve`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 789,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/approve-bulk",
+      "expression": "\"/ai-questions/approve-bulk\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 798,
+      "method": "POST",
+      "route": "/api/v1/ai-questions/:value/reject",
+      "expression": "`/ai-questions/${encodeURIComponent(id)}/reject`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 809,
+      "method": "GET",
+      "route": "/api/v1/ai-question-settings/system",
+      "expression": "\"/ai-question-settings/system\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 817,
+      "method": "PUT",
+      "route": "/api/v1/ai-question-settings/system",
+      "expression": "\"/ai-question-settings/system\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 826,
+      "method": "GET",
+      "route": "/api/v1/ai-question-settings/me",
+      "expression": "\"/ai-question-settings/me\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 834,
+      "method": "PUT",
+      "route": "/api/v1/ai-question-settings/me",
+      "expression": "\"/ai-question-settings/me\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 846,
+      "method": "GET",
+      "route": "/api/v1/users/me/student-overview",
+      "expression": "\"/users/me/student-overview\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 852,
+      "method": "GET",
+      "route": "/api/v1/teacher-settings/exam-defaults",
+      "expression": "\"/teacher-settings/exam-defaults\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 859,
+      "method": "PUT",
+      "route": "/api/v1/teacher-settings/exam-defaults",
+      "expression": "\"/teacher-settings/exam-defaults\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 880,
+      "method": "GET",
+      "route": "/api/v1/exams/support/overview:value",
+      "expression": "`/exams/support/overview${suffix}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 888,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/students/:value/evidence",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/evidence`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 897,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/baseline",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/baseline`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 903,
+      "method": "GET",
+      "route": "/api/v1/exams",
+      "expression": "\"/exams\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 906,
+      "method": "GET",
+      "route": "/api/v1/exams/:value",
+      "expression": "`/exams/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 909,
+      "method": "POST",
+      "route": "/api/v1/exams",
+      "expression": "\"/exams\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 915,
+      "method": "PATCH",
+      "route": "/api/v1/exams/:value",
+      "expression": "`/exams/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 921,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/publish",
+      "expression": "`/exams/${encodeURIComponent(id)}/publish`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 927,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/results/publish",
+      "expression": "`/exams/${encodeURIComponent(id)}/results/publish`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 930,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/regrade-answer-key",
+      "expression": "`/exams/${encodeURIComponent(id)}/regrade-answer-key`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 935,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/makeup",
+      "expression": "`/exams/${encodeURIComponent(id)}/makeup`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 939,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/question-resolution",
+      "expression": "`/exams/${encodeURIComponent(id)}/question-resolution`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 942,
+      "method": "DELETE",
+      "route": "/api/v1/exams/:value",
+      "expression": "`/exams/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 948,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/archive",
+      "expression": "`/exams/${encodeURIComponent(id)}/archive`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 951,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/submissions",
+      "expression": "`/exams/${encodeURIComponent(id)}/submissions`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 959,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/students/:value/evidence",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/evidence`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 968,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-analysis",
+      "expression": "`/exams/${examId}/students/${studentId}/attempts/${attemptId}/study-analysis`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 977,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-activity",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/attempts/${encodeURIComponent(attemptId)}/study-activity`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 987,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-activity/review",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/attempts/${encodeURIComponent(attemptId)}/study-activity/review`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 998,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-practice-attempts/:value",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/attempts/${encodeURIComponent(attemptId)}/study-practice-attempts/${encodeURIComponent(practiceAttemptId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1008,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-analysis",
+      "expression": "`/exams/${examId}/students/${studentId}/attempts/${attemptId}/study-analysis`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1018,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-analysis/topic-suggestions",
+      "expression": "`/exams/${examId}/students/${studentId}/attempts/${attemptId}/study-analysis/topic-suggestions`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1033,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-analysis/feedback",
+      "expression": "`/exams/${examId}/students/${studentId}/attempts/${attemptId}/study-analysis/feedback`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1050,
+      "method": "PATCH",
+      "route": "/api/v1/exams/:value/students/:value/attempts/:value/study-analysis/review",
+      "expression": "`/exams/${examId}/students/${studentId}/attempts/${attemptId}/study-analysis/review`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1060,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/students/:value/baseline",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/baseline`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1069,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/class-report",
+      "expression": "`/exams/${encodeURIComponent(id)}/class-report`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1074,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/class-report/ai-analysis:value",
+      "expression": "`/exams/${encodeURIComponent(id)}/class-report/ai-analysis${fresh ? \"?fresh=true\" : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1079,
+      "method": "GET",
+      "route": "/api/v1/exams/:value/subject-support:value",
+      "expression": "`/exams/${encodeURIComponent(id)}/subject-support${fresh ? \"?fresh=true\" : \"\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1092,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/subject-support/alerts",
+      "expression": "`/exams/${encodeURIComponent(id)}/subject-support/alerts`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1101,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/class-report/ai-analysis",
+      "expression": "`/exams/${encodeURIComponent(id)}/class-report/ai-analysis`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1110,
+      "method": "POST",
+      "route": "/api/v1/exams/list/ai-analysis",
+      "expression": "\"/exams/list/ai-analysis\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1120,
+      "method": "PATCH",
+      "route": "/api/v1/exams/:value/students/:value/review",
+      "expression": "`/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/review`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1129,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/class-report/actions",
+      "expression": "`/exams/${encodeURIComponent(examId)}/class-report/actions`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1145,
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:value/start",
+      "expression": "`/study-practice-sets/${encodeURIComponent(id)}/start`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1154,
+      "method": "GET",
+      "route": "/api/v1/study-practice-sets/:value/attempts/:value",
+      "expression": "`/study-practice-sets/${encodeURIComponent(id)}/attempts/${encodeURIComponent(attemptId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1161,
+      "method": "GET",
+      "route": "/api/v1/study-practice-attempts/:value",
+      "expression": "`/study-practice-attempts/${encodeURIComponent(attemptId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1166,
+      "method": "POST",
+      "route": "/api/v1/exams/:value/attempts",
+      "expression": "`/exams/${encodeURIComponent(examId)}/attempts`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1175,
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:value",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1180,
+      "method": "PATCH",
+      "route": "/api/v1/exam-attempts/:value/answer",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/answer`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1189,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/submit",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/submit`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1198,
+      "method": "PATCH",
+      "route": "/api/v1/exam-attempts/:value/essay-grades/:value",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/essay-grades/${encodeURIComponent(questionId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1203,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/finalize",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/finalize`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1208,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/study-analysis",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-analysis`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1214,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/study-analysis/retry",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-analysis/retry`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1220,
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:value/study-analysis",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-analysis`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1225,
+      "method": "GET",
+      "route": "/api/v1/exam-attempts/:value/study-activity",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-activity`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1230,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/study-activity/materials/:value/open",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-activity/materials/${encodeURIComponent(materialId)}/open`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1236,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/study-activity/views/:value/:value",
+      "expression": "`/exam-attempts/${encodeURIComponent(id)}/study-activity/views/${encodeURIComponent(viewId)}/${close ? \"close\" : \"ping\"}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1249,
+      "method": "POST",
+      "route": "/api/v1/exam-attempts/:value/study-analysis/feedback",
+      "expression": "`/exam-attempts/${id}/study-analysis/feedback`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1259,
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:value/submit",
+      "expression": "`/study-practice-sets/${encodeURIComponent(id)}/submit`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1269,
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:value/retry",
+      "expression": "`/study-practice-sets/${encodeURIComponent(id)}/retry`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1279,
+      "method": "POST",
+      "route": "/api/v1/study-practice-sets/:value/questions/:value/hint",
+      "expression": "`/study-practice-sets/${encodeURIComponent(practiceSetId)}/questions/${encodeURIComponent(questionId)}/hint`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1295,
+      "method": "POST",
+      "route": "/api/v1/study-material-plans/teacher/exams/:value/prepare",
+      "expression": "`/study-material-plans/teacher/exams/${encodeURIComponent(examId)}/prepare`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1301,
+      "method": "GET",
+      "route": "/api/v1/study-practice-sets/:value",
+      "expression": "`/study-practice-sets/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1304,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/cohorts/:value/progress",
+      "expression": "`/learning-plans/teacher/cohorts/${encodeURIComponent(cohortId)}/progress`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1307,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:value/upgrade-material",
+      "expression": "`/learning-plans/teacher/${encodeURIComponent(planId)}/upgrade-material`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1310,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/exams/:value/objectives",
+      "expression": "`/learning-plans/teacher/exams/${encodeURIComponent(examId)}/objectives`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1321,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/exams/:value/suggestions",
+      "expression": "`/learning-plans/teacher/exams/${examId}/suggestions`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1330,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/exams/:value",
+      "expression": "`/learning-plans/teacher/exams/${examId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1342,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/cohorts/:value/publish",
+      "expression": "`/learning-plans/teacher/cohorts/${encodeURIComponent(cohortId)}/publish`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1348,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/exams/:value",
+      "expression": "`/learning-plans/teacher/exams/${examId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1354,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/scopes/:value/:value",
+      "expression": "`/learning-plans/teacher/scopes/${encodeURIComponent(classId)}/${encodeURIComponent(subjectId)}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1359,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:value",
+      "expression": "`/learning-plans/teacher/${planId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1362,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:value/practice-preview",
+      "expression": "`/learning-plans/teacher/${encodeURIComponent(planId)}/practice-preview`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1378,
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/:value",
+      "expression": "`/learning-plans/teacher/${planId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1384,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:value/publish",
+      "expression": "`/learning-plans/teacher/${planId}/publish`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1394,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:value/cancel",
+      "expression": "`/learning-plans/teacher/${planId}/cancel`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1410,
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/tasks/:value",
+      "expression": "`/learning-plans/teacher/tasks/${taskId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1416,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/me",
+      "expression": "\"/learning-plans/me\""
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1419,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:value",
+      "expression": "`/learning-plans/${planId}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1425,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:value/tasks/:value/start",
+      "expression": "`/learning-plans/${planId}/tasks/${taskId}/start`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1434,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:value/tasks/:value/complete",
+      "expression": "`/learning-plans/${planId}/tasks/${taskId}/complete`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1444,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:value/tasks/:value/difficulty",
+      "expression": "`/learning-plans/${planId}/tasks/${taskId}/difficulty`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1450,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/:value/improvement",
+      "expression": "`/learning-plans/teacher/${planId}/improvement`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1455,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:value/improvement",
+      "expression": "`/learning-plans/${planId}/improvement`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1470,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:value/reassessments/:value",
+      "expression": "`/learning-plans/teacher/${planId}/reassessments/${phase}`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1490,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/:value/reassessments/:value/review",
+      "expression": "`/learning-plans/teacher/${planId}/reassessments/${phase}/review`"
+    },
+    {
+      "file": "lib/assessment-api.ts",
+      "line": 1508,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/report",
+      "expression": "`/learning-plans/teacher/report?${query.toString()}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 19,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/assignments",
+      "expression": "`/teacher/lessons/${lessonId}/assignments`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 25,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/assignments",
+      "expression": "`/teacher/lessons/${lessonId}/assignments`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 31,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value",
+      "expression": "`/teacher/assignments/${id}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 33,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value/lifecycle",
+      "expression": "`/teacher/assignments/${id}/lifecycle`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 37,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value",
+      "expression": "`/teacher/assignments/${id}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 39,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value",
+      "expression": "`/teacher/assignments/${id}?filter=${encodeURIComponent(filter)}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 43,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value/preview",
+      "expression": "`/teacher/assignments/${id}/preview`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 47,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignment-submissions/:value",
+      "expression": "`/teacher/assignment-submissions/${id}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 66,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignment-submissions/:value/grade",
+      "expression": "`/teacher/assignment-submissions/${id}/grade`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 72,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignment-submissions/:value/return",
+      "expression": "`/teacher/assignment-submissions/${id}/return`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 84,
+      "method": "GET",
+      "route": "/api/v1/teacher/assignments/:value/recipients/:value/excuse",
+      "expression": "`/teacher/assignments/${id}/recipients/${studentId}/excuse`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 99,
+      "method": "GET",
+      "route": "/api/v1/student/assignments/:value:value",
+      "expression": "`/student/assignments/${id}${history ? \"/history\" : \"\"}`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 106,
+      "method": "GET",
+      "route": "/api/v1/student/assignments/:value/submissions",
+      "expression": "`/student/assignments/${id}/submissions`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 112,
+      "method": "GET",
+      "route": "/api/v1/assignment-files/:value/access",
+      "expression": "`/assignment-files/${id}/access`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 123,
+      "method": "GET",
+      "route": "/api/v1/student/assignments/:value/files/upload-url",
+      "expression": "`/student/assignments/${id}/files/upload-url`"
+    },
+    {
+      "file": "lib/assignment-api.ts",
+      "line": 134,
+      "method": "GET",
+      "route": "/api/v1/student/assignment-files/:value/confirm",
+      "expression": "`/student/assignment-files/${session.file.id}/confirm`"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 126,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/refresh-token",
+      "expression": "portalAuthPath(\"refresh-token\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 302,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/password-reset/request",
+      "expression": "portalAuthPath(\"password-reset/request\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 308,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/password-reset/confirm",
+      "expression": "portalAuthPath(\"password-reset/confirm\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 314,
+      "method": "POST",
+      "route": "/api/v1/auth/student/first-login/request-otp",
+      "expression": "\"/auth/student/first-login/request-otp\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 322,
+      "method": "POST",
+      "route": "/api/v1/auth/student/first-login/complete",
+      "expression": "\"/auth/student/first-login/complete\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 328,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/login",
+      "expression": "portalAuthPath(\"login\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 337,
+      "method": "POST",
+      "route": "/api/v1/auth/student/register",
+      "expression": "\"/auth/student/register\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 350,
+      "method": "GET",
+      "route": "/api/v1/auth/me",
+      "expression": "\"/auth/me\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 354,
+      "method": "PATCH",
+      "route": "/api/v1/auth/profile",
+      "expression": "\"/auth/profile\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 363,
+      "method": "GET",
+      "route": "/api/v1/auth/profile/avatar",
+      "expression": "\"/auth/profile/avatar\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 371,
+      "method": "DELETE",
+      "route": "/api/v1/auth/profile/avatar",
+      "expression": "\"/auth/profile/avatar\""
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 378,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/logout",
+      "expression": "portalAuthPath(\"logout\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 389,
+      "method": "POST",
+      "route": "/api/v1/auth/:portal/logout-all",
+      "expression": "portalAuthPath(\"logout-all\")"
+    },
+    {
+      "file": "lib/auth-api.ts",
+      "line": 401,
+      "method": "GET",
+      "route": "/api/v1/auth/sessions",
+      "expression": "\"/auth/sessions\""
+    },
+    {
+      "file": "lib/calendar-api.ts",
+      "line": 7,
+      "method": "GET",
+      "route": "/api/v1/student/calendar",
+      "expression": "`/student/calendar?${query}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 7,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/topics",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/topics`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 8,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/topics",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/topics`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 9,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value",
+      "expression": "`/teacher/class-topics/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 10,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value/lifecycle",
+      "expression": "`/teacher/class-topics/${id}/lifecycle`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 11,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value/preview",
+      "expression": "`/teacher/class-topics/${id}/preview`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 12,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value/lessons",
+      "expression": "`/teacher/class-topics/${topicId}/lessons`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 13,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value",
+      "expression": "`/teacher/lessons/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 14,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/lifecycle",
+      "expression": "`/teacher/lessons/${id}/lifecycle`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 15,
+      "method": "GET",
+      "route": "/api/v1/teacher/lesson-resources/:value/lifecycle",
+      "expression": "`/teacher/lesson-resources/${id}/lifecycle`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 16,
+      "method": "GET",
+      "route": "/api/v1/teacher/lesson-resources/:value/show-to-students",
+      "expression": "`/teacher/lesson-resources/${id}/show-to-students`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 17,
+      "method": "GET",
+      "route": "/api/v1/teacher/lesson-resources/:value",
+      "expression": "`/teacher/lesson-resources/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 18,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/resources",
+      "expression": "`/teacher/lessons/${lessonId}/resources`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 19,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/resources",
+      "expression": "`/teacher/lessons/${lessonId}/resources`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 20,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/subjects/:value/topics/reorder",
+      "expression": "`/teacher/assigned-classes/${classId}/subjects/${subjectId}/topics/reorder`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 21,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value/lessons/reorder",
+      "expression": "`/teacher/class-topics/${topicId}/lessons/reorder`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 22,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value/resources/reorder",
+      "expression": "`/teacher/lessons/${lessonId}/resources/reorder`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 23,
+      "method": "GET",
+      "route": "/api/v1/teacher/class-topics/:value",
+      "expression": "`/teacher/class-topics/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 24,
+      "method": "GET",
+      "route": "/api/v1/teacher/lessons/:value",
+      "expression": "`/teacher/lessons/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 25,
+      "method": "GET",
+      "route": "/api/v1/teacher/lesson-resources/:value",
+      "expression": "`/teacher/lesson-resources/${id}`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 26,
+      "method": "GET",
+      "route": "/api/v1/:value/lesson-resources/:value/access",
+      "expression": "`/${student ? 'student' : 'teacher'}/lesson-resources/${id}/access`"
+    },
+    {
+      "file": "lib/content-api.ts",
+      "line": 47,
+      "method": "GET",
+      "route": "/api/v1/teacher/materials/:value/confirm",
+      "expression": "`/teacher/materials/${session.material.id}/confirm`"
+    },
+    {
+      "file": "lib/course-offering-api.ts",
+      "line": 43,
+      "method": "GET",
+      "route": "/api/v1/course-offerings/readiness",
+      "expression": "\"/course-offerings/readiness\""
+    },
+    {
+      "file": "lib/course-offering-api.ts",
+      "line": 44,
+      "method": "GET",
+      "route": "/api/v1/course-offerings",
+      "expression": "\"/course-offerings\""
+    },
+    {
+      "file": "lib/course-offering-api.ts",
+      "line": 49,
+      "method": "GET",
+      "route": "/api/v1/course-offerings",
+      "expression": "\"/course-offerings\""
+    },
+    {
+      "file": "lib/dashboard-api.ts",
+      "line": 6,
+      "method": "GET",
+      "route": "/api/v1/dashboard/overview",
+      "expression": "\"/dashboard/overview\""
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 20,
+      "method": "GET",
+      "route": "/api/v1/attendance/classes/:value/sessions",
+      "expression": "`/attendance/classes/${encodeURIComponent(classId)}/sessions?${query}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 24,
+      "method": "POST",
+      "route": "/api/v1/attendance/classes/:value/sessions",
+      "expression": "`/attendance/classes/${encodeURIComponent(classId)}/sessions`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 29,
+      "method": "GET",
+      "route": "/api/v1/attendance/sessions/:value",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 32,
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:value/open",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}/open`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 35,
+      "method": "PUT",
+      "route": "/api/v1/attendance/sessions/:value/records",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}/records`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 40,
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:value/finalize",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}/finalize`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 43,
+      "method": "POST",
+      "route": "/api/v1/attendance/sessions/:value/reopen",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}/reopen`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 48,
+      "method": "GET",
+      "route": "/api/v1/attendance/sessions/:value/audit",
+      "expression": "`/attendance/sessions/${encodeURIComponent(id)}/audit`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 56,
+      "method": "GET",
+      "route": "/api/v1/attendance/classes/:value",
+      "expression": "`/attendance/classes/${encodeURIComponent(classId)}?${query}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 66,
+      "method": "POST",
+      "route": "/api/v1/attendance/classes/:value",
+      "expression": "`/attendance/classes/${encodeURIComponent(classId)}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 76,
+      "method": "GET",
+      "route": "/api/v1/attendance/me",
+      "expression": "`/attendance/me?${query}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 80,
+      "method": "GET",
+      "route": "/api/v1/attendance/children/:value",
+      "expression": "`/attendance/children/${encodeURIComponent(studentId)}?${query}`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 88,
+      "method": "GET",
+      "route": "/api/v1/notifications/me",
+      "expression": "\"/notifications/me\""
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 91,
+      "method": "PATCH",
+      "route": "/api/v1/notifications/:value/read",
+      "expression": "`/notifications/${encodeURIComponent(id)}/read`"
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 103,
+      "method": "POST",
+      "route": "/api/v1/notifications/class",
+      "expression": "\"/notifications/class\""
+    },
+    {
+      "file": "lib/engagement-api.ts",
+      "line": 113,
+      "method": "POST",
+      "route": "/api/v1/notifications/system",
+      "expression": "\"/notifications/system\""
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 15,
+      "method": "GET",
+      "route": "/api/v1/gradebooks",
+      "expression": "`/gradebooks?${new URLSearchParams({ ...scope })}`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 20,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/configure",
+      "expression": "\"/gradebooks/configure\""
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 34,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/records",
+      "expression": "`/gradebooks/${id}/records`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 40,
+      "method": "GET",
+      "route": "/api/v1/gradebooks/:value/import-template",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/import-template`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 45,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/import-preview",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/import-preview`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 51,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/records/bulk",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/records/bulk`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 58,
+      "method": "GET",
+      "route": "/api/v1/gradebooks/students/:value/internal-results",
+      "expression": "`/gradebooks/students/${encodeURIComponent(studentId)}/internal-results?${params}`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 61,
+      "method": "GET",
+      "route": "/api/v1/gradebooks/students/:value",
+      "expression": "`/gradebooks/students/${encodeURIComponent(studentId)}`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 66,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/items/manual",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/items/manual`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 79,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/items/:value/grades",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/grades`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 84,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/items/:value/purpose-review",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/purpose-review`"
+    },
+    {
+      "file": "lib/gradebook-api.ts",
+      "line": 87,
+      "method": "POST",
+      "route": "/api/v1/gradebooks/:value/items/:value/slot",
+      "expression": "`/gradebooks/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/slot`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 13,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests:value",
+      "expression": "`/learning-plans/teacher/support-requests${query}`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 16,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests/unread-count",
+      "expression": "\"/learning-plans/teacher/support-requests/unread-count\""
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 21,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:value",
+      "expression": "`/learning-plans/teacher/support-requests/${encodeURIComponent(requestId)}`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 29,
+      "method": "PATCH",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:value/status",
+      "expression": "`/learning-plans/teacher/support-requests/${encodeURIComponent(requestId)}/status`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 35,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/teacher/support-requests/:value/replies",
+      "expression": "`/learning-plans/teacher/support-requests/${encodeURIComponent(requestId)}/replies`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 41,
+      "method": "GET",
+      "route": "/api/v1/learning-plans/:value/support-requests",
+      "expression": "`/learning-plans/${encodeURIComponent(planId)}/support-requests`"
+    },
+    {
+      "file": "lib/learning-support-api.ts",
+      "line": 49,
+      "method": "POST",
+      "route": "/api/v1/learning-plans/:value/support-requests/:value/read",
+      "expression": "`/learning-plans/${encodeURIComponent(planId)}/support-requests/${encodeURIComponent(requestId)}/read`"
+    },
+    {
+      "file": "lib/progress-api.ts",
+      "line": 6,
+      "method": "GET",
+      "route": "/api/v1/student/courses/:value/:value/progress",
+      "expression": "`/student/courses/${encodeURIComponent(classId)}/${encodeURIComponent(subjectId)}/progress`"
+    },
+    {
+      "file": "lib/progress-api.ts",
+      "line": 8,
+      "method": "GET",
+      "route": "/api/v1/teacher/assigned-classes/:value/subjects/:value/progress",
+      "expression": "`/teacher/assigned-classes/${encodeURIComponent(classId)}/subjects/${encodeURIComponent(subjectId)}/progress`"
+    },
+    {
+      "file": "lib/progress-api.ts",
+      "line": 10,
+      "method": "POST",
+      "route": "/api/v1/student/lessons/:value/complete",
+      "expression": "`/student/lessons/${encodeURIComponent(lessonId)}/complete`"
+    },
+    {
+      "file": "lib/progress-api.ts",
+      "line": 12,
+      "method": "GET",
+      "route": "/api/v1/student/lessons/:value/progress/history",
+      "expression": "`/student/lessons/${encodeURIComponent(lessonId)}/progress/history`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 63,
+      "method": "GET",
+      "route": "/api/v1/study-coach/capabilities",
+      "expression": "\"/study-coach/capabilities\""
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 68,
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials",
+      "expression": "`/study-coach/materials?${params.toString()}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 72,
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials/:value",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 76,
+      "method": "GET",
+      "route": "/api/v1/study-coach/materials/:value/knowledge-map",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}/knowledge-map`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 87,
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/upload-url",
+      "expression": "\"/study-coach/materials/upload-url\""
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 94,
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:value/confirm",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}/confirm`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 101,
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:value/process",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}/process`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 108,
+      "method": "POST",
+      "route": "/api/v1/study-coach/materials/:value/cancel",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}/cancel`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 115,
+      "method": "DELETE",
+      "route": "/api/v1/study-coach/materials/:value",
+      "expression": "`/study-coach/materials/${encodeURIComponent(materialId)}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 135,
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards:value` : \"\"}",
+      "expression": "`/study-coach/flashcards${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 143,
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards/due:value` : \"\"}",
+      "expression": "`/study-coach/flashcards/due${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 149,
+      "method": "GET",
+      "route": "/api/v1/study-coach/flashcards/:value",
+      "expression": "`/study-coach/flashcards/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 157,
+      "method": "POST",
+      "route": "/api/v1/study-coach/flashcards/:value/review",
+      "expression": "`/study-coach/flashcards/${encodeURIComponent(id)}/review`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 169,
+      "method": "POST",
+      "route": "/api/v1/study-coach/flashcards/sessions/complete",
+      "expression": "\"/study-coach/flashcards/sessions/complete\""
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 177,
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes:value",
+      "expression": "`/study-coach/quizzes${query}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 182,
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/history:value",
+      "expression": "`/study-coach/quizzes/history${query}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 186,
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/:value/export",
+      "expression": "`/study-coach/quizzes/${encodeURIComponent(examId)}/export`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 193,
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/:value/start",
+      "expression": "`/study-coach/quizzes/${encodeURIComponent(examId)}/start`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 200,
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/attempts/:value",
+      "expression": "`/study-coach/quizzes/attempts/${encodeURIComponent(attemptId)}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 210,
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/attempts/:value/answers",
+      "expression": "`/study-coach/quizzes/attempts/${encodeURIComponent(attemptId)}/answers`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 224,
+      "method": "POST",
+      "route": "/api/v1/study-coach/quizzes/attempts/:value/submit",
+      "expression": "`/study-coach/quizzes/attempts/${encodeURIComponent(attemptId)}/submit`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 231,
+      "method": "GET",
+      "route": "/api/v1/study-coach/quizzes/attempts/:value/result",
+      "expression": "`/study-coach/quizzes/attempts/${encodeURIComponent(attemptId)}/result`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 245,
+      "method": "GET",
+      "route": "/api/v1/study-coach/mastery:value` : \"\"}",
+      "expression": "`/study-coach/mastery${query ? `?${query}` : \"\"}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 251,
+      "method": "GET",
+      "route": "/api/v1/study-coach/mastery/concepts/:value",
+      "expression": "`/study-coach/mastery/concepts/${encodeURIComponent(conceptId)}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 260,
+      "method": "GET",
+      "route": "/api/v1/study-coach/insights",
+      "expression": "`/study-coach/insights?${params.toString()}`"
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 267,
+      "method": "POST",
+      "route": "/api/v1/study-coach/insights/generate",
+      "expression": "\"/study-coach/insights/generate\""
+    },
+    {
+      "file": "lib/study-coach-api.ts",
+      "line": 274,
+      "method": "GET",
+      "route": "/api/v1/study-coach/insights/:value",
+      "expression": "`/study-coach/insights/${encodeURIComponent(id)}`"
+    },
+    {
+      "file": "context/permissions-context.tsx",
+      "line": 44,
+      "method": "GET",
+      "route": "/api/v1/permissions/me",
+      "expression": "\"/permissions/me\""
+    }
+  ],
+  "featurePolicies": [
+    {
+      "scope": "AuthController.register",
+      "state": "DISABLED",
+      "reason": "School issues student accounts"
+    },
+    {
+      "scope": "CourseController",
+      "state": "PAUSED_WITH_READINESS_GATES",
+      "reason": "Preserve pause; no activation/cutover"
+    },
+    {
+      "scope": "StudyCoachController insights",
+      "state": "FEATURE_FLAG",
+      "flag": "STUDY_COACH_INSIGHTS_ENABLED",
+      "default": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Contract G03
+
+Giữ `/api/v1`, envelope G02, UUID và host tenant từ registry. Permission nhiều khóa là **ANY** theo source; không có role ADMIN bypass permission. Service kiểm lại account/session/quyền trong cùng transaction với mutation. Module không nhận schema hoặc tenant ID từ body.
+
+| Nhóm | API legacy | Quyền và giới hạn |
+|---|---:|---|
+| Năm học/học kỳ | 8 | Đọc `academic.read` hoặc `reference.read`; ghi `academic.create/update/delete`. Một năm ACTIVE; một kỳ ACTIVE/năm; đúng hai thứ tự học kỳ và không chồng lấn |
+| Môn và XLSX | 6 | Đọc `subjects.read/reference.read/study.create`; ghi `subjects.create/update/delete/import`. File 10 MiB, ZIP 64 MiB, XML 16 MiB, 1.000 dòng dữ liệu, 2.000 dòng vật lý, 100 cột; không nhận công thức |
+| Thành phần điểm | 5 | Đọc `academic.read/reference.read`, ghi theo `academic.*`; validate dùng update. Đủ TX/GK/CK; hệ số tổng 6, không phải phần trăm |
+| Lớp, roster, giáo viên chủ nhiệm, ghi danh | 10 | `classes.*`; phân công thành viên thêm điều kiện role ADMIN như nguồn. Một lớp hiện hành/học sinh/năm; một giáo viên chủ nhiệm hiện hành/lớp |
+| Phân công môn | 4 | `assignments.read/create/update/delete`; một giáo viên hiện hành/lớp/môn; thay người đóng interval cũ và tạo ID mới |
+| Phạm vi giáo viên | 4 | `teaching.read` và role TEACHER; union chủ nhiệm + phân công môn. Không có phạm vi trả 404, không trả roster tùy ý |
+| Liên kết phụ huynh | 11 | `children.read`, `parent_links.*`, settings `system_settings.*`. Chỉ ACTIVE được dùng làm phạm vi phụ huynh |
+| CourseOffering | 15 | `course_offerings.*`, kiểm role/scope khi đọc; ghi cần ADMIN và luôn 409 trong G03 |
+
+63 method/path cụ thể giữ trong [ledger](../MIGRATION_SCOPE.json); route Go ở [academic.go](../../internal/transport/httpapi/academic.go). Gin dùng tên wildcard `/users/:id/children/:studentId`; URL tương đương `:parentId` của NestJS, inventory chuẩn hóa tên parameter khi đối chiếu.
+
+Ngày `YYYY-MM-DD` là ngày tại UTC+07. End date dạng ngày được đổi thành đầu ngày kế tiếp; timestamp có offset được giữ là instant, không cộng ngày. Trả `dateBoundaryMode=EXCLUSIVE`. ACTIVE không tự bật theo đồng hồ. Năm COMPLETED và kỳ LOCKED chỉ đọc. Kỳ đi UPCOMING → ACTIVE → COMPLETED → LOCKED; không reopen. Hoàn tất năm yêu cầu hai kỳ LOCKED. Year/term CRUD, audit và outbox cùng commit/rollback.
+
+Danh mục và lớp soft-delete, không cascade xóa lịch sử. Mã môn unique không phân biệt hoa thường; mã lớp unique theo năm. Chặn xóa năm còn lớp, xóa kỳ có Course, xóa/ngừng môn hoặc lớp đã có Course. Ràng buộc sổ điểm/nội dung được owner bổ sung khi port các module đó.
+
+Tệp môn phải có đuôi `.xlsx` và nội dung workbook hợp lệ như source. XLSX môn giữ kết quả `{totalRows,createdCount,failedCount,errors}` và lỗi theo dòng của source. Dòng không hợp lệ/trùng bị bỏ qua, các dòng hợp lệ và audit/outbox commit chung một transaction; lỗi hạ tầng rollback toàn bộ lô hợp lệ. Đây khác import tài khoản G02 vốn yêu cầu toàn tệp hợp lệ. Template ghi string, không diễn giải dữ liệu thành công thức.
+
+Roster trả `{classId,teachers,students}` với user summary và `assignmentId/assignedAt` hoặc `enrollmentId/joinedAt`. Available students phân trang offset/limit, mặc định 20, tối đa 100, loại học sinh đã có lớp trong cùng năm. Danh sách classes/subjects nhận search bỏ dấu và limit 1–100 khi có; mặc định giữ array như UI nguồn. Teacher students chỉ gồm lớp hiện hành trong scope của chính giáo viên.
+
+Parent settings mặc định `requireApproval=false` như source; bật duyệt chỉ ảnh hưởng lệnh tạo/tái kích hoạt sau đó. Tạo trùng ACTIVE/PENDING idempotent; REJECTED/REVOKED tái kích hoạt quay về trạng thái theo settings hiện hành. Approve/reject chỉ từ PENDING; revoke từ ACTIVE/PENDING. Metadata không tự kích hoạt. Mỗi thay đổi có revision và audit lưu trạng thái/quan hệ/ghi chú tại thời điểm đó. Student DTO trong children và link list loại contact, CCCD, ngày sinh và actor metadata theo source. Teacher student list giữ email theo contract riêng của endpoint nguồn.
+
+Course read có dữ liệu thực khi operator chuẩn bị fixture: admin đọc tất cả, teacher chỉ Course được phân công, student chỉ Course OPEN có enrollment ACTIVE. History chỉ student; không lặp Course đang OPEN và đang học. Members chỉ admin/teacher được phân công. `readyForOpen`, `dbPrepared`, `cutoverReady` luôn false. Không có API bypass để ghi Course.
+
+`GET /terms/:id/closure-checklist` là foundation cho G08, chưa nghiệm thu settlement liên module. G03 kiểm academic dependencies và validator được đăng ký trong cùng transaction; G08/G09 phải bổ sung kiểm tra nguồn trước khi cho các module mới ghi.

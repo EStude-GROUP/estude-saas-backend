@@ -1,0 +1,46 @@
+const assert = require('node:assert/strict');
+const net = require('node:net');
+const path = require('node:path');
+const fs = require('node:fs');
+const {spawn} = require('node:child_process');
+const {chromium} = require('../g02/tooling/node_modules/playwright-core');
+const root = path.resolve(__dirname, '../..');
+const frontend = path.resolve(root, '../estude-saas-admin');
+const api = process.env.ESTUDE_CONSOLE_API;
+assert(process.env.ESTUDE_INTEGRATION_ISOLATED === '1' && api?.startsWith('http://127.0.0.1:'));
+const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+(async () => {
+ const temporary = net.createServer(); const nextPort = await listen(temporary); await new Promise(resolve => temporary.close(resolve));
+ const capture=process.env.ESTUDE_G12_BROWSER==='1'?(process.env.ESTUDE_G12_EVIDENCE_DIR||'/tmp/estude-g12-evidence'):(process.env.ESTUDE_CONSOLE_EVIDENCE_DIR||'/tmp/estude-console-evidence');fs.mkdirSync(capture,{recursive:true});
+ const log = fs.openSync('/tmp/estude-console-next.txt', 'w');
+ const next = spawn(process.execPath, [path.join(frontend, 'node_modules/next/dist/bin/next'), 'start', '--hostname', 'localhost', '--port', String(nextPort)], {cwd: frontend, env: {...process.env, NEXT_DIST_DIR: '.next-console-test', CONTROL_API_URL: api, PLATFORM_HOST: 'platform.localhost'}, stdio: ['ignore', log, log]});
+ let browser;
+ try {
+  const port = nextPort; const base = `http://platform.localhost:${port}`;
+  let ready = false; for (let i = 0; i < 100; i++) {try {if ((await fetch(`http://localhost:${nextPort}/healthz`)).ok) {ready = true; break}} catch {} await delay(200)} assert(ready, 'Next start not ready');
+  browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--no-proxy-server']});
+  const context = await browser.newContext({viewport: {width: 1440, height: 1000}}); const page = await context.newPage(); page.setDefaultTimeout(30000);
+  const errors = [], schoolCalls = [];
+  page.on('pageerror', error => errors.push(error.message)); page.on('request', req => {if (new URL(req.url()).pathname.startsWith('/api/v1/')) schoolCalls.push(req.url())});
+  await page.goto(base + '/platform'); await page.getByLabel('Tài khoản SaaS', {exact: true}).fill(process.env.ESTUDE_CONSOLE_ACCOUNT); await page.getByLabel('Mật khẩu', {exact: true}).fill(process.env.ESTUDE_CONSOLE_PASSWORD); await page.getByRole('button', {name: 'Đăng nhập', exact: true}).click(); await page.getByRole('heading', {name: 'Quản lý hệ thống'}).waitFor();
+  await page.reload(); await page.getByRole('heading', {name: 'Quản lý hệ thống'}).waitFor();
+  const cookie = (await context.cookies()).find(c => c.name === 'estude_platform_session'); assert(cookie?.httpOnly && !cookie.domain.startsWith('.'));
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => /token/i.test(k))), false); assert.equal(await page.evaluate(() => document.cookie.includes('estude_platform_session')), false);
+  const slug = 'ui-' + Date.now().toString(36), school = 'Trường thử nghiệm console';
+  await page.getByRole('button', {name: 'Tạo trường', exact: true}).click(); const form = page.getByRole('dialog', {name: 'Tạo trường / trung tâm'});
+  await form.getByLabel('Tên trường / trung tâm', {exact: true}).fill(school); await form.getByLabel('Mã trường (slug)', {exact: true}).fill(slug); await form.getByLabel('Mật khẩu admin của trường', {exact: true}).fill('IntegrationAdmin123!');
+  const created = page.waitForResponse(r => r.url().endsWith('/api/platform/v1/tenants') && r.request().method() === 'POST'); await form.getByRole('button', {name: 'Tạo trường', exact: true}).click(); assert.equal((await created).status(), 202);
+  const job = page.getByText(school, {exact: false}).locator("..").locator(".."); await job.getByText('Hoàn tất', {exact: true}).waitFor(); await job.getByRole('button', {name: 'Quản lý trường', exact: true}).click();
+  let detail = page.getByRole('dialog', {name: school}); assert((await detail.getByRole('link').first().getAttribute('href')).includes(':8091/login'), 'school links must not point at admin port'); await detail.getByLabel('Tên hiển thị', {exact: true}).fill('Branding console'); const branding = page.waitForResponse(r => r.url().endsWith('/settings') && r.request().method() === 'PUT'); await detail.getByRole('button', {name: 'Lưu nhận diện'}).click(); assert.equal((await branding).status(), 200); await detail.getByText('Đã lưu nhận diện của trường.', {exact: true}).waitFor();
+  await detail.getByRole('button', {name: 'Tạm khóa trường', exact: true}).click(); await detail.getByRole('button', {name: 'Xác nhận', exact: true}).click(); await detail.getByRole('button', {name: 'Mở lại trường', exact: true}).waitFor(); await detail.getByRole('button', {name: 'Mở lại trường', exact: true}).click(); await detail.getByRole('button', {name: 'Xác nhận', exact: true}).click(); await detail.getByRole('button', {name: 'Tạm khóa trường', exact: true}).waitFor(); await detail.getByRole('button', {name: 'Đóng', exact: true}).click();
+  await page.getByRole('button', {name: 'Gói dịch vụ', exact: true}).first().click(); await page.getByRole('button', {name: 'Tạo gói', exact: true}).click(); const plan = page.getByRole('dialog', {name: 'Tạo gói dịch vụ'}); await plan.getByLabel('Tên gói', {exact: true}).fill('Console Pro'); const code = 'console_' + Date.now().toString(36); await plan.getByLabel('Mã gói', {exact: true}).fill(code); await plan.getByRole('button', {name: 'Tạo gói', exact: true}).click(); await page.getByRole('heading', {name: 'Console Pro', exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Trường / trung tâm', exact: true}).first().click(); await page.getByLabel('Tìm trường', {exact: true}).fill(slug); await page.getByRole('button', {name: 'Tìm kiếm', exact: true}).click(); await page.getByRole('button', {name: `Quản lý ${school}`, exact: true}).click(); detail = page.getByRole('dialog', {name: school}); await detail.getByLabel('Gói dịch vụ', {exact: true}).selectOption({label: 'Console Pro'}); await detail.getByLabel('Trạng thái đăng ký', {exact: true}).selectOption('ACTIVE'); const assigned = page.waitForResponse(r => r.url().endsWith('/subscription') && r.request().method() === 'PUT'); await detail.getByRole('button', {name: 'Lưu gói đăng ký', exact: true}).click(); assert.equal((await assigned).status(), 200); await detail.getByText('Đã cập nhật gói đăng ký.', {exact: true}).waitFor(); await detail.getByRole('button', {name: 'Đóng', exact: true}).click();
+  await page.screenshot({path: path.join(capture,'desktop.png'), fullPage: true});
+  await page.getByRole('button', {name: 'Lịch sử thao tác', exact: true}).first().click(); await page.getByRole('cell', {name: 'Cập nhật gói đăng ký', exact: true}).first().waitFor();
+  if(process.env.ESTUDE_G12_BROWSER==='1')await require('../g12/console-browser.cjs')({page,base});
+  await page.setViewportSize({width: 390, height: 844}); await page.screenshot({path: path.join(capture,'mobile.png'), fullPage: true});
+  await page.getByRole('button', {name: 'Đăng xuất', exact: true}).click(); await page.getByRole('heading', {name: 'Quản trị hệ thống', exact: true}).waitFor(); await page.reload(); await page.getByRole('heading', {name: 'Quản trị hệ thống', exact: true}).waitFor();
+  assert.deepEqual(errors, []); assert.deepEqual(schoolCalls, []); console.log('PASS: Chrome standalone SaaS admin login/reload, create school, worker completion, branding, suspend/resume, create/assign plan, search, usage, audit, logout, mobile, and no tenant auth calls');
+ } finally {await browser?.close(); next.kill('SIGTERM'); await Promise.race([new Promise(resolve => next.once('exit', resolve)), delay(3000)]); if (next.exitCode === null) next.kill('SIGKILL'); fs.closeSync(log)}
+})().catch(error => {console.error(error.stack); process.exitCode = 1});

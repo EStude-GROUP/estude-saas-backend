@@ -1,0 +1,177 @@
+package httpapi
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
+
+func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.GET("/overview", func(c *gin.Context) {
+		var result struct {
+			Total     int64 `json:"total"`
+			Active    int64 `json:"active"`
+			Suspended int64 `json:"suspended"`
+			Pending   int64 `json:"pending"`
+			Failed    int64 `json:"failed"`
+		}
+		db := s.DB.WithContext(c.Request.Context())
+		if err := db.Raw(`SELECT count(*) AS total,count(*) FILTER(WHERE status='ACTIVE') AS active,count(*) FILTER(WHERE status='SUSPENDED') AS suspended FROM platform.tenants`).Scan(&result).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		if err := db.Model(&control.ProvisionRequest{}).Where("status='PENDING'").Count(&result.Pending).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		if err := db.Model(&control.ProvisionRequest{}).Where("status='FAILED'").Count(&result.Failed).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, result)
+	})
+	g.POST("/tenants", func(c *gin.Context) {
+		var in control.ProvisionInput
+		if !Decode(c, &in) {
+			return
+		}
+		request, err := s.Control.RequestTenant(c.Request.Context(), c.MustGet("operator").(control.Principal), in)
+		if err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 202, request)
+	})
+	g.GET("/provision-requests", func(c *gin.Context) {
+		rows, err := s.Control.ProvisionRequests(c.Request.Context())
+		if err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, rows)
+	})
+	g.GET("/tenants/:tenantId", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		var tenant tenancy.Tenant
+		db := s.DB.WithContext(c.Request.Context())
+		if err := db.Where("id=?", id).Take(&tenant).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		domains := []struct {
+			Hostname string `json:"hostname"`
+			Portal   string `json:"portal"`
+		}{}
+		if err := db.Table("platform.tenant_domains").Where("tenant_id=?", id).Order("portal").Find(&domains).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, gin.H{"tenant": tenant, "domains": domains})
+	})
+	g.PUT("/tenants/:tenantId/status", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		var in control.StatusInput
+		if !Decode(c, &in) {
+			return
+		}
+		if err := s.Control.SetTenantStatus(c.Request.Context(), c.MustGet("operator").(control.Principal), id, in); err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, gin.H{})
+	})
+	g.GET("/audits", func(c *gin.Context) {
+		rows := []struct {
+			ID          uuid.UUID  `json:"id"`
+			AccountName string     `json:"accountName"`
+			Action      string     `json:"action"`
+			TenantID    *uuid.UUID `json:"tenantId"`
+			OperationID uuid.UUID  `json:"operationId"`
+			CreatedAt   time.Time  `json:"createdAt"`
+		}{}
+		query := s.DB.WithContext(c.Request.Context()).Table("platform.operator_audits a").Select("a.id,o.account_name,a.action,a.tenant_id,a.operation_id,a.created_at").Joins("LEFT JOIN platform.operators o ON o.id=a.operator_id")
+		if tid := c.Query("tenantId"); tid != "" {
+			id, err := uuid.Parse(tid)
+			if err != nil {
+				HandleError(c, saas.ErrInvalid)
+				return
+			}
+			query = query.Where("a.tenant_id=?", id)
+		}
+		if err := query.Order("a.created_at DESC,a.id").Limit(100).Find(&rows).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, rows)
+	})
+}
+func consoleID(c *gin.Context) (uuid.UUID, bool) {
+	id, err := uuid.Parse(c.Param("tenantId"))
+	if err != nil || id == uuid.Nil {
+		HandleError(c, saas.ErrInvalid)
+		return id, false
+	}
+	return id, true
+}
+
+func (s *Server) consoleTenantList(c *gin.Context) {
+	limit, offset := 20, 0
+	if n := c.Query("limit"); n != "" {
+		v, err := strconv.Atoi(n)
+		if err != nil || v < 1 || v > 100 {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		limit = v
+	}
+	if n := c.Query("offset"); n != "" {
+		v, err := strconv.Atoi(n)
+		if err != nil || v < 0 || v > 1000000 {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		offset = v
+	}
+	q := strings.TrimSpace(c.Query("q"))
+	if len(q) > 150 {
+		HandleError(c, saas.ErrInvalid)
+		return
+	}
+	query := s.DB.WithContext(c.Request.Context()).Model(&tenancy.Tenant{})
+	if q != "" {
+		pattern := "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(q) + "%"
+		query = query.Where("name ILIKE ? OR slug ILIKE ?", pattern, pattern)
+	}
+	if status := c.Query("status"); status != "" {
+		if status != "ACTIVE" && status != "SUSPENDED" && status != "PROVISIONING" {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		query = query.Where("status=?", status)
+	}
+	var count int64
+	if err := query.Session(&gorm.Session{}).Count(&count).Error; err != nil {
+		HandleError(c, err)
+		return
+	}
+	rows := []tenancy.Tenant{}
+	if err := query.Order("created_at DESC,id").Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
+		HandleError(c, err)
+		return
+	}
+	c.Header("X-Total-Count", strconv.FormatInt(count, 10))
+	Reply(c, 200, rows)
+}

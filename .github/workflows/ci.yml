@@ -1,0 +1,44 @@
+name: Go SaaS backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Formatting
+        run: test -z "$(gofmt -l cmd internal migrations tests)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./cmd/...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: scripts/g01/tooling/package-lock.json
+      - run: npm ci --prefix scripts/g01/tooling --ignore-scripts --no-audit --no-fund
+      - name: PDF extraction runtime
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils util-linux
+      - run: docker compose -f compose.test.yml build postgres
+      - run: bash scripts/test-g01.sh
+      - run: node --check scripts/g02/browser.cjs
+      - run: node --check scripts/g03/browser.cjs
+      - run: node --check scripts/g04/browser.cjs
+      - run: node --check scripts/g12/browser.cjs
+      - run: node --check scripts/g12/console-browser.cjs
+      - run: node --check scripts/g11/browser.cjs
+      - run: node --check scripts/g10/browser.cjs
+      - run: node --check scripts/g09/browser.cjs
+      - run: node --check scripts/g08/browser.cjs
+      - run: node --check scripts/g07/browser.cjs
+      - run: node --check scripts/g06/browser.cjs
+      - run: node --check scripts/g05/browser.cjs
+      - run: node --check scripts/console/browser.cjs
+      - run: docker build -t estude-go:local .
+      - run: bash scripts/smoke-container.sh
+      - run: bash scripts/g10/smoke-pdf.sh

@@ -1,0 +1,547 @@
+package ailearning
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"io"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type candidate struct {
+	Content          string                `json:"content"`
+	Type             string                `json:"type"`
+	Difficulty       string                `json:"difficulty"`
+	Options          []questionbank.Option `json:"options"`
+	CorrectOptionIDs []string              `json:"correctOptionIds"`
+	Explanation      string                `json:"explanation"`
+	Source           struct {
+		ChunkIndex int    `json:"chunkIndex"`
+		Excerpt    string `json:"excerpt"`
+	} `json:"source"`
+}
+
+func objectSchema(properties map[string]any) map[string]any {
+	required := []string{}
+	for key := range properties {
+		required = append(required, key)
+	}
+	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
+}
+func stringSchema() map[string]any { return map[string]any{"type": "string"} }
+func questionSchema(n int) any {
+	option := objectSchema(map[string]any{"id": stringSchema(), "label": stringSchema(), "text": stringSchema()})
+	item := objectSchema(map[string]any{"content": stringSchema(), "type": stringSchema(), "difficulty": stringSchema(), "options": map[string]any{"type": "array", "items": option, "minItems": 2, "maxItems": 4}, "correctOptionIds": map[string]any{"type": "array", "items": stringSchema(), "minItems": 1, "maxItems": 1}, "explanation": stringSchema(), "source": objectSchema(map[string]any{"chunkIndex": map[string]any{"type": "integer"}, "excerpt": stringSchema()})})
+	return objectSchema(map[string]any{"questions": map[string]any{"type": "array", "items": item, "minItems": n, "maxItems": n}})
+}
+func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([]candidate, error) {
+	if ai.ValidateShape(raw, questionSchema(n)) != nil {
+		return nil, ai.ErrOutput
+	}
+	var out struct {
+		Questions []candidate `json:"questions"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&out) != nil || dec.Decode(&struct{}{}) != io.EOF || len(out.Questions) != n {
+		return nil, ai.ErrOutput
+	}
+	sources := map[int]ai.Chunk{}
+	for _, c := range chunks {
+		sources[c.Index] = c
+	}
+	seen := map[string]bool{}
+	for i := range out.Questions {
+		q := &out.Questions[i]
+		q.Content = strings.TrimSpace(q.Content)
+		key := ai.Digest([]byte(strings.ToLower(ai.Normalize(q.Content))))
+		if seen[key] || len([]rune(q.Content)) < 8 || len([]rune(q.Content)) > 20000 || len(q.Explanation) > 20000 || q.Type != in.QuestionType || q.Difficulty != in.Difficulty || len(q.Options) > 4 {
+			return nil, ai.ErrOutput
+		}
+		seen[key] = true
+		bank := questionbank.Question{SubjectID: uuid.New(), Content: q.Content, Type: q.Type, Difficulty: q.Difficulty, Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, DefaultPoints: 1, Explanation: q.Explanation}
+		if questionbank.Validate(bank) != nil {
+			return nil, ai.ErrOutput
+		}
+		unique := map[string]bool{}
+		for _, o := range q.Options {
+			v := strings.ToLower(ai.Normalize(o.Text))
+			if unique[v] {
+				return nil, ai.ErrOutput
+			}
+			unique[v] = true
+		}
+		source, ok := sources[q.Source.ChunkIndex]
+		excerpt := ai.Normalize(q.Source.Excerpt)
+		if !ok || len([]rune(excerpt)) < 12 || len(excerpt) > 4000 || !strings.Contains(source.Text, excerpt) {
+			return nil, ai.ErrOutput
+		}
+		q.Source.Excerpt = excerpt
+		if in.IncludeExplanation && strings.TrimSpace(q.Explanation) == "" {
+			return nil, ai.ErrOutput
+		}
+		if !in.IncludeExplanation {
+			q.Explanation = ""
+		}
+	}
+	return out.Questions, nil
+}
+
+type sourceSnapshot struct {
+	Material    content.Material
+	Object      storage.AISource
+	Subject     academic.Subject
+	TopicName   string
+	Instruction string
+}
+
+func sourceTx(tx *gorm.DB, p identity.Principal, in GenerateInput) (sourceSnapshot, error) {
+	var out sourceSnapshot
+	var e error
+	out.Material, e = content.AIStudySourceTx(tx, p, in.MaterialID)
+	if e != nil {
+		return out, e
+	}
+	if in.SubjectID == nil || *in.SubjectID == uuid.Nil {
+		return out, invalid("Chọn môn học trước khi tạo câu hỏi AI")
+	}
+	out.Subject, e = academic.QuestionSubjectTx(tx, p, *in.SubjectID, true)
+	if e != nil {
+		return out, e
+	}
+	topic, e := content.QuestionCatalogTx(tx, p, *in.SubjectID, in.TopicID, "")
+	if e != nil {
+		return out, e
+	}
+	if topic != nil {
+		out.TopicName = topic.Name
+	}
+	out.Object, e = storage.AIContentSourceTx(tx, out.Material.ObjectID, p.User.ID)
+	if e != nil {
+		return out, e
+	}
+	settings, e := settingsTx(tx, p.User.ID.String())
+	if e != nil {
+		return out, e
+	}
+	if in.Quantity > settings["maxQuestionsPerGeneration"].(int) {
+		return out, invalid("Số câu vượt cấu hình của trường")
+	}
+	for _, l := range settings["effectiveLevels"].([]Level) {
+		if l.Code == in.Difficulty {
+			out.Instruction = l.Description
+		}
+	}
+	if out.Instruction == "" {
+		return out, invalid("Mức độ khó chưa được bật")
+	}
+	return out, nil
+}
+func validateGenerate(in GenerateInput) error {
+	if in.MaterialID == uuid.Nil || in.Quantity < 1 || in.Quantity > 100 || (in.QuestionType != "SINGLE_CHOICE" && in.QuestionType != "TRUE_FALSE") || len([]rune(in.SourceFocus)) > 200 || len([]rune(in.LearningObjective)) > 500 {
+		return invalid("Thông tin sinh câu hỏi không hợp lệ")
+	}
+	if in.DefaultPoints != nil && (math.IsNaN(*in.DefaultPoints) || math.IsInf(*in.DefaultPoints, 0) || *in.DefaultPoints < 0 || *in.DefaultPoints > 1000000) {
+		return invalid("Điểm mặc định không hợp lệ")
+	}
+	return nil
+}
+func vector(v []float32) string {
+	parts := make([]string, len(v))
+	for i, x := range v {
+		parts[i] = strconv.FormatFloat(float64(x), 'g', -1, 32)
+	}
+	return "[" + strings.Join(parts, ",") + "]"
+}
+func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Principal, in GenerateInput, key string, replace uuid.UUID) (out []Question, resultErr error) {
+	if e := validateGenerate(in); e != nil {
+		return nil, e
+	}
+	if len(key) > 120 || strings.IndexFunc(key, func(r rune) bool { return r < 33 || r > 126 }) >= 0 {
+		return nil, invalid("Idempotency-Key không hợp lệ")
+	}
+	if key == "" {
+		key = uuid.NewString()
+	}
+	release, e := s.acquire(ctx)
+	if e != nil {
+		return nil, e
+	}
+	defer release()
+	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	defer cancel()
+	var src sourceSnapshot
+	var old Generated
+	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
+		var e error
+		src, e = sourceTx(tx, p, in)
+		if e != nil {
+			return e
+		}
+		if replace != uuid.Nil {
+			if e = tx.Where("id=? AND teacher_id=?", replace, p.User.ID).Take(&old).Error; e != nil {
+				return e
+			}
+			if old.Status != "PENDING" {
+				return conflict("Chỉ tạo lại câu hỏi đang chờ duyệt")
+			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	if s.Provider == nil {
+		return nil, ai.ErrDisabled
+	}
+	if s.Storage == nil || s.Storage.Backend == nil {
+		return nil, identity.ErrStorageUnavailable
+	}
+	model := s.Provider.Model()
+	embeddingModel := s.Provider.EmbeddingModel()
+	inputJSON, _ := json.Marshal(struct {
+		Input                                    GenerateInput
+		SourceHash, Model, EmbeddingModel, Index string
+		Replace                                  uuid.UUID
+		Revision                                 int64
+	}{in, src.Object.Hash, model, embeddingModel, ai.IndexVersion, replace, old.Revision})
+	fingerprint := ai.Digest(inputJSON)
+	// Completed replays do no external IO or new quota reservations.
+	replay := false
+	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
+		var op Operation
+		e := tx.Where("owner_id=? AND client_key=?", p.User.ID, key).Take(&op).Error
+		if e == gorm.ErrRecordNotFound {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		if op.InputHash != fingerprint {
+			return conflict("Khóa yêu cầu đã được dùng cho nội dung khác")
+		}
+		if op.Status != "COMPLETED" {
+			return conflict("Yêu cầu đang xử lý hoặc đã kết thúc; dùng khóa mới để thử lại")
+		}
+		replay = true
+		return json.Unmarshal(op.Result, &out)
+	})
+	if e != nil || replay {
+		return out, e
+	}
+	data, e := s.Storage.ReadAISource(ctx, t, src.Object)
+	if e != nil {
+		return nil, e
+	}
+	chunks, e := ai.ExtractPDF(ctx, data)
+	if e != nil {
+		return nil, e
+	}
+	cached := false
+	e = s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		var count int64
+		e := tx.Table("ai_document_chunks").Where("material_id=? AND owner_id=? AND source_hash=? AND model=? AND index_version=?", in.MaterialID, p.User.ID, src.Object.Hash, embeddingModel, ai.IndexVersion).Count(&count).Error
+		cached = count == int64(len(chunks))
+		return e
+	})
+	if e != nil {
+		return nil, e
+	}
+	// Conservative token bound includes JSON encoding and embedding input; failed
+	// generations release it. Successful operations capture this published budget.
+	budget := int64((ai.MaxOutputTokens + 12000) * ((in.Quantity + 19) / 20))
+	for _, c := range chunks {
+		if !cached {
+			budget += int64(len(c.Text))
+		}
+		budget += int64(min(len(c.Text), 1800))
+	}
+	budget += int64(in.Quantity*600 + len(in.LearningObjective) + len(in.SourceFocus))
+	embeddingBound := int64(len(in.SourceFocus) + len(in.LearningObjective) + len(src.Material.OriginalName) + 100)
+	if !cached {
+		for _, c := range chunks {
+			embeddingBound += int64(len(c.Text))
+		}
+	}
+	op := Operation{ID: uuid.New(), OwnerID: p.User.ID, Kind: "QUESTIONS", ClientKey: key, InputHash: fingerprint, Status: "RUNNING", LeaseToken: uuid.New(), LeaseUntil: time.Now().UTC().Add(3 * time.Minute), Model: model, EmbeddingModel: embeddingModel, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
+		current, e := sourceTx(tx, p, in)
+		if e != nil {
+			return e
+		}
+		if current.Object.Hash != src.Object.Hash {
+			return conflict("Tài liệu đã thay đổi")
+		}
+		entitled, e := saas.Entitled(tx, "ai")
+		if e != nil {
+			return e
+		}
+		if !entitled {
+			return saas.ErrQuota
+		}
+		if e = capacityTx(tx); e != nil {
+			return e
+		}
+		op.ReservationID, e = saas.Reserve(tx, "ai_tokens", budget, "ai:"+op.ID.String())
+		if e != nil {
+			return e
+		}
+		return tx.Create(&op).Error
+	})
+	if e != nil {
+		return nil, e
+	}
+	defer func() {
+		if resultErr != nil {
+			cleanup, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer done()
+			_ = s.failOperation(cleanup, t, op, resultErr)
+		}
+	}()
+	var vectors [][]float32
+	if !cached {
+		texts := []string{}
+		for _, c := range chunks {
+			texts = append(texts, c.Text)
+		}
+		vectors, e = s.Provider.Embed(ctx, texts, false)
+		if e != nil {
+			return nil, e
+		}
+		if len(vectors) != len(chunks) {
+			return nil, ai.ErrOutput
+		}
+		for _, v := range vectors {
+			if !ai.ValidVector(v) {
+				return nil, ai.ErrOutput
+			}
+		}
+	}
+	query := strings.TrimSpace(in.SourceFocus + " " + in.LearningObjective)
+	if query == "" {
+		query = src.Material.OriginalName
+	}
+	qv, e := s.Provider.Embed(ctx, []string{query}, true)
+	if e != nil {
+		return nil, e
+	}
+	if len(qv) != 1 || !ai.ValidVector(qv[0]) {
+		return nil, ai.ErrOutput
+	}
+	retrieved := []ai.Chunk{}
+	// Publishing cache and retrieving are one short tenant transaction. Index
+	// rows are immutable for a source/model/version and never grant source access.
+	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
+		if _, e := sourceTx(tx, p, in); e != nil {
+			return e
+		}
+		if !cached {
+			for i, c := range chunks {
+				if e = tx.Exec("INSERT INTO ai_document_chunks(id,material_id,owner_id,source_hash,model,dimensions,index_version,chunk_index,page,content,content_hash,embedding) VALUES(?,?,?,?,?,768,?,?,?,?,?,?::extensions.vector) ON CONFLICT DO NOTHING", uuid.New(), in.MaterialID, p.User.ID, src.Object.Hash, embeddingModel, ai.IndexVersion, c.Index, c.Page, c.Text, c.Hash, vector(vectors[i])).Error; e != nil {
+					return e
+				}
+			}
+		}
+		var rows []struct {
+			ChunkIndex, Page     int
+			Content, ContentHash string
+		}
+		e := tx.Raw("SELECT chunk_index,page,content,content_hash FROM ai_document_chunks WHERE material_id=? AND owner_id=? AND source_hash=? AND model=? AND dimensions=768 AND index_version=? ORDER BY embedding OPERATOR(extensions.<=>) ?::extensions.vector,chunk_index LIMIT 8", in.MaterialID, p.User.ID, src.Object.Hash, embeddingModel, ai.IndexVersion, vector(qv[0])).Scan(&rows).Error
+		for _, r := range rows {
+			retrieved = append(retrieved, ai.Chunk{Index: r.ChunkIndex, Page: r.Page, Text: r.Content, Hash: r.ContentHash})
+		}
+		return e
+	})
+	if e != nil {
+		return nil, e
+	}
+	if len(retrieved) == 0 {
+		return nil, ai.ErrOutput
+	}
+	contextJSON, _ := json.Marshal(retrieved)
+	// Generation is batched at 20 to bound response size. No partial question set
+	// is stored if any batch fails validation.
+	all := []candidate{}
+	usage := ai.Usage{}
+	excluded := []string{}
+	e = s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		return tx.Model(&Generated{}).Where("teacher_id=? AND material_id=?", p.User.ID, in.MaterialID).Order("created_at DESC").Limit(100).Pluck("payload->>'content'", &excluded).Error
+	})
+	if e != nil {
+		return nil, e
+	}
+	spentBound := embeddingBound
+	for len(all) < in.Quantity {
+		n := min(20, in.Quantity-len(all))
+		avoid, _ := json.Marshal(excluded)
+		prompt := fmt.Sprintf("Tạo đúng %d câu hỏi %s, độ khó %s (%s), giải thích=%t. Mục tiêu: %s. Chỉ dùng nguồn JSON sau và trích nguyên văn ít nhất 12 ký tự trong source.excerpt cùng chunkIndex. Không tạo câu trùng danh sách loại trừ.\nNguồn: %s\nLoại trừ: %s", n, in.QuestionType, in.Difficulty, src.Instruction, in.IncludeExplanation, in.LearningObjective, contextJSON, avoid)
+		spentBound += int64(len(prompt) + ai.MaxOutputTokens)
+		if spentBound > budget {
+			return nil, &ai.Error{Code: "AI_INPUT_TOO_LARGE"}
+		}
+		raw, u, e := s.Provider.Generate(ctx, prompt, questionSchema(n))
+		usage.Input += u.Input
+		usage.Output += u.Output
+		if e != nil {
+			return nil, e
+		}
+		items, e := decodeCandidates(raw, n, in, retrieved)
+		if e != nil {
+			return nil, e
+		}
+		for _, q := range items {
+			key := strings.ToLower(ai.Normalize(q.Content))
+			for _, prev := range excluded {
+				if key == strings.ToLower(ai.Normalize(prev)) {
+					return nil, ai.ErrOutput
+				}
+			}
+			excluded = append(excluded, q.Content)
+		}
+		all = append(all, items...)
+	}
+	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
+		current, e := sourceTx(tx, p, in)
+		if e != nil {
+			return e
+		}
+		if current.Object.Hash != src.Object.Hash || current.Instruction != src.Instruction {
+			return conflict("Tài liệu hoặc cấu hình đã thay đổi, vui lòng tạo lại")
+		}
+		if e = tx.Where("id=? AND status='RUNNING' AND lease_token=? AND lease_until>now()", op.ID, op.LeaseToken).Take(&Operation{}).Error; e != nil {
+			return conflict("Tác vụ đã hết quyền xử lý")
+		}
+		if replace != uuid.Nil {
+			var latest Generated
+			if e = tx.Where("id=? AND teacher_id=? AND status='PENDING' AND revision=?", replace, p.User.ID, old.Revision).Take(&latest).Error; e != nil {
+				return conflict("Câu hỏi đã thay đổi")
+			}
+		}
+		var existing []string
+		if e = tx.Model(&Generated{}).Where("teacher_id=? AND material_id=? AND id<>?", p.User.ID, in.MaterialID, replace).Pluck("payload->>'content'", &existing).Error; e != nil {
+			return e
+		}
+		out = []Question{}
+		for _, c := range all {
+			for _, v := range existing {
+				if strings.EqualFold(ai.Normalize(v), ai.Normalize(c.Content)) {
+					return conflict("Câu hỏi trùng nội dung đã có")
+				}
+			}
+			var srcChunk ai.Chunk
+			for _, chunk := range retrieved {
+				if chunk.Index == c.Source.ChunkIndex {
+					srcChunk = chunk
+					break
+				}
+			}
+			points := 1.0
+			if in.DefaultPoints != nil {
+				points = *in.DefaultPoints
+			}
+			q := Question{Question: questionbank.Question{Record: questionbank.Record{ID: uuid.New(), CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}, TeacherID: p.User.ID, SubjectID: src.Subject.ID, SubjectName: src.Subject.VietnameseName, TopicID: in.TopicID, TopicName: src.TopicName, Content: c.Content, Type: c.Type, Difficulty: c.Difficulty, Options: c.Options, CorrectOptionIDs: c.CorrectOptionIDs, DefaultPoints: points, Explanation: c.Explanation, Origin: "AI"}, MaterialID: in.MaterialID, Status: "PENDING", GeneratedByAI: true, Source: Source{DocumentName: src.Material.OriginalName, Page: srcChunk.Page, Excerpt: c.Source.Excerpt, LearningObjective: in.LearningObjective, Verification: "AI_REVIEWED", ChunkIndex: srcChunk.Index, SourceHash: src.Object.Hash}, SourceFocus: in.SourceFocus, Revision: 1}
+			if replace != uuid.Nil {
+				q.ID = old.ID
+				q.CreatedAt = old.CreatedAt
+				q.Revision = old.Revision + 1
+			}
+			if q.SubjectName == "" {
+				q.SubjectName = src.Subject.Name
+			}
+			payload, _ := json.Marshal(q)
+			row := Generated{ID: q.ID, TeacherID: p.User.ID, MaterialID: in.MaterialID, OperationID: op.ID, SubjectID: src.Subject.ID, TopicID: in.TopicID, Payload: payload, Status: "PENDING", Revision: q.Revision, CreatedAt: q.CreatedAt, UpdatedAt: q.UpdatedAt}
+			if replace == uuid.Nil {
+				e = tx.Create(&row).Error
+			} else {
+				e = tx.Model(&Generated{}).Where("id=?", replace).Updates(map[string]any{"payload": json.RawMessage(payload), "operation_id": op.ID, "revision": q.Revision, "updated_at": q.UpdatedAt}).Error
+			}
+			if e != nil {
+				return e
+			}
+			out = append(out, q)
+		}
+		if s.BeforePublish != nil {
+			if e = s.BeforePublish(tx); e != nil {
+				return e
+			}
+		}
+		charge := embeddingBound + int64(usage.Input+usage.Output)
+		if usage.Input < 0 || usage.Output < 0 || charge > budget {
+			return ai.ErrOutput
+		}
+		if usage.Input+usage.Output == 0 {
+			charge = spentBound
+		}
+		if e = tx.Exec("SELECT platform.settle_ai_quota(?,?)", op.ReservationID, charge).Error; e != nil {
+			return e
+		}
+		result, _ := json.Marshal(out)
+		if e = tx.Model(&Operation{}).Where("id=? AND lease_token=? AND status='RUNNING'", op.ID, op.LeaseToken).Updates(map[string]any{"status": "COMPLETED", "result": json.RawMessage(result), "input_tokens": max(0, usage.Input), "output_tokens": max(0, usage.Output), "updated_at": time.Now().UTC()}).Error; e != nil {
+			return e
+		}
+		return audit(tx, p.User.ID, op.ID, "ai.questions.generated")
+	})
+	return out, e
+}
+func (s *Service) failOperation(ctx context.Context, t tenancy.Tenant, op Operation, cause error) error {
+	return s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		if e := gate(tx); e != nil {
+			return e
+		}
+		var current Operation
+		e := tx.Where("id=? AND status='RUNNING' AND lease_token=?", op.ID, op.LeaseToken).Take(&current).Error
+		if e == gorm.ErrRecordNotFound {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		if e = saas.Settle(tx, current.ReservationID, false); e != nil {
+			return e
+		}
+		code := "AI_OPERATION_FAILED"
+		var ae *ai.Error
+		if errors.As(cause, &ae) {
+			code = ae.Code
+		}
+		return tx.Model(&current).Updates(map[string]any{"status": "FAILED", "error_code": code, "updated_at": time.Now().UTC()}).Error
+	})
+}
+
+// Recover is called by maintenance after crashes; fencing makes a delayed
+// provider response unable to commit once its reservation has been released.
+func (s *Service) Recover(ctx context.Context, t tenancy.Tenant) error {
+	return s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		if e := gate(tx); e != nil {
+			return e
+		}
+		var ops []Operation
+		if e := tx.Where("status='RUNNING' AND lease_until<=now()").Order("lease_until").Limit(50).Find(&ops).Error; e != nil {
+			return e
+		}
+		for _, op := range ops {
+			if e := saas.Settle(tx, op.ReservationID, false); e != nil {
+				return e
+			}
+			if e := tx.Model(&op).Updates(map[string]any{"status": "FAILED", "error_code": "AI_LEASE_EXPIRED", "updated_at": time.Now().UTC()}).Error; e != nil {
+				return e
+			}
+		}
+		return nil
+	})
+}
