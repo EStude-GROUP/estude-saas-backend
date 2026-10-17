@@ -306,3 +306,34 @@ func ReconcileConfiguredBookTx(tx *gorm.DB, bookID, actor uuid.UUID) (int, error
 	}
 	return len(items), nil
 }
+
+// ReviewFeedbackTx changes commentary without publishing a score or replacing
+// the last published feedback when a teacher saves a draft.
+func ReviewFeedbackTx(tx *gorm.DB, exam, student, actor uuid.UUID, comment string, publish bool) error {
+	var item Item
+	e := tx.Where("source_type='EXAM' AND source_id=?", exam).Take(&item).Error
+	if e == gorm.ErrRecordNotFound {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	var grade Grade
+	e = tx.Where("grade_item_id=? AND student_id=?", item.ID, student).Take(&grade).Error
+	if e == gorm.ErrRecordNotFound {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	before := grade
+	grade.Feedback = comment
+	if publish {
+		grade.PublishedFeedback = &comment
+	}
+	grade.Revision++
+	if e = tx.Save(&grade).Error; e != nil {
+		return e
+	}
+	return LogTx(tx, Audit{GradebookID: item.GradebookID, GradeItemID: &item.ID, StudentGradeID: &grade.ID, StudentID: &student, ActorID: actor, SourceType: "EXAM", ExamID: &exam, Action: "TEACHER_REVIEW_UPDATED"}, before, grade)
+}

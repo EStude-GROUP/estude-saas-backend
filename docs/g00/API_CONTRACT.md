@@ -22,7 +22,7 @@ Success JSON: `{success:true,message,data,timestamp}`. Timestamp UTC ISO 8601; m
 | 413 / 429 | PAYLOAD_TOO_LARGE / RATE_LIMITED | File/body quá lớn hoặc vượt rate limit |
 | 500 / 503 | INTERNAL_ERROR / DEPENDENCY_UNAVAILABLE | Lỗi hệ thống hoặc dependency chưa sẵn sàng |
 
-Một số service cũ dùng 400/403 cho revision conflict; đích chuẩn hóa 409 và sửa client cùng phase. Không đổi status tự phát ngoài danh sách khác biệt trong [BASELINE](BASELINE.md).
+Một số service cũ dùng 400/403 cho revision conflict; đích chuẩn hóa 409 và sửa client cùng phase. Không đổi status tự phát ngoài danh sách khác biệt trong [quyết định migration](#migration-decisions).
 
 ## ID, null, truy vấn, ngày giờ
 
@@ -62,3 +62,25 @@ Nguồn hiện dùng Socket.IO namespace `/class-chat`, không tương thích tr
 Frame: `{version:1,id,event,data}`; id là correlation string của command. Client gửi `class:join {classId}`, `class:leave {classId}`, `class:message {classId,content,attachmentIds?,clientMessageId}`. Server ACK `{version:1,id,event:"ack",data:{ok:true,...}}` hoặc `{ok:false,code,message}`; broadcast event `class:message`; lỗi phiên `chat:error`. Lưu message + dedupe `(senderId,clientMessageId)` + outbox trong một transaction; frame trùng trả message cũ. Room logic là `(tenantId,classId)`, không chỉ class ID. Giới hạn nguồn 60 command/phút/socket phải được bổ sung giới hạn tenant/user để reconnect không né được. REST history là đường catch-up sau reconnect; không hứa exactly-once delivery. Client timeout hiện 15 giây, retry phải giữ clientMessageId. Fixture chat được liệt kê ở G09.
 
 Chuẩn tham chiếu: [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html). Dùng `npm ci --prefix scripts/g00/tooling --ignore-scripts` rồi `node scripts/g00/verify.cjs` để kiểm contract.
+
+<a id="migration-decisions"></a>
+
+## Quyết định migration
+
+| ID | Nguồn/hiện trạng | Quyết định đích | Owner |
+|---|---|---|---|
+| D01 | ObjectId ở entity API và client validators | UUID; giữ snapshot option/question/clientEventId opaque; sửa client cùng phase | Mọi phase |
+| D02 | Error envelope Go hiện thiếu statusCode/path/code nhất quán với nguồn | Contract lỗi giữ field cũ + requestId/code; conflict chuẩn hóa 409 | G01/G02 |
+| D03 | Session foundation xoay token nhưng chưa có giải pháp nhiều tab đầy đủ | Single-flight refresh giữa tab, giữ reuse detection; không double-send gây revoke giả | G02 |
+| D04 | Dynamic permissions có tài liệu cross-role, UI RoleGate và test vẫn ràng portal role | Giữ portal role ở G02; permission ANY + scope không đồng nghĩa quyền vào portal khác | G02/G12 |
+| D05 | `/student/calendar` thiếu route permission mapping nên deny-all | Bổ sung mapping đúng permission; test granted/denied | G09 |
+| D06 | Socket.IO nguồn | Chuyển WebSocket JSON + sửa client cùng phase; REST catch-up/correlation/dedupe | G09 |
+| D07 | Dates/numeric/Mongo nullable unique khác PostgreSQL | Explicit date boundary, fixed decimal, zero/null, NULLS NOT DISTINCT, partial uniqueness | G03/G07/G08/G11 |
+| D08 | PermissionConfiguration.policy JSON | Chuẩn hóa policy groups/assignments/revision/audit, giữ explicit-empty | G02 |
+| D09 | Notification foundation một người nhận, source fan-out recipients | Notification + recipients, consumer/dedupe migration riêng | G09 |
+| D10 | Readiness chưa kiểm schema version, trusted proxy/IP và replay/reconcile chưa đủ | Hoàn thiện gate/allowlist proxy CIDR/queue operations | G01 |
+| D11 | CourseOffering tạm dừng, student signup tắt, insights có flag | Giữ ba trạng thái, không tự bật hoặc bỏ endpoint | G02/G03/G10 |
+| D12 | Source roster current và soft-delete có thể mất interval rõ ràng | Bổ sung enrollment/teacher assignment intervals, giữ source recipient snapshot/history | G03 |
+| D13 | PostgreSQL core chưa có vector extension, source embedding array | G10 chốt provider/dimension/metric và migration pgvector; G00 chỉ bảo toàn data shape | G10 |
+
+D01–D13 là quyết định kỹ thuật và backlog để triển khai, không có mục nào chứng minh đã sửa runtime trong G00. Phát hiện lệch mới trong từng phase phải bổ sung decision và test; không tự coi bug cũ là nghiệp vụ cần tái tạo.

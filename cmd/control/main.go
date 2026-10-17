@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/hibiken/asynq"
 	"log/slog"
 	"net/http"
 	"os"
@@ -46,12 +47,14 @@ func run() error {
 	if err := database.CheckRuntimeRole(ctx, db, "estude_control"); err != nil {
 		return err
 	}
-	cache, _, err := jobs.Redis(cfg.RedisURL)
+	cache, queueOpt, err := jobs.Redis(cfg.RedisURL)
 	if err != nil {
 		return err
 	}
 	defer cache.Close()
-	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer}}
+	inspector := asynq.NewInspector(queueOpt)
+	defer inspector.Close()
+	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer}}
 	address := os.Getenv("CONTROL_HTTP_ADDR")
 	if address == "" {
 		address = ":8092"

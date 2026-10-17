@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
@@ -24,13 +25,21 @@ func HandleUserCreated(ctx context.Context, tx *gorm.DB, event jobs.Event) error
 }
 
 type Item struct {
-	ID        uuid.UUID  `json:"id"`
-	Kind      string     `json:"kind"`
-	Title     string     `json:"title"`
-	Message   string     `json:"message"`
-	ActionURL *string    `json:"actionUrl"`
-	ReadAt    *time.Time `json:"readAt"`
-	CreatedAt time.Time  `json:"createdAt"`
+	StudentID   *uuid.UUID `json:"studentId"`
+	RecipientID uuid.UUID  `json:"recipientId"`
+	SenderID    *uuid.UUID `json:"senderId"`
+	SenderName  string     `json:"senderName"`
+	ClassID     *uuid.UUID `json:"classId"`
+	SubjectID   *uuid.UUID `json:"subjectId"`
+	ExamID      *uuid.UUID `json:"examId"`
+	TargetRole  *string    `json:"targetRole"`
+	ID          uuid.UUID  `json:"id"`
+	Kind        string     `json:"kind"`
+	Title       string     `json:"title"`
+	Message     string     `json:"message"`
+	ActionURL   *string    `json:"actionUrl"`
+	ReadAt      *time.Time `json:"readAt"`
+	CreatedAt   time.Time  `json:"createdAt"`
 }
 
 func List(tx *gorm.DB, recipientID uuid.UUID) ([]Item, error) {
@@ -51,9 +60,22 @@ func AssignmentTx(tx *gorm.DB, id, student, assignment uuid.UUID, title, message
 
 // Exam audience was frozen by its owner; never re-resolve the class here.
 func ExamTx(tx *gorm.DB, id, student, exam uuid.UUID, title, message string) error {
-	return tx.Exec("INSERT INTO notifications(id,recipient_id,kind,title,message,action_url,source_id) VALUES(?,?,'CLASS_STUDENTS',?,?,?,?) ON CONFLICT(id) DO NOTHING", id, student, title, message, "/student/exams/"+exam.String(), exam).Error
+	return tx.Exec("INSERT INTO notifications(id,recipient_id,kind,title,message,action_url,source_id,exam_id) VALUES(?,?,'CLASS_STUDENTS',?,?,?,?,?) ON CONFLICT(id) DO NOTHING", id, student, title, message, "/student/exams/"+exam.String(), exam, exam).Error
 }
 
 func ExamParentTx(tx *gorm.DB, id, parent, exam uuid.UUID, title, message string) error {
-	return tx.Exec("INSERT INTO notifications(id,recipient_id,kind,title,message,source_id) VALUES(?,?,'CLASS_PARENTS',?,?,?) ON CONFLICT(id) DO NOTHING", id, parent, title, message, exam).Error
+	return tx.Exec("INSERT INTO notifications(id,recipient_id,kind,title,message,source_id,exam_id) VALUES(?,?,'CLASS_PARENTS',?,?,?,?) ON CONFLICT(id) DO NOTHING", id, parent, title, message, exam, exam).Error
+}
+
+// LearningTx publishes a single recipient already authorized by the learning
+// owner in this transaction. Stable IDs deduplicate delivery and source retries.
+func LearningTx(tx *gorm.DB, id, recipient, source uuid.UUID, title, message, url string) error {
+	var student *uuid.UUID
+	if strings.HasPrefix(url, "/parent/dashboard/") {
+		part := strings.TrimSuffix(strings.TrimPrefix(url, "/parent/dashboard/"), "#learning-alerts")
+		if v, e := uuid.Parse(part); e == nil {
+			student = &v
+		}
+	}
+	return tx.Exec("INSERT INTO notifications(id,recipient_id,kind,title,message,action_url,source_id,student_id) VALUES(?,?,'SYSTEM',?,?,?,?,?) ON CONFLICT(id) DO NOTHING", id, recipient, title, message, url, source, student).Error
 }

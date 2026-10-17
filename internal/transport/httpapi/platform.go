@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -87,6 +88,43 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		}
 		http.SetCookie(c.Writer, &http.Cookie{Name: "estude_platform_session", Value: "", Path: "/api/platform/v1", HttpOnly: true, Secure: s.Config.CookieSecure, SameSite: http.SameSiteStrictMode, MaxAge: -1})
 		Reply(c, 200, gin.H{})
+	})
+
+	protected.GET("/tenants/:tenantId/jobs", func(c *gin.Context) {
+		id, e := uuid.Parse(c.Param("tenantId"))
+		if e != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		limit, ok := queryLimit(c, 20)
+		if !ok {
+			return
+		}
+		offset, e := strconv.Atoi(c.DefaultQuery("offset", "0"))
+		if e != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		v, e := s.Control.Jobs(c.Request.Context(), c.MustGet("operator").(control.Principal), id, limit, offset)
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/tenants/:tenantId/jobs/:eventId/replay", func(c *gin.Context) {
+		tenant, e := uuid.Parse(c.Param("tenantId"))
+		if e != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		id, e := uuid.Parse(c.Param("eventId"))
+		if e != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		var in control.ReplayJob
+		if !Decode(c, &in) {
+			return
+		}
+		e = s.Control.ReplayJob(c.Request.Context(), c.MustGet("operator").(control.Principal), tenant, id, in)
+		replyResult(c, 200, gin.H{}, e)
 	})
 	s.consoleRoutes(protected)
 	protected.GET("/tenants", s.consoleTenantList)

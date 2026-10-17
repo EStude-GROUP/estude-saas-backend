@@ -20,7 +20,7 @@ Ngày lập: **15/10/2026**. Phiên bản kế hoạch: **2**; thay thế bảng
 
 Nền Go hiện có: tenant schema/role, CLI provisioning và lifecycle cơ bản, JWT/session/refresh, đọc quyền, outbox/Asynq, consumer thông báo chào mừng, migration, image Docker và kiểm thử hai tenant. Xem [báo cáo kiểm chứng nền](VALIDATION.md).
 
-**G00–G08 đã nghiệm thu; bước tiếp theo là G09.** Hiện có 211 endpoint legacy đạt gate: health G01, 35 auth/account/RBAC G02, 63 học vụ/phụ huynh/Course pause G03, 38 nội dung/tài liệu G04, 20 Assignment G05, 14 ngân hàng câu hỏi G06, 23 bài thi/attempt/grading/recovery G07 và 17 sổ điểm/kết quả/tiến độ G08. Xem [hồ sơ G08](g08/README.md). Route notifications có mặt từ nền vẫn cần gate nghiệp vụ G09. Các module LMS và dữ liệu dashboard tiếp tục được bàn giao theo phase sở hữu; route/page có mặt không thay thế bằng chứng nghiệp vụ.
+**G00–G10 đã nghiệm thu; bước tiếp theo là G11.** Hiện có 272/339 endpoint legacy đạt gate, gồm 43 API AI/RAG/Study Coach G10. Xem [hồ sơ G10](g10/README.md). Route/page có mặt không thay thế bằng chứng nghiệp vụ; phân tích học tập/can thiệp và dashboard liên module tiếp tục theo phase sở hữu.
 
 Mỗi giai đoạn có trạng thái `PLANNED → IN_PROGRESS → VERIFYING → ACCEPTED`. Sổ theo dõi chi tiết có thể dùng `FOUNDATION_ONLY`, `NOT_STARTED`, `REVIEW_REQUIRED`, `ACCEPTED`; chỉ `ACCEPTED` kèm bằng chứng mới được tính là hoàn thành. Cột số lượng trong kế hoạch là phạm vi, không phải tiến độ phần trăm.
 
@@ -58,13 +58,13 @@ Không gán ngày kết thúc cố định khi chưa có năng lực thực hi�
 - **G00.3:** Chốt module sở hữu từng aggregate/table, FK/unique/index, numeric score, JSONB snapshot có version, null semantics, soft delete và lịch sử. Xác định application interface giữa Content/Assignment/Exam/Gradebook/Progress.
 - **G00.4:** Lập bộ tình huống chuẩn: hai tenant có account name giống nhau; học kỳ khóa; học sinh rời lớp; bài đang làm; điểm 0/NULL; retry/race; parent unlink; câu hỏi lỗi/thi bù; AI bị hủy.
 
-**Đầu ra đã hoàn thiện ngày 15/10/2026:** [hồ sơ G00](g00/README.md), contract/OpenAPI đủ 339 operation, ánh xạ 92 model/1.167 field, module boundaries, 70 kịch bản fixture và ghi nhận khác biệt. DDL đích đã kiểm trên PostgreSQL tạm; [baseline](g00/BASELINE.md) và [spec validation](g00/evidence/spec-validation.json) ghi bằng chứng. G00 hoàn tất đặc tả; các kịch bản đích chưa chạy trên nghiệp vụ Go và không được tính là API/model đã port.
+**Đầu ra đã hoàn thiện ngày 15/10/2026:** [hồ sơ G00](g00/README.md), contract/OpenAPI đủ 339 operation, ánh xạ 92 model/1.167 field, module boundaries, 70 kịch bản fixture và ghi nhận khác biệt. DDL đích đã kiểm trên PostgreSQL tạm; [quyết định migration](g00/API_CONTRACT.md#migration-decisions) ghi các khác biệt có chủ đích. G00 hoàn tất đặc tả; các kịch bản đích chưa chạy trên nghiệp vụ Go và không được tính là API/model đã port.
 
 **Gate:** toàn bộ mục source có owner; không còn đường nghiệp vụ bị bỏ qua do nằm trong timer, export file hoặc WebSocket; baseline test được chạy và lỗi tồn tại từ trước được ghi riêng. Không tự coi bug cũ là yêu cầu phải tái tạo.
 
 ### G01 — Hoàn thiện nền SaaS và adapters dùng chung
 
-**Đã hoàn thiện và kiểm chứng ngày 15/10/2026.** [Hồ sơ G01](g01/README.md), [contract mới](g01/API.md), [vận hành](g01/OPERATIONS.md) và [bằng chứng](g01/evidence/results.json). Provider kiểm bằng fixture cô lập; cấu hình/provider thật và production release tiếp tục ở G13.
+**Đã hoàn thiện và kiểm chứng ngày 15/10/2026.** [Hồ sơ G01](g01/README.md), [contract mới](g01/API.md), [vận hành](g01/OPERATIONS.md). Provider kiểm bằng fixture cô lập; cấu hình/provider thật và production release tiếp tục ở G13.
 
 - **G01.1 — Tenant/DB:** củng cố resolver, transaction role/schema, fail-closed khi schema/version thiếu, migration rollout nhiều tenant, advisory lock, pool/timeout, lifecycle và audit. Tách credentials/permissions/session của quản trị SaaS khỏi admin của trường.
 - **G01.2 — HTTP/observability:** thống nhất error/request ID, readiness, cấu hình secrets/TLS, trusted proxy CIDR và kiểm thử giả mạo IP; bổ sung metrics queue/outbox và lỗi theo module.
@@ -79,7 +79,7 @@ Không gán ngày kết thúc cố định khi chưa có năng lực thực hi�
 
 ### G02 — Accounts, authentication và phân quyền hoàn chỉnh
 
-**Đã nghiệm thu ngày 15/10/2026 trong phạm vi G02.** [Hồ sơ](g02/README.md), [contract/quyết định](g02/API.md), [đối chiếu gate G00](g02/ACCEPTANCE.md) và [bằng chứng](g02/evidence/results.json). 37 integration subtest, 257 test frontend, 7 unit test Go, frontend production build và container smoke pass. Kiểm 27 route UI chỉ bao gồm điều hướng/identity; dashboard/học vụ/realtime trên các trang nhiều module tiếp tục ở phase sở hữu.
+**Đã nghiệm thu ngày 15/10/2026 trong phạm vi G02.** [Hồ sơ](g02/README.md), [contract/quyết định](g02/API.md), [đối chiếu gate G00](g02/README.md). 37 integration subtest, 257 test frontend, 7 unit test Go, frontend production build và container smoke pass. Kiểm 27 route UI chỉ bao gồm điều hướng/identity; dashboard/học vụ/realtime trên các trang nhiều module tiếp tục ở phase sở hữu.
 
 - **G02.1:** Port toàn bộ auth còn thiếu: trường cấp tài khoản, đổi mật khẩu mặc định, first-login OTP/email verification, quên/reset mật khẩu, đổi mật khẩu, profile/avatar và session cleanup.
 - **G02.2:** Port Users: tạo/cập nhật/khóa/đổi loại tài khoản, tìm kiếm/phân trang, default-password settings, template/import/export và actor audit. Giữ self-registration học sinh đang bị vô hiệu hóa.
@@ -92,7 +92,7 @@ Không gán ngày kết thúc cố định khi chưa có năng lực thực hi�
 
 ### G03 — Học vụ, phân công, roster và liên kết phụ huynh
 
-**Đã nghiệm thu ngày 15/10/2026 trong phạm vi G03.** [Hồ sơ](g03/README.md), [contract](g03/API.md), [nghiệm thu](g03/ACCEPTANCE.md) và [manifest](g03/evidence/results.json). Đủ 63 API, 15 model, 10 trang và 4 work package; 57 integration subtest (14 G03), 9 unit test Go, 257 test frontend, production build, Docker và Chrome pass. CourseOffering giữ pause; checklist khóa kỳ đầy đủ và các phần đa module tiếp tục tại gate sở hữu.
+**Đã nghiệm thu ngày 15/10/2026 trong phạm vi G03.** [Hồ sơ](g03/README.md), [contract](g03/API.md). Đủ 63 API, 15 model, 10 trang và 4 work package; 57 integration subtest (14 G03), 9 unit test Go, 257 test frontend, production build, Docker và Chrome pass. CourseOffering giữ pause; checklist khóa kỳ đầy đủ và các phần đa module tiếp tục tại gate sở hữu.
 
 - **G03.1:** Năm học/học kỳ, trạng thái/ngày học vụ, môn học, grade-component definitions và import môn học. Định nghĩa interface kiểm tra đóng/khóa học kỳ cho các module hoạt động.
 - **G03.2:** Lớp, phân công giáo viên chủ nhiệm/bộ môn, ghi danh/rút học sinh, lịch sử interval, roster và phạm vi danh sách giáo viên/học sinh.
@@ -135,7 +135,7 @@ Không gán ngày kết thúc cố định khi chưa có năng lực thực hi�
 
 ### G07 — Bài thi, attempt, grading và recovery
 
-**ACCEPTED 16/10/2026:** [nghiệm thu và giới hạn](g07/ACCEPTANCE.md); 23 API, 4 models, 11 trang, 4 work package và expiration job. SC-033 kiểm lại từ G06; SC-039 tiếp tục kiểm official slot/report ở G08.
+**ACCEPTED 16/10/2026:** [nghiệm thu và giới hạn](g07/README.md); 23 API, 4 models, 11 trang, 4 work package và expiration job. SC-033 kiểm lại từ G06; SC-039 tiếp tục kiểm official slot/report ở G08.
 
 Chia nội bộ thành các lượt bàn giao, không triển khai toàn bộ trong một thay đổi:
 
@@ -152,7 +152,7 @@ Chia nội bộ thành các lượt bàn giao, không triển khai toàn bộ tr
 
 ### G08 — Sổ điểm hoàn chỉnh, kết quả nội bộ và Progress
 
-**ACCEPTED 16/10/2026:** [nghiệm thu](g08/ACCEPTANCE.md), 17 API, 5 model, 1 page và 4 work package; SC-039–045 đã kiểm trong phạm vi module đã chuyển. Attendance nối gate ở G09.
+**ACCEPTED 16/10/2026:** [nghiệm thu](g08/README.md), 17 API, 5 model, 1 page và 4 work package; SC-039–045 đã kiểm trong phạm vi module đã chuyển. Attendance nối gate ở G09.
 
 - **G08.1:** Sổ điểm cấu hình, manual item, slot mapping, nhận xét, score rules, draft/publish/official report, template/import preview/bulk save; phân biệt điểm 0 với chưa có điểm.
 - **G08.2:** Port internal/semester results và mục đích đánh giá; liên kết điểm từ assignment/exam/makeup/regrade đúng source/version. Study Coach không tự đi vào điểm chính thức.
@@ -173,6 +173,8 @@ Chia nội bộ thành các lượt bàn giao, không triển khai toàn bộ tr
 
 **Gate:** room có tenant identity; reconnect/đổi token/revoke phiên/rút lớp gỡ quyền nhận và gửi; broadcast không lộ tenant khác; lịch không bỏ deadline/ngoại lệ; notification retry không gửi bản sao không kiểm soát. Gate khóa học kỳ của Attendance nối lại vào G08.
 
+**ACCEPTED 16/10/2026:** [nghiệm thu](g09/README.md), 18 API, 9 model, 6 page và 3 work package; SC-046–050 đã kiểm cùng hồi quy. Giao thức Go JSON WebSocket và client/proxy được cập nhật cùng lượt.
+
 ### G10 — AI, RAG và Study Coach
 
 - **G10.1 — Provider/RAG:** Go adapter Gemini, PDF extraction có giới hạn, normalization/chunking/hash, embedding, pgvector tenant scope, retrieval/citation và version model/dimension/index.
@@ -185,6 +187,8 @@ Chia nội bộ thành các lượt bàn giao, không triển khai toàn bộ tr
 **Frontend:** AI question generator/settings/approval; Study Coach material/knowledge map/flashcards/quizzes/mastery/insights; trang AI analysis của giáo viên.
 
 **Gate:** ảnh/PDF/embedding/query không lẫn tenant; job cũ mất lease không commit bundle; timeout/retry/cancel không charge quota hay tạo artifact trùng; provider output không hợp lệ không được publish. Dùng synthetic input nhỏ, tách fixture khỏi dữ liệu người dùng.
+
+**ACCEPTED 16/10/2026:** [nghiệm thu](g10/README.md), 43 API, 15 model, 15 page, 2 background jobs và 6 work package; SC-051–057 đạt với PDF/AI synthetic, 79 route Chrome hồi quy và local pgvector/schema upgrade. Live Gemini/S3 quality, load và cutover tiếp tục G13.
 
 ### G11 — Learning analysis, evidence và can thiệp
 
@@ -199,18 +203,22 @@ Chia nội bộ thành các lượt bàn giao, không triển khai toàn bộ tr
 
 **Gate:** truy ngược được bằng chứng, baseline và version; sửa/chấm lại bài gốc không âm thầm viết lại lịch sử nhận xét; reassessment và review giữ đúng quyền; plan/hỗ trợ sau rời lớp áp dụng đúng chính sách lịch sử.
 
+**ACCEPTED 16/10/2026:** [nghiệm thu G11](g11/README.md), 62 API, 22 model, 13 page, 2 jobs, 4 work package; SC-058–064. Tổng 334/339 API legacy; runtime Go/tenant 014 và 92 route Chrome hồi quy. Live provider/load/cutover tiếp tục G13.
+
 ### G12 — Báo cáo, phụ huynh và portal SaaS
 
 - **G12.1:** Dashboard theo vai trò/phạm vi, student overview, parent overview/child detail, kết quả học kỳ, progress/attendance/learning alerts; chỉ dùng dữ liệu đã công bố khi nghiệp vụ yêu cầu.
 - **G12.2:** Kiểm chứng lại toàn bộ luồng liên kết phụ huynh, unlink/revoke và giới hạn PII. Parent không xem học sinh ngoài liên kết hoặc dữ liệu nháp không được phép.
 - **G12.3:** Hoàn thiện giao diện quản trị SaaS: tenant onboarding, gán tenant admin, trạng thái tenant, domain/branding, plan/subscription/usage/quota và thao tác job được audit. Không dùng tenant admin token để gọi control plane.
 
-  Triển khai sớm theo yêu cầu: [SaaS Console](saas-console/README.md) ở project riêng `estude-saas-admin` (local `platform.localhost:3005/platform`), gồm onboarding bất đồng bộ với admin ban đầu, lifecycle, domain read, branding, plan/quota và provisioning audit. G12.3 còn thao tác/replay job LMS qua giao diện; full G12 và các dependency học tập chưa được nghiệm thu.
+  [SaaS Console](saas-console/README.md) ở project riêng `estude-saas-admin` (local `platform.localhost:3005/platform`), gồm onboarding/admin ban đầu, lifecycle, domain read, branding, plan/quota/provisioning audit và thao tác replay job LMS đã được nghiệm thu G12. Control token/role tách khỏi tài khoản của trường; không đưa payload/PII vào màn job.
 - **G12.4:** Hoàn thiện menu/role gate/help/settings và các trang dashboard dùng nhiều module; kiểm chứng branding/tenant trên toàn bộ 104 page routes.
 
 **Scope SaaS bắt buộc:** quản lý plan/subscription nội bộ và hạn mức có hiệu lực. Payment gateway tự động, tự đăng ký/mua gói và custom domain do khách sở hữu là các mở rộng cần đặc tả riêng; không giả lập đã thanh toán hoặc thêm dịch vụ có phí vào điều kiện port nghiệp vụ cũ.
 
 **Gate:** mọi số liệu có source và quy tắc scope; API tổng hợp không quét nhầm schema; suspend/quota có hiệu lực qua HTTP, worker, storage và realtime; bốn portal cùng control plane hoạt động trong staging Go.
+
+**ACCEPTED 17/10/2026:** [nghiệm thu G12](g12/README.md), 5 API legacy cuối, 9 page trường, 4 work package; SC-065–067. Tổng **339/339 API legacy**. 243 API integration subtest, 26 nhóm G12, 42 unit Go/race, 272 test frontend và hai fixture Chrome; 101 route identity/nghiệp vụ và 104 tenant shells, hai tenant. Local control 006/tenant 015 và sáu runtime Go đã cập nhật, giữ registry/users/volume. G13 tiếp tục nghiệm thu production và cutover.
 
 ### G13 — Nghiệm thu và chuyển môi trường chạy
 
@@ -269,6 +277,6 @@ Autosubmit là job khi cần, nhưng worker gọi cùng transaction finalize v�
 
 ## 7. Bắt đầu thực hiện
 
-Thứ tự tiếp theo là **G09 → G10 → G11 → G12 → G13**. G08 đã hoàn thiện sổ điểm, kết quả và tiến độ. Mốc G02 đã đạt: provision tenant, cấp tài khoản, đăng nhập/OTP và quản lý quyền trong môi trường Go cô lập. G03 đã nghiệm thu học vụ, phân công/roster và liên kết phụ huynh; sau G08 có mốc LMS cốt lõi học vụ → nội dung → bài tập/thi → điểm/tiến độ. Dự án tiếp tục qua G09–G13 để chuyển đủ nghiệp vụ và triển khai production.
+Thứ tự tiếp theo là **G11 → G12 → G13**. G10 đã nối AI/RAG/Study Coach và phân tích lớp có quota/lease/provenance. G09 đã hoàn thiện điểm danh, lịch, thông báo và chat trên nền sổ điểm/tiến độ G08. Mốc G02 đã đạt: provision tenant, cấp tài khoản, đăng nhập/OTP và quản lý quyền trong môi trường Go cô lập. G03 đã nghiệm thu học vụ, phân công/roster và liên kết phụ huynh; sau G08 có mốc LMS cốt lõi học vụ → nội dung → bài tập/thi → điểm/tiến độ. Dự án tiếp tục qua G11–G13 để chuyển đủ nghiệp vụ và triển khai production.
 
 Khi triển khai một work package, cập nhật `status`, `evidence`, `notes` trong [MIGRATION_SCOPE.json](MIGRATION_SCOPE.json); giữ bằng chứng theo pha. Tái tạo [bảng coverage](MIGRATION_COVERAGE.md) bằng script sau khi source hoặc mapping thay đổi. Không cần tạo lại nền hoặc suy đoán phạm vi ở mỗi lượt tiếp theo.

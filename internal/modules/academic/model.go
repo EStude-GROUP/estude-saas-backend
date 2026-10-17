@@ -173,7 +173,19 @@ func GateTx(tx *gorm.DB, write bool) error {
 	if write {
 		fn = "pg_advisory_xact_lock"
 	}
-	return tx.Exec("SELECT " + fn + "(hashtextextended(current_setting('role') || ':academic',0))").Error
+	if e := tx.Exec("SELECT " + fn + "(hashtextextended(current_setting('role') || ':academic',0))").Error; e != nil {
+		return e
+	}
+	if write {
+		r := tx.Exec("UPDATE academic_calendar_state SET revision=revision+1 WHERE id='current'")
+		if r.Error != nil {
+			return r.Error
+		}
+		if r.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+	}
+	return nil
 }
 func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Principal, write bool, permissions []string, fn func(*gorm.DB, identity.Principal) error) error {
 	return s.Store.Within(ctx, t, func(tx *gorm.DB) error {

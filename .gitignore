@@ -6,3 +6,6 @@ coverage.out
 *.test
 *.log
 node_modules/
+
+# Generated validation output is local-only; test runners write under /tmp.
+/docs/**/evidence/

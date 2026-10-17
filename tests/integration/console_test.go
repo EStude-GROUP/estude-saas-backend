@@ -22,6 +22,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
 	"github.com/google/uuid"
+	"github.com/hibiken/asynq"
 	"gorm.io/gorm"
 )
 
@@ -45,12 +46,14 @@ func TestSaaSConsole(t *testing.T) {
 	ctl, err := database.Open(ctlURL.String())
 	must(t, err)
 	defer database.Close(ctl)
-	cache, _, err := jobs.Redis(os.Getenv("ESTUDE_TEST_REDIS_URL"))
+	cache, queueOpt, err := jobs.Redis(os.Getenv("ESTUDE_TEST_REDIS_URL"))
 	must(t, err)
 	defer cache.Close()
 	account := "console." + uuid.NewString()[:8]
 	must(t, owner.Transaction(func(tx *gorm.DB) error { return control.CreateOperator(tx, account, password) }))
-	svc := &control.Service{DB: ctl, Secret: strings.Repeat("console-secret-", 3), Issuer: "console-test"}
+	inspector := asynq.NewInspector(queueOpt)
+	defer inspector.Close()
+	svc := &control.Service{Inspector: inspector, DB: ctl, Secret: strings.Repeat("console-secret-", 3), Issuer: "console-test"}
 	cfg := config.Config{Environment: "development", PlatformHost: "platform.localhost"}
 	router := (&httpapi.Server{Config: cfg, DB: ctl, Redis: cache, Control: svc}).Router()
 	call := func(method, path string, body any, cookie *http.Cookie, origin, host string) *httptest.ResponseRecorder {
@@ -228,6 +231,15 @@ func TestSaaSConsole(t *testing.T) {
 				}
 			}()
 			defer func() { cancel(); <-done }()
+			if os.Getenv("ESTUDE_G12_BROWSER") == "1" {
+				var tenant tenancy.Tenant
+				must(t, owner.Take(&tenant, "id=?", request.TenantID).Error)
+				id := uuid.New()
+				schema := `"` + tenant.SchemaName + `"`
+				must(t, owner.Exec("INSERT INTO "+schema+".outbox_events(id,event_type,aggregate_id,payload,consumer,dead_letter_at,last_error_code) VALUES(?,'learning.review-reminder.v1',?,'{}','learning.v1',now(),'DEAD_LETTER')", id, uuid.New()).Error)
+				t.Setenv("ESTUDE_CONSOLE_JOB_ID", id.String())
+				t.Setenv("ESTUDE_CONSOLE_JOB_SLUG", tenant.Slug)
+			}
 			cmd := exec.Command("node", "../../scripts/console/browser.cjs")
 			cmd.Env = append(os.Environ(), "ESTUDE_CONSOLE_API="+server.URL, "ESTUDE_CONSOLE_ACCOUNT="+account, "ESTUDE_CONSOLE_PASSWORD="+password)
 			output, err := cmd.CombinedOutput()

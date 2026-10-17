@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
+	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -50,7 +51,10 @@ func run() error {
 				if e := jobs.Tick(tx, "maintenance", bucket); e != nil {
 					return e
 				}
-				return exams.ScheduleSweepTx(tx, t, time.Now().UTC())
+				if e := exams.ScheduleSweepTx(tx, t, time.Now().UTC()); e != nil {
+					return e
+				}
+				return learning.ScheduleTx(tx, t, time.Now().UTC())
 			}); err != nil && ctx.Err() == nil {
 				slog.Warn("scheduler tenant tick failed", "tenant_id", t.ID)
 			}

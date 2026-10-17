@@ -16,12 +16,16 @@ var Events = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "estude_event
 var Pending = prometheus.NewGauge(prometheus.GaugeOpts{Name: "estude_outbox_pending", Help: "Pending outbox rows seen in the last dispatcher pass."})
 var Dead = prometheus.NewGauge(prometheus.GaugeOpts{Name: "estude_outbox_dead_letters", Help: "Dead-letter rows seen in the last dispatcher pass."})
 
+var AIRequests = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "estude_ai_requests_total", Help: "AI provider requests by bounded operation and outcome."}, []string{"operation", "outcome"})
+var AITokens = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "estude_ai_tokens_total", Help: "Provider-reported generation token use; embedding units are recorded per operation in PostgreSQL."}, []string{"direction"})
+var AILatency = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "estude_ai_request_duration_seconds", Help: "AI provider call wall time.", Buckets: []float64{0.1, 1, 5, 10, 20, 30}}, []string{"operation"})
+
 type QueueStats interface {
 	GetQueueInfo(string) (*asynq.QueueInfo, error)
 }
 
 func Register(r *prometheus.Registry, queue QueueStats) {
-	r.MustRegister(Events, Pending, Dead)
+	r.MustRegister(Events, Pending, Dead, AIRequests, AITokens, AILatency)
 	if queue != nil {
 		r.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "estude_queue_archived", Help: "Archived events and critical tasks, -1 when unavailable."}, func() float64 {
 			total := 0

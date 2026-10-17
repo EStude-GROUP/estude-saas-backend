@@ -46,6 +46,14 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	m["passed"] = nil
 	canResume := a.Status == "IN_PROGRESS" && s.now().Before(a.ExpiresAt) && s.continuation(tx, v, a) == nil
 	m["canResume"] = canResume
+	if s.LearningReviewProjection != nil {
+		review, e := s.LearningReviewProjection(tx, v.ID, a.StudentID, teacher)
+		if e != nil {
+			return nil, e
+		}
+		m["teacherReview"] = review
+	}
+
 	m["reviewRequired"] = a.Status == "IN_PROGRESS" && !canResume
 	_, learnErr := s.learning(tx, p, v)
 	current := learnErr == nil

@@ -66,14 +66,14 @@ func StudentGradeHistoryTx(tx *gorm.DB, p identity.Principal, student uuid.UUID)
 		out.All = true
 	case "TEACHER":
 		var assignments []Assignment
-		if e := tx.Where("teacher_id=? AND effective_from<=? AND (effective_to IS NULL OR effective_to>?)", p.User.ID, time.Now().UTC(), time.Now().UTC()).Find(&assignments).Error; e != nil {
+		if e := tx.Where("teacher_id=? AND is_active AND effective_from<=? AND (effective_to IS NULL OR effective_to>?)", p.User.ID, time.Now().UTC(), time.Now().UTC()).Find(&assignments).Error; e != nil {
 			return out, e
 		}
 		for _, a := range assignments {
 			out.Permitted = append(out.Permitted, AcademicScope{ClassID: a.ClassID, SubjectID: a.SubjectID})
 		}
 		var home []Homeroom
-		if e := tx.Where("teacher_id=? AND is_active", p.User.ID).Find(&home).Error; e != nil {
+		if e := tx.Where("teacher_id=? AND is_active AND ended_at IS NULL", p.User.ID).Find(&home).Error; e != nil {
 			return out, e
 		}
 		for _, h := range home {
@@ -81,6 +81,26 @@ func StudentGradeHistoryTx(tx *gorm.DB, p identity.Principal, student uuid.UUID)
 		}
 	default:
 		return out, identity.ErrForbidden
+	}
+
+	if p.User.Role == "TEACHER" {
+		current := []Enrollment{}
+		if e := tx.Where("student_id=? AND is_active AND left_at IS NULL", student).Find(&current).Error; e != nil {
+			return out, e
+		}
+		allowed := []AcademicScope{}
+		for _, scope := range out.Permitted {
+			for _, en := range current {
+				if en.ClassID == scope.ClassID {
+					allowed = append(allowed, scope)
+					break
+				}
+			}
+		}
+		out.Permitted = allowed
+		if len(allowed) == 0 {
+			return out, identity.ErrForbidden
+		}
 	}
 	if e := tx.Where("student_id=?", student).Order("joined_at DESC,id").Find(&out.Enrollments).Error; e != nil {
 		return out, e

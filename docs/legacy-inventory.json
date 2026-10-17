@@ -845,7 +845,7 @@
       "method": "GET",
       "route": "/api/v1/ai-questions/draft",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -853,7 +853,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/draft",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -861,7 +861,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/generate",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -869,7 +869,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/approve-bulk",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -877,7 +877,7 @@
       "method": "PATCH",
       "route": "/api/v1/ai-questions/:id",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -885,7 +885,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/:id/regenerate",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -893,7 +893,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/:id/approve",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AiQuestionsController",
@@ -901,7 +901,7 @@
       "method": "POST",
       "route": "/api/v1/ai-questions/:id/reject",
       "source": "src/modules/assessment/presentation/ai-questions.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "DifficultySettingsController",
@@ -909,7 +909,7 @@
       "method": "GET",
       "route": "/api/v1/ai-question-settings/system",
       "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "DifficultySettingsController",
@@ -917,7 +917,7 @@
       "method": "PUT",
       "route": "/api/v1/ai-question-settings/system",
       "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "DifficultySettingsController",
@@ -925,7 +925,7 @@
       "method": "GET",
       "route": "/api/v1/ai-question-settings/me",
       "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "DifficultySettingsController",
@@ -933,7 +933,7 @@
       "method": "PUT",
       "route": "/api/v1/ai-question-settings/me",
       "source": "src/modules/assessment/presentation/difficulty-settings.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamAttemptsController",
@@ -997,7 +997,7 @@
       "method": "GET",
       "route": "/api/v1/exams/support/overview",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1109,7 +1109,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:id/students/:studentId/evidence",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1117,7 +1117,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1125,7 +1125,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1133,7 +1133,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/topic-suggestions",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1141,7 +1141,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/feedback",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1149,7 +1149,7 @@
       "method": "PATCH",
       "route": "/api/v1/exams/:id/students/:studentId/attempts/:attemptId/study-analysis/review",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1157,7 +1157,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/students/:studentId/baseline",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1173,7 +1173,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:id/subject-support",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1181,7 +1181,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/subject-support/alerts",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1189,7 +1189,7 @@
       "method": "POST",
       "route": "/api/v1/exams/list/ai-analysis",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1197,7 +1197,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:id/class-report/ai-analysis",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1205,7 +1205,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/class-report/ai-analysis",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1213,7 +1213,7 @@
       "method": "PATCH",
       "route": "/api/v1/exams/:id/students/:studentId/review",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ExamsController",
@@ -1221,7 +1221,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:id/class-report/actions",
       "source": "src/modules/assessment/presentation/exams.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1229,7 +1229,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/report",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1237,7 +1237,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/exams/:examId/suggestions",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1245,7 +1245,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/exams/:examId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1253,7 +1253,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/exams/:examId/objectives",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1261,7 +1261,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/exams/:examId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1269,7 +1269,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/cohorts/:cohortId/publish",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1277,7 +1277,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/cohorts/:cohortId/progress",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1285,7 +1285,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/scopes/:classId/:subjectId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1293,7 +1293,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/support-requests/unread-count",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1301,7 +1301,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/support-requests",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1309,7 +1309,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/support-requests/:requestId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1317,7 +1317,7 @@
       "method": "PATCH",
       "route": "/api/v1/learning-plans/teacher/support-requests/:requestId/status",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1325,7 +1325,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/support-requests/:requestId/replies",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1333,7 +1333,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/:planId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1341,7 +1341,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/:planId/practice-preview",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1349,7 +1349,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/:planId/upgrade-material",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1357,7 +1357,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/teacher/:planId/improvement",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1365,7 +1365,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/:planId/reassessments/:phase",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1373,7 +1373,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/:planId/reassessments/:phase/review",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1381,7 +1381,7 @@
       "method": "PATCH",
       "route": "/api/v1/learning-plans/teacher/:planId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1389,7 +1389,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/:planId/publish",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1397,7 +1397,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/teacher/:planId/cancel",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1405,7 +1405,7 @@
       "method": "PATCH",
       "route": "/api/v1/learning-plans/teacher/tasks/:taskId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1413,7 +1413,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/me",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1421,7 +1421,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/:planId/support-requests",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1429,7 +1429,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/:planId/support-requests/:requestId/read",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1437,7 +1437,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/:planId",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1445,7 +1445,7 @@
       "method": "GET",
       "route": "/api/v1/learning-plans/:planId/improvement",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1453,7 +1453,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/:planId/tasks/:taskId/start",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1461,7 +1461,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/:planId/tasks/:taskId/complete",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "LearningPlansController",
@@ -1469,7 +1469,7 @@
       "method": "POST",
       "route": "/api/v1/learning-plans/:planId/tasks/:taskId/difficulty",
       "source": "src/modules/assessment/presentation/learning-plans.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "QuestionsController",
@@ -1589,7 +1589,7 @@
       "method": "POST",
       "route": "/api/v1/study-material-plans/teacher/exams/:examId/prepare",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1597,7 +1597,7 @@
       "method": "GET",
       "route": "/api/v1/study-practice-sets/:id",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1605,7 +1605,7 @@
       "method": "POST",
       "route": "/api/v1/study-practice-sets/:id/start",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1613,7 +1613,7 @@
       "method": "GET",
       "route": "/api/v1/study-practice-sets/:id/attempts/:attemptId",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1621,7 +1621,7 @@
       "method": "GET",
       "route": "/api/v1/study-practice-attempts/:attemptId",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1629,7 +1629,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-analysis",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1637,7 +1637,7 @@
       "method": "GET",
       "route": "/api/v1/exam-attempts/:id/study-analysis",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1645,7 +1645,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-analysis/retry",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1653,7 +1653,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-analysis/feedback",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1661,7 +1661,7 @@
       "method": "GET",
       "route": "/api/v1/exam-attempts/:id/study-activity",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1669,7 +1669,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-activity",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1677,7 +1677,7 @@
       "method": "POST",
       "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-activity/review",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1685,7 +1685,7 @@
       "method": "GET",
       "route": "/api/v1/exams/:examId/students/:studentId/attempts/:attemptId/study-practice-attempts/:practiceAttemptId",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1693,7 +1693,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-activity/materials/:materialId/open",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1701,7 +1701,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-activity/views/:viewId/ping",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1709,7 +1709,7 @@
       "method": "POST",
       "route": "/api/v1/exam-attempts/:id/study-activity/views/:viewId/close",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1717,7 +1717,7 @@
       "method": "POST",
       "route": "/api/v1/study-practice-sets/:id/submit",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1725,7 +1725,7 @@
       "method": "POST",
       "route": "/api/v1/study-practice-sets/:id/retry",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyAnalysisController",
@@ -1733,7 +1733,7 @@
       "method": "POST",
       "route": "/api/v1/study-practice-sets/:id/questions/:questionId/hint",
       "source": "src/modules/assessment/presentation/study-analysis.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "TeacherSettingsController",
@@ -2053,7 +2053,7 @@
       "method": "GET",
       "route": "/api/v1/student/calendar",
       "source": "src/modules/calendar/calendar.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ClassChatController",
@@ -2061,7 +2061,7 @@
       "method": "GET",
       "route": "/api/v1/classes/:classId/chat/messages",
       "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ClassChatController",
@@ -2069,7 +2069,7 @@
       "method": "POST",
       "route": "/api/v1/classes/:classId/chat/attachments/upload-url",
       "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "ClassChatController",
@@ -2077,7 +2077,7 @@
       "method": "GET",
       "route": "/api/v1/classes/chat/attachments/:attachmentId/url",
       "source": "src/modules/class-chat/presentation/class-chat.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "CourseController",
@@ -2205,7 +2205,7 @@
       "method": "GET",
       "route": "/api/v1/dashboard/overview",
       "source": "src/modules/dashboard/presentation/dashboard.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2213,7 +2213,7 @@
       "method": "GET",
       "route": "/api/v1/attendance/classes/:classId/sessions",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2221,7 +2221,7 @@
       "method": "POST",
       "route": "/api/v1/attendance/classes/:classId/sessions",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2229,7 +2229,7 @@
       "method": "GET",
       "route": "/api/v1/attendance/sessions/:id",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2237,7 +2237,7 @@
       "method": "POST",
       "route": "/api/v1/attendance/sessions/:id/open",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2245,7 +2245,7 @@
       "method": "PUT",
       "route": "/api/v1/attendance/sessions/:id/records",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2253,7 +2253,7 @@
       "method": "POST",
       "route": "/api/v1/attendance/sessions/:id/finalize",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2261,7 +2261,7 @@
       "method": "POST",
       "route": "/api/v1/attendance/sessions/:id/reopen",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2269,7 +2269,7 @@
       "method": "GET",
       "route": "/api/v1/attendance/sessions/:id/audit",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2277,7 +2277,7 @@
       "method": "GET",
       "route": "/api/v1/attendance/me",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "AttendanceController",
@@ -2285,7 +2285,7 @@
       "method": "GET",
       "route": "/api/v1/attendance/children/:studentId",
       "source": "src/modules/engagement/presentation/attendance.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "EngagementController",
@@ -2293,7 +2293,7 @@
       "method": "POST",
       "route": "/api/v1/notifications/class",
       "source": "src/modules/engagement/presentation/engagement.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "EngagementController",
@@ -2301,7 +2301,7 @@
       "method": "POST",
       "route": "/api/v1/notifications/system",
       "source": "src/modules/engagement/presentation/engagement.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "EngagementController",
@@ -2317,7 +2317,7 @@
       "method": "PATCH",
       "route": "/api/v1/notifications/:id/read",
       "source": "src/modules/engagement/presentation/engagement.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "EngagementController",
@@ -2325,7 +2325,7 @@
       "method": "GET",
       "route": "/api/v1/parent/overview",
       "source": "src/modules/engagement/presentation/engagement.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "EngagementController",
@@ -2333,7 +2333,7 @@
       "method": "GET",
       "route": "/api/v1/parent/children/:studentId/overview",
       "source": "src/modules/engagement/presentation/engagement.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "PermissionsController",
@@ -2397,7 +2397,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/capabilities",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2405,7 +2405,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/materials",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2413,7 +2413,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/materials/:id/knowledge-map",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2421,7 +2421,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/materials/:id",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2429,7 +2429,7 @@
       "method": "DELETE",
       "route": "/api/v1/study-coach/materials/:id",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2437,7 +2437,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/insights",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2445,7 +2445,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/insights/generate",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2453,7 +2453,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/insights/:id",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2461,7 +2461,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/materials/upload-url",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2469,7 +2469,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/materials/:id/confirm",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2477,7 +2477,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/materials/:id/process",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2485,7 +2485,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/materials/:id/cancel",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2493,7 +2493,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/jobs/:id",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2501,7 +2501,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/flashcards",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2509,7 +2509,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/flashcards/due",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2517,7 +2517,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/flashcards/:id",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2525,7 +2525,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/flashcards/:id/review",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2533,7 +2533,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/flashcards/sessions/complete",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2541,7 +2541,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/quizzes",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2549,7 +2549,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/quizzes/history",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2557,7 +2557,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/quizzes/:examId/export",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2565,7 +2565,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/mastery",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2573,7 +2573,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/mastery/concepts/:conceptId",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2581,7 +2581,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/quizzes/:examId/start",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2589,7 +2589,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/quizzes/attempts/:attemptId",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2597,7 +2597,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/answers",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2605,7 +2605,7 @@
       "method": "POST",
       "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/submit",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "StudyCoachController",
@@ -2613,7 +2613,7 @@
       "method": "GET",
       "route": "/api/v1/study-coach/quizzes/attempts/:attemptId/result",
       "source": "src/modules/study-coach/presentation/study-coach.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "UsersController",
@@ -2677,7 +2677,7 @@
       "method": "GET",
       "route": "/api/v1/users/me/student-overview",
       "source": "src/modules/users/presentation/users.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "UsersController",
@@ -2773,7 +2773,7 @@
       "method": "GET",
       "route": "/api/v1/users/:id/student-overview",
       "source": "src/modules/users/presentation/users.controller.ts",
-      "status": "NOT_PORTED"
+      "status": "FOUNDATION_SUBSET_REQUIRES_PARITY"
     },
     {
       "controller": "UsersController",

@@ -5,6 +5,7 @@ package control
 import (
 	"context"
 	"errors"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"regexp"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ var ErrAuth = errors.New("invalid platform session")
 
 type Service struct {
 	DB             *gorm.DB
+	Inspector      jobs.Inspector
 	Secret, Issuer string
 }
 type Operator struct {

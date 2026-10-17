@@ -66,6 +66,12 @@ func (s *Service) BeginContentTx(ctx context.Context, tx *gorm.DB, t tenancy.Ten
 func (s *Service) beginPrivateTx(ctx context.Context, tx *gorm.DB, t tenancy.Tenant, user uuid.UUID, in UploadInput, purpose string) (Upload, error) {
 	var out Upload
 	validate := ValidateContent
+	if purpose == "STUDY" {
+		validate = ValidateStudy
+	}
+	if purpose == "CHAT" {
+		validate = ValidateChat
+	}
 	if purpose == "ASSIGNMENT" {
 		validate = ValidateAssignment
 	}

@@ -27,7 +27,8 @@ flowchart LR
     Requests --> Provisioner[Go provisioner / owner]
     Provisioner --> Platform
     Provisioner --> Tenant
-    Worker -. giai đoạn tiếp theo .-> AI[Gemini]
+    Worker --> AI[Gemini]
+    API --> AI
 ```
 
 Đây là modular monolith: một module Go, cùng mã domain/application và cùng bộ migration. Các process API/control/provisioner/scheduler/dispatcher/worker có vòng đời và mức scale khác nhau. Không tách thành microservices hoặc tạo database riêng cho mỗi module.
@@ -194,3 +195,35 @@ Module `exams` sở hữu definition/recipient/attempt, teacher defaults, public
 HTTP submit và worker expiration dùng cùng finalize có row lock; academic/content gate chặn thay đổi scope/đóng nguồn xen giữa. Outbox hết giờ và sweep 30 giây đi queue critical, dispatcher reconcile/DLQ/replay chọn cùng queue. Bằng chứng server-issued attempt cho phép tiếp tục lượt còn hạn sau rời lớp, không cấp lượt mới hoặc bỏ qua học kỳ khóa.
 
 Điểm nháp và điểm công bố tách biệt. Publication append-only có sequence PostgreSQL tăng dần, giữ score/questions/feedback tại thời điểm trả. Chấm lại hoặc xử lý câu lỗi có phiên bản/audit, không ghi đè bản đã trả. Makeup dùng audience riêng, cùng source item gốc và policy HIGHEST_FINALIZED theo tỷ lệ điểm; cấu hình official slot và aggregate completion tiếp tục G08. Thống kê lớp deterministic không gọi AI. Thông báo thay đổi đề dùng frozen audience và active parent link; realtime/delivery UI đầy đủ G09.
+
+## G09 — Engagement
+
+Attendance sở hữu session/recipient/record/audit; calendar gọi các projection port của content, assignments, exams và attendance. Gate học vụ dùng chung tới commit, cộng khóa session để phiên bản, dấu và lịch sử mở lại được đọc đồng nhất. AcademicCalendarState được tăng revision cùng giao dịch học vụ. Notifications giữ notification_id chung và readAt riêng trong hàng recipient để tương thích consumer trước G09.
+
+Class chat dùng JSON WebSocket tại `/api/v1/class-chat/ws`, xác thực frame đầu và kiểm lại phiên/portal/quyền/thành viên khi đọc/gửi/cấp URL. DB là nguồn lịch sử và delivery tăng dần, advisory lock theo room giữ thứ tự commit cho cursor. Client join rồi merge REST history theo UUID; retry có payload digest. Không giữ connection DB trong lúc chờ/ghi socket. Tệp CHAT qua quota, kiểm bytes và seal trước khi bind; generic download không truy cập được. Polling delivery 1 giây/kết nối cần được đo tải ở G13. Chi tiết [G09](g09/README.md#api).
+
+Frontend chỉ có một backend Go với API mặc định `/api/v1`; không dùng `NEXT_PUBLIC_BACKEND` để chọn giao thức hay dữ liệu. Chat dùng WebSocket Go trực tiếp, không phụ thuộc Socket.IO. Cấu hình `estude-frontend/lib/features.ts` phản ánh rollout: AI questions, class analysis và Study Coach ở G10; phân tích bài thi học sinh/hỗ trợ học tập đã mở ở G11, độc lập với quyền truy cập hiện hành của người dùng.
+
+
+## G10 — AI và học thử
+
+`ailearning` sở hữu câu sinh/draft/settings/AI operation, dùng port Content để lấy PDF riêng và port Question Bank để duyệt atomic. `studycoach` sở hữu bundle bất biến, activity event, review schedule, mastery, quiz attempt và insight. Thành phần map/topic/concept/relation/card/question nằm trong snapshot JSON được validate đầy đủ và định danh UUID ổn định theo generation; FK activity trỏ bundle. `exams.AISnapshotTx` là nguồn thống kê duy nhất cho phân tích lớp/list, loại bỏ student PII trước khi gửi provider.
+
+pgvector extension đặt trong schema `extensions`; vectors nằm riêng trong từng tenant schema. Truy vấn exact cosine bị giới hạn owner/material/source hash/model/dimension/index version và tối đa 128 chunks/document. Không dùng một vector index chia sẻ cross-tenant. `SET LOCAL ROLE`/search_path vẫn là biên DB, không tin schema từ client.
+
+Quota reserve/capture/release qua SECURITY DEFINER theo tenant role; AI settlement trả phần dự phòng. Transactions ngắn bao quanh source snapshot/claim và publication. Provider/PDF/S3 chạy ngoài transaction. Lease/fingerprint/token kiểm lại lúc công bố; heartbeat chỉ gia hạn lease còn sống. Outbox/inbox và exact event hashes chống duplicate bundle/score/mastery. Điểm học thử độc lập gradebook/official marks.
+
+## G11 — Evidence và can thiệp
+
+Module `learning` sở hữu immutable assessment evidence, analysis/review versions, practice snapshots/active pointer, plans/tasks/progress/history, reassessment, support threads và subject-support cache/reminders. Nguồn Exams, Content, Academic, Identity, Gradebook và Storage đi qua transaction ports; không đọc MongoDB hay gọi runtime NestJS. Thứ tự khóa tenant → identity → academic → content → learning; AI giữ content → AI → learning ở guard, không có transaction xuyên IO provider/PDF dài.
+
+Analysis chỉ unique cho attempt khác NULL; evidence/analysis versions/review history/messages/audits append-only. Practice đã nộp được DB trigger bảo vệ. Hints là điều kiện hỗ trợ riêng; không làm tăng bằng chứng tự làm. Plan và review dùng optimistic version, mốc trong plan không đổi theo lựa chọn baseline về sau. Reassessment dùng câu mới, scope/grading version/mẫu tối thiểu và quyết định giáo viên trước khi tính cải thiện.
+
+Cache kiểm current input/permission; refresh và nhắc 18:00 đi qua outbox/Asynq. Reminder claim+notification cùng transaction, unique học sinh/ngày trong schema tenant. Scheduled service actor kiểm tài khoản và quyền hiện tại qua Identity port, không giả web session. Source release và enrollment/assignment được kiểm lại trước hoạt động/push. Xem [contract/vận hành G11](g11/README.md#van-hanh).
+
+
+## G12 — Báo cáo và quản trị vận hành
+
+Module `reporting` chỉ orchestration qua public transaction ports; Gradebook vẫn sở hữu điểm công bố, Exams sở hữu recipient/window/attempt metadata, Academic sở hữu scope/link, Attendance sở hữu trạng thái chốt, Progress sở hữu quy tắc hoàn thành. Aggregation trong cùng tenant transaction và gate, không có warehouse riêng hoặc SQL quét nhiều schema. Policy theo tenant dùng revision và audit. Giáo viên bị giới hạn current membership/assignment; parent nhận PII tối thiểu và kiểm live link cả khi đọc notification cũ/mark-read.
+
+Control006 cung cấp SECURITY DEFINER metadata/dead-job lock/reset hẹp. `estude_control` không có quyền tenant schema; independent live operator session, registry-derived schema, tenant lifecycle lock, row/CAS/inbox/Redis guards và hai audit bao quanh replay. Worker tiếp tục kiểm source/rights/quota. Tenant015 thêm reporting policy và student-scoped notification metadata. Root frontend TenantProvider lấy host-owned metadata, cung cấp tên/màu an toàn cho mọi route, không giữ browser storage chéo tenant. Xem [G12](g12/README.md#van-hanh).

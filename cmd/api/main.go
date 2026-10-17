@@ -55,7 +55,7 @@ func run() error {
 		return err
 	}
 	application := &httpapi.Server{Storage: files, Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: &identity.Service{Store: store, Tokens: security.Tokens{Config: cfg}, Config: cfg, Mail: mail, Storage: files, OTPSecret: cfg.OTPSecret}}
-	server := &http.Server{Addr: cfg.Address, Handler: application.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+	server := &http.Server{Addr: cfg.Address, Handler: application.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 135 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	errorsCh := make(chan error, 1)
 	go func() { slog.Info("Go API listening", "address", cfg.Address); errorsCh <- server.ListenAndServe() }()
 	select {

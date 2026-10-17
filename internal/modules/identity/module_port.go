@@ -69,3 +69,29 @@ func (s *Service) hydrate(tx *gorm.DB, users ...*User) error {
 	}
 	return nil
 }
+
+// ServiceActorTx authorizes scheduled domain work without impersonating a web
+// session. Only server-owned job handlers call this port; no HTTP route exposes it.
+func ServiceActorTx(tx *gorm.DB, id uuid.UUID, role, permission string) (Principal, error) {
+	p := Principal{}
+	if e := identityReadLock(tx); e != nil {
+		return p, e
+	}
+	var u User
+	if e := tx.Where("id=? AND role=? AND status='ACTIVE' AND deleted_at IS NULL", id, role).Take(&u).Error; e != nil {
+		return p, e
+	}
+	if u.RequiresFirstLoginSetup {
+		return p, ErrForbidden
+	}
+	keys, e := permissions(tx, u)
+	if e != nil {
+		return p, e
+	}
+	p.User = u
+	p.Permissions = keys
+	if !p.Can(permission) {
+		return p, ErrForbidden
+	}
+	return p, nil
+}

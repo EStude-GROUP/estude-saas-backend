@@ -1,6 +1,6 @@
 # Giao diện quản trị SaaS
 
-Phần quản trị SaaS được đưa lên trước theo yêu cầu, thuộc phạm vi G12.3. Các báo cáo/dashboard học tập, phụ huynh, realtime và toàn bộ G12 vẫn theo kế hoạch riêng; không đánh dấu cả G12 hoàn thành.
+Phần quản trị SaaS được đưa lên trước theo yêu cầu, thuộc phạm vi G12.3. G12 đã nghiệm thu dashboard/phụ huynh và phần job operations; xem [hồ sơ G12](../g12/README.md).
 
 ## Mở ở local
 
@@ -44,7 +44,7 @@ FE trường học và proxy local riêng vẫn dùng port 8091. Nginx edge tùy
 - Tạo gói nội bộ có storage/AI/email limits và AI entitlement; gói đã tạo không sửa trực tiếp qua UI để tránh thay đổi đồng loạt quota của các trường. Chọn gói khác khi quản lý trường. Gia hạn chỉ mở khi kỳ cũ đã hết và tiếp tục áp dụng quy tắc quota/period có sẵn.
 - 100 lịch sử thao tác gần nhất, không chứa credential hoặc nội dung học tập.
 
-Không tự thu tiền, không mở CourseOffering/StudyCoach, không tự đăng ký học sinh. Quản trị tài khoản trường sau khi tạo tiếp tục dùng chức năng phân quyền của trường. Tác vụ ở giao diện hiện là provisioning; replay các job LMS và mail vẫn dùng CLI vận hành hiện có.
+Không tự thu tiền, không mở CourseOffering/StudyCoach, không tự đăng ký học sinh. Quản trị tài khoản trường sau khi tạo tiếp tục dùng chức năng phân quyền của trường. Giao diện chi tiết trường đã có metadata/replay job LMS (G12). Mail delivery AMBIGUOUS vẫn cần quy trình CLI mail-resolve; replay không tự xác nhận mail đã gửi.
 
 ## API
 
@@ -66,6 +66,8 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | POST | /tenants/:id/subscription/renew | Gia hạn kỳ đã hết |
 | GET | /tenants/:id/usage?current=true | Kỳ hiện tại và storage tích lũy |
 | GET | /audits?tenantId= | Lịch sử quản trị |
+| GET | /tenants/:id/jobs?limit=20&offset=0 | Metadata job, không payload/PII |
+| POST | /tenants/:id/jobs/:eventId/replay | expectedDeadLetterAt + reason 10–500 ký tự, chỉ DEAD chưa ack |
 
 POST /tenants nhận `slug`, `name`, `adminAccount`, `adminPassword`. Slug 3–50 ký tự, không dùng reserved slug. Password theo policy hiện tại (8–128 byte, hoa/thường/số/đặc biệt, không khoảng trắng). Không nhận schema, DB role, tenant ID hay password hash do trình duyệt gửi.
 
@@ -77,6 +79,6 @@ bash scripts/test-console.sh
 
 Build project `estude-saas-admin` độc lập ở `.next-console-test`, chạy PostgreSQL/Redis/S3 fixture cô lập, Go integration với race detector và Chrome thật. Browser gọi chính transport Next admin, không có test proxy qua FE trường học. Không tạo trường thử trên database người dùng.
 
-Kết quả ngày 15/10/2026: **PASS** — production build admin độc lập; 57 integration subtests (7 console, gồm Chrome); 7 kiểm thử transport/link của admin; 257 frontend unit tests và build FE trường học; lint/typecheck admin; Docker standalone build và smoke qua Go control. Container đã kiểm root/login redirect, trang quản trị 200, Go auth 401 khi chưa có phiên, từ chối host tenant 404, không có API của trường. Login/me/logout với tài khoản SaaS local cũng đã kiểm qua container mà không dùng FE trường học.
+## G12 — Tác vụ LMS
 
-[Manifest và giới hạn nghiệm thu](evidence/results.json), [log build/integration](evidence/acceptance.txt), [ảnh desktop](evidence/desktop.png), [ảnh mobile](evidence/mobile.png). Backend API 8090 và control 8092 tiếp tục chạy; khởi động UI riêng bằng `npm run dev` trong `estude-saas-admin`.
+Trong chi tiết trường, phần **Tác vụ LMS** hiển thị trạng thái outbox, mã lỗi và lịch sử. Chỉ tác vụ DEAD chưa được xác nhận hoàn tất mới có thể chạy lại; trường phải ACTIVE. Nhập lý do, xác nhận, sau đó kiểm trạng thái WAITING và audit. Redis đang xử lý/chờ hoặc timestamp đổi trả 409; Redis lỗi giữ outbox nguyên trạng. Worker tiếp tục kiểm quyền/source/quota, không bỏ qua nghiệp vụ. Hai audit tenant/operator cùng transaction, không cấp control quyền SELECT bảng người dùng hoặc DDL tenant. [Contract G12](../g12/README.md#van-hanh).

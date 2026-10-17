@@ -9,14 +9,18 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/assignments"
 	"github.com/EStude-IUH/estude-backend/internal/modules/content"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
 	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
 	"github.com/EStude-IUH/estude-backend/internal/platform/adapters"
+	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -63,8 +67,16 @@ func run() error {
 		return err
 	}
 	consumer := &jobs.Consumer{Store: store, Handlers: map[string]jobs.Handler{identity.UserCreated: notifications.HandleUserCreated, assignments.Changed: assignments.HandleChanged, assignments.Returned: assignments.HandleChanged, content.Changed: content.HandleChanged, academic.Changed: academic.HandleChanged, academic.EnrollmentChanged: academic.HandleChanged, academic.ParentLinkChanged: academic.HandleChanged}, ExternalHandlers: map[string]jobs.ExternalHandler{}}
+	aiService := &ailearning.Service{Store: store, Storage: files, Provider: ai.FromEnv()}
+	studyService := &studycoach.Service{Store: store, Storage: files, Provider: aiService.Provider, AI: aiService, InsightsEnabled: os.Getenv("STUDY_COACH_INSIGHTS_ENABLED") == "true"}
+	consumer.ExternalHandlers[studycoach.Processing] = studyService.Handle
 	progressService := &progress.Service{Store: store}
 	examService := &exams.Service{Store: store, Storage: files, ReconcileProgress: progressService.ReconcileTx}
+	aiService.Exams = examService
+	learningService := &learning.Service{Store: store, Exams: examService, AI: aiService, Storage: files}
+	consumer.ExternalHandlers[learning.SupportRefresh] = learningService.HandleScheduled
+	consumer.ExternalHandlers[learning.ReviewReminder] = learningService.HandleScheduled
+	consumer.ExternalHandlers[ailearning.ClassAnalysis] = aiService.HandleClassAnalysis
 	consumer.ExternalHandlers[exams.Expiration] = examService.HandleExpiration
 	consumer.ExternalHandlers[exams.ExpirationSweep] = examService.HandleExpiration
 	if mail != nil {
@@ -81,6 +93,15 @@ func run() error {
 			return err
 		}
 		if err := store.Within(ctx, t, identity.Cleanup); err != nil {
+			return err
+		}
+		if err := (&ailearning.Service{Store: store}).Recover(ctx, t); err != nil {
+			return err
+		}
+		if err := aiService.RecoverAnalyses(ctx, t); err != nil {
+			return err
+		}
+		if err := studyService.Recover(ctx, t); err != nil {
 			return err
 		}
 		if files != nil {

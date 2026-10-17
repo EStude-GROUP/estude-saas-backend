@@ -16,15 +16,23 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/assignments"
+	"github.com/EStude-IUH/estude-backend/internal/modules/attendance"
+	"github.com/EStude-IUH/estude-backend/internal/modules/calendar"
+	"github.com/EStude-IUH/estude-backend/internal/modules/classchat"
 	"github.com/EStude-IUH/estude-backend/internal/modules/content"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
 	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/modules/reporting"
+	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
+	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
@@ -40,20 +48,28 @@ import (
 )
 
 type Server struct {
-	Config       config.Config
-	DB           *gorm.DB
-	Redis        *redis.Client
-	Tenants      *tenancy.Store
-	Identity     *identity.Service
-	Control      *control.Service
-	Storage      *storage.Service
-	Academic     *academic.Service
-	Content      *content.Service
-	Assignments  *assignments.Service
-	QuestionBank *questionbank.Service
-	Exams        *exams.Service
-	Gradebook    *gradebook.Service
-	Progress     *progress.Service
+	Config        config.Config
+	DB            *gorm.DB
+	Redis         *redis.Client
+	Tenants       *tenancy.Store
+	Identity      *identity.Service
+	Control       *control.Service
+	Storage       *storage.Service
+	Academic      *academic.Service
+	Content       *content.Service
+	Assignments   *assignments.Service
+	QuestionBank  *questionbank.Service
+	Exams         *exams.Service
+	Gradebook     *gradebook.Service
+	Progress      *progress.Service
+	Chat          *classchat.Service
+	Calendar      *calendar.Service
+	Attendance    *attendance.Service
+	Notifications *notifications.Service
+	AILearning    *ailearning.Service
+	StudyCoach    *studycoach.Service
+	Learning      *learning.Service
+	Reporting     *reporting.Service
 }
 
 func Reply(c *gin.Context, status int, data any) {
@@ -73,7 +89,22 @@ func HandleError(c *gin.Context, err error) {
 	var pg *pgconn.PgError
 	var academicError *academic.Error
 	var contentError *content.Error
+	var aiError *ai.Error
 	switch {
+	case errors.As(err, &aiError):
+		status := 503
+		message := "Dịch vụ AI chưa sẵn sàng, vui lòng thử lại"
+		if aiError.Code == "AI_NOT_CONFIGURED" {
+			message = "Chưa cấu hình Gemini cho hệ thống"
+		}
+		if strings.HasPrefix(aiError.Code, "PDF_") {
+			status = 400
+			message = "PDF không hợp lệ, quá giới hạn hoặc không có lớp văn bản"
+		}
+		if aiError.Code == "AI_INVALID_OUTPUT" {
+			message = "Kết quả AI không đạt kiểm tra; chưa lưu câu hỏi nào"
+		}
+		Fail(c, status, message)
 	case errors.As(err, &contentError):
 		Fail(c, contentError.Status, contentError.Message)
 	case errors.As(err, &academicError):
@@ -242,7 +273,7 @@ func (s *Server) Router() *gin.Engine {
 		delete(data, "defaultGroups")
 		Reply(c, 200, data)
 	})
-	protected.GET("/notifications/me", s.notifications)
+
 	s.storageRoutes(protected)
 	s.identityRoutes(api, protected)
 	if s.Academic == nil {
@@ -299,9 +330,47 @@ func (s *Server) Router() *gin.Engine {
 	s.Content.ReconcileProgress = s.Progress.ReconcileTx
 	s.Assignments.ReconcileProgress = s.Progress.ReconcileTx
 	s.Exams.ReconcileProgress = s.Progress.ReconcileTx
+	if s.Attendance == nil {
+		s.Attendance = &attendance.Service{Store: s.Tenants}
+	}
+	if s.Notifications == nil {
+		s.Notifications = &notifications.Service{Store: s.Tenants}
+	}
+	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, attendance.ClosureValidator)
+	s.Calendar = &calendar.Service{Store: s.Tenants, Sources: []calendar.Source{s.Content.CalendarTx, s.Assignments.CalendarTx, s.Exams.CalendarTx, s.Attendance.CalendarTx}}
+	if s.Chat == nil {
+		s.Chat = &classchat.Service{Store: s.Tenants, Storage: s.Storage}
+	}
+	s.chatRoutes(api, protected)
+	s.Notifications.ParentExamVisible = exams.ParentNotificationTx
+	s.engagementRoutes(protected)
 	s.progressRoutes(protected)
 	s.gradebookRoutes(protected)
 	s.examRoutes(protected)
+	if s.AILearning == nil {
+		s.AILearning = &ailearning.Service{Store: s.Tenants, Storage: s.Storage, Bank: s.QuestionBank, Exams: s.Exams, Provider: ai.FromEnv()}
+	}
+	if s.AILearning.Bank == nil {
+		s.AILearning.Bank = s.QuestionBank
+	}
+	if s.AILearning.Storage == nil {
+		s.AILearning.Storage = s.Storage
+	}
+	if s.AILearning.Exams == nil {
+		s.AILearning.Exams = s.Exams
+	}
+	s.aiLearningRoutes(protected)
+	if s.StudyCoach == nil {
+		s.StudyCoach = &studycoach.Service{Store: s.Tenants, Storage: s.Storage, Provider: s.AILearning.Provider, AI: s.AILearning, InsightsEnabled: os.Getenv("STUDY_COACH_INSIGHTS_ENABLED") == "true"}
+	}
+	s.studyCoachRoutes(protected)
+	if s.Learning == nil {
+		s.Learning = &learning.Service{Store: s.Tenants, Exams: s.Exams, AI: s.AILearning, Storage: s.Storage}
+	}
+	s.Exams.LearningReviewProjection = learning.ReviewProjectionTx
+	s.learningRoutes(protected)
+	s.Reporting = &reporting.Service{Store: s.Tenants, Grades: s.Gradebook, Exams: s.Exams, Attendance: s.Attendance, Notifications: s.Notifications, Progress: s.Progress}
+	s.reportingRoutes(protected)
 	r.NoRoute(func(c *gin.Context) { Fail(c, 404, "API chưa được triển khai trong backend Go") })
 	return r
 }
@@ -567,22 +636,4 @@ func (s *Server) revoke(c *gin.Context) {
 		s.clearCookie(c)
 	}
 	Reply(c, 200, gin.H{})
-}
-
-func (s *Server) notifications(c *gin.Context) {
-	if !principal(c).Can("notifications.read") {
-		HandleError(c, identity.ErrForbidden)
-		return
-	}
-	var items []notifications.Item
-	err := s.Tenants.Within(c.Request.Context(), resolved(c).Tenant, func(tx *gorm.DB) error {
-		var err error
-		items, err = notifications.List(tx, principal(c).User.ID)
-		return err
-	})
-	if err != nil {
-		HandleError(c, err)
-		return
-	}
-	Reply(c, 200, items)
 }

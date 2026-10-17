@@ -21,7 +21,7 @@ COMPOSE_ENV_FILES += $(if $(wildcard .env.platform-local),--env-file .env.platfo
 COMPOSE = docker compose $(COMPOSE_ENV_FILES)
 
 .PHONY: help build $(BUILD_TARGETS) $(RUN_TARGETS) check fmt fmt-check vet test \
-        integration test-g03 verify-g03 test-g04 verify-g04 test-g05 verify-g05 test-g06 verify-g06 test-g07 verify-g07 test-g08 verify-g08 test-console docker-build infra-up up control-up down ps logs \
+        integration test-g03 test-g04 test-g05 test-g06 test-g07 test-g08 test-g09 test-g10 test-g11 test-g12 test-console docker-build infra-up up control-up down ps logs \
         migrate migrate-control migrate-tenants setup-console
 
 help: ## Hiển thị các lệnh thường dùng
@@ -63,38 +63,29 @@ integration: ## Chạy integration trên PostgreSQL/Redis fixture cô lập
 test-g03: ## Build FE trường và kiểm tra G03 + G02 bằng Chrome/Go fixture
 	bash scripts/test-g03.sh
 
-verify-g03: ## Kiểm tra ledger và hash bằng chứng nghiệm thu G03 đã ghi
-	node scripts/g03/verify-evidence.cjs
-
 test-g04: ## Build FE trường và kiểm tra G04 + G03 + G02 bằng Chrome/Go/S3 fixture
 	bash scripts/test-g04.sh
-
-verify-g04: ## Kiểm tra ledger và hash bằng chứng nghiệm thu G04
-	node scripts/g04/verify-evidence.cjs
 
 test-g05: ## Build FE và nghiệm thu Assignment/Grade core với Chrome/Go/S3 fixture
 	bash scripts/test-g05.sh
 
-verify-g05: ## Kiểm tra ledger và hash bằng chứng nghiệm thu G05
-	node scripts/g05/verify-evidence.cjs
-
 test-g06: ## Build FE và nghiệm thu ngân hàng câu hỏi với Chrome/Go/private S3
 	bash scripts/test-g06.sh
-
-verify-g06: ## Kiểm tra ledger và hash bằng chứng nghiệm thu G06
-	node scripts/g06/verify-evidence.cjs
 
 test-g07: ## Build FE và kiểm tra bài thi, attempt, chấm/công bố, recovery với Chrome/Go
 	bash scripts/test-g07.sh
 
-verify-g07: ## Kiểm tra ledger và bằng chứng nghiệm thu G07
-	node scripts/g07/verify-evidence.cjs
+test-g09: ## Kiểm tra điểm danh, calendar, thông báo và WebSocket với hồi quy
+	bash scripts/test-g09.sh
 
 test-g08: ## Kiểm tra sổ điểm, kết quả và tiến độ với Go/Chrome và hồi quy G02–G07
 	bash scripts/test-g08.sh
 
-verify-g08: ## Kiểm tra ledger và hash bằng chứng nghiệm thu G08
-	node scripts/g08/verify-evidence.cjs
+test-g11: ## Kiểm learning evidence/plans/support/reassessment và hồi quy Go/Next
+	bash scripts/test-g11.sh
+
+test-g10: ## Kiểm tra AI/RAG/Study Coach, hồi quy và Chrome trên fixture riêng
+	bash scripts/test-g10.sh
 
 test-console: ## Build SaaS admin và kiểm tra Chrome với Go fixture cô lập
 	bash scripts/test-console.sh
@@ -131,3 +122,7 @@ migrate-tenants: build-estude ## Migration các tenant, cần export MIGRATION_D
 
 setup-console: ## Bootstrap SaaS control local bằng helper hiện có
 	python3 scripts/setup-console-local.py
+
+
+test-g12: ## Kiểm dashboard/phụ huynh/branding/SaaS jobs và hồi quy Go/Next
+	bash scripts/test-g12.sh

@@ -46,10 +46,7 @@ func summaries(items []Item, grades []Grade, student uuid.UUID, mode string) []m
 				}
 			}
 		}
-		var avg any
-		if count > 0 {
-			avg = math.Round(sum/float64(count)*10) / 10
-		}
+		avg := publishedAverage(sum, count)
 		out = append(out, map[string]any{"purpose": purpose, "publishedCount": pub, "scoredCount": count, "average": avg, "passCount": pass, "failCount": fail})
 	}
 	return out
@@ -58,6 +55,7 @@ func summaries(items []Item, grades []Grade, student uuid.UUID, mode string) []m
 type ReportQuery struct {
 	AcademicYearID, ClassID, SubjectID, TermID uuid.UUID
 	Page, PageSize                             int
+	all                                        bool
 }
 
 func (s *Service) StudentReport(ctx context.Context, t tenancy.Tenant, p identity.Principal, student uuid.UUID, query ReportQuery, internal bool) (map[string]any, error) {
@@ -204,7 +202,7 @@ func (s *Service) internalTx(tx *gorm.DB, h academic.StudentHistory, student uui
 	if q.PageSize == 0 {
 		q.PageSize = 20
 	}
-	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 {
+	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 && !q.all {
 		return nil, invalid("Phân trang không hợp lệ")
 	}
 	valid := func(id uuid.UUID, rows []uuid.UUID) bool {
@@ -401,4 +399,42 @@ func (s *Service) internalTx(tx *gorm.DB, h academic.StudentHistory, student uui
 	}
 	end := min(start+q.PageSize, total)
 	return map[string]any{"years": h.Years, "terms": h.Terms, "classes": h.Classes, "subjects": subjects, "rows": rows, "items": activities[start:end], "pagination": map[string]any{"page": q.Page, "pageSize": q.PageSize, "total": total}, "unclassifiedCount": unclassified}, nil
+}
+
+// OverviewTx uses the exact published projection of the grade report, without
+// applying the HTTP pagination limit to dashboard totals. Caller holds module gates.
+func (s *Service) OverviewTx(tx *gorm.DB, p identity.Principal, student uuid.UUID) (academic.StudentHistory, map[string]any, error) {
+	h, e := academic.StudentGradeHistoryTx(tx, p, student)
+	if e != nil {
+		return h, nil, e
+	}
+	v, e := s.internalTx(tx, h, student, ReportQuery{Page: 1, PageSize: int(^uint(0) >> 1), all: true})
+	return h, v, e
+}
+
+// PublishedRegularAverage shares the gradebook rounding policy with aggregate
+// portals: round once to one decimal on the ten-point scale, then convert.
+func PublishedRegularAverage(items []map[string]any) (any, int) {
+	sum := 0.
+	n := 0
+	for _, i := range items {
+		if i["assessmentPurpose"] != "REGULAR" || i["evaluationStatus"] != "GRADED" || i["publicationStatus"] != "PUBLISHED" {
+			continue
+		}
+		if score, ok := i["normalizedScore"].(float64); ok {
+			sum += score
+			n++
+		}
+	}
+	v := publishedAverage(sum, n)
+	if v == nil {
+		return nil, 0
+	}
+	return v.(float64) * 10, n
+}
+func publishedAverage(sum float64, n int) any {
+	if n == 0 {
+		return nil
+	}
+	return math.Round(sum/float64(n)*10) / 10
 }

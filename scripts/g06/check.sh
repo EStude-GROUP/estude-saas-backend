@@ -3,7 +3,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 check_root="$PWD"
 check_name="${1:?check name required}"
-check_dir="$check_root/docs/g06/evidence"
+check_dir="${ESTUDE_G06_EVIDENCE_DIR:-/tmp/estude-g06-evidence}"
 mkdir -p "$check_dir"
 (
  set -e
@@ -28,7 +28,7 @@ mkdir -p "$check_dir"
   check_frontend_backup="$(mktemp -d)"
   cp tsconfig.json next-env.d.ts "$check_frontend_backup/"
   trap 'cp "$check_frontend_backup/tsconfig.json" tsconfig.json; cp "$check_frontend_backup/next-env.d.ts" next-env.d.ts; rm -rf "$check_frontend_backup"' EXIT
-  NEXT_PUBLIC_BACKEND=go NEXT_PUBLIC_API_URL=/api/v1 NEXT_PUBLIC_AUTH_PORTAL= ESTUDE_APP_ROLE= NEXT_DIST_DIR=.next npm run build
+  NEXT_PUBLIC_API_URL=/api/v1 NEXT_PUBLIC_AUTH_PORTAL= ESTUDE_APP_ROLE= NEXT_DIST_DIR=.next npm run build
   ;;
  frontend-lint) cd ../estude-frontend; ./node_modules/.bin/eslint components/ui/form-control.tsx components/assessment/question-bank-page.tsx components/assessment/question-editor-page.tsx types/assessment.ts lib/assessment-api.ts components/teacher/class-learning-space.tsx components/teacher/course-content-panel.tsx components/student/learning-content-view.tsx components/student/student-course-pages.tsx components/assignments/teacher-assignment-panel.tsx components/assignments/student-assignment.tsx ;;
  *) echo "Unknown check: $check_name" >&2; exit 2 ;;

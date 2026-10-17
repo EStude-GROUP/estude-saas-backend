@@ -1,4 +1,0 @@
-
-> estude-backend@1.0.0 lint
-> eslint "{src,test,prisma}/**/*.ts"
-

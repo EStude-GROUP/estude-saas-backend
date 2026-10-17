@@ -88,7 +88,14 @@ type topicStat struct {
 
 func (s *Service) Report(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID) (map[string]any, error) {
 	out := map[string]any{}
-	e := s.within(ctx, t, p, true, "exams.submissions", func(tx *gorm.DB, p identity.Principal) error {
+	e := s.within(ctx, t, p, true, "exams.submissions", func(tx *gorm.DB, p identity.Principal) error { var e error; out, e = s.reportTx(tx, p, id); return e })
+	return out, e
+}
+
+// reportTx is shared by the HTTP report and the AI source projection; all report
+// selection/scoring policy stays owned by Exams.
+func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out map[string]any, result error) {
+	result = func() error {
 		v, e := load(tx, id)
 		if e != nil {
 			return e
@@ -440,10 +447,24 @@ func (s *Service) Report(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		summary["medianPercentage"] = median(percentages)
 		summary["averageDurationSeconds"] = mean(durations)
 		summary["medianDurationSeconds"] = median(durations)
+		if s.LearningReviewProjection != nil {
+			for _, student := range students {
+				id, ok := student["id"].(uuid.UUID)
+				if !ok {
+					return invalid("Mã học sinh không hợp lệ")
+				}
+				review, e := s.LearningReviewProjection(tx, v.ID, id, true)
+				if e != nil {
+					return e
+				}
+				student["review"] = review
+			}
+		}
+
 		out = map[string]any{"generatedAt": s.now(), "policy": map[string]any{"enrollmentScope": "PUBLISHED_AUDIENCE_SNAPSHOT", "audienceProvenance": "SNAPSHOT", "selectedAttemptRule": "HIGHEST_FINALIZED", "activeAttemptFallback": "LATEST_IN_PROGRESS_FOR_DISPLAY_ONLY", "supportThresholdPercent": 60, "note": "Mỗi học sinh đóng góp lượt có tỷ lệ điểm cao nhất đã chấm xong; bài chưa hoàn tất chỉ để theo dõi."}, "summary": summary, "students": students, "questionPerformance": questionPerformance, "topicPerformance": topicPerformance}
 		return nil
-	})
-	return out, e
+	}()
+	return out, result
 }
 func containsFlag(flags []string, s string) bool {
 	for _, f := range flags {

@@ -1,12 +1,12 @@
 # EStude SaaS — Go backend
 
-Backend Go đang được xây dựng song song với NestJS. **Nền SaaS, quản lý tài khoản, học vụ, nội dung, bài tập, ngân hàng câu hỏi, bài thi, sổ điểm và tiến độ G08 đã nghiệm thu; các module LMS tiếp tục theo lộ trình.** Kiểm kê source cũ có 92 Prisma models và 339 HTTP endpoints; Go có 212 route trùng source, gồm 211 endpoint đã nghiệm thu (health G01, 35 auth/account/RBAC G02, 63 học vụ/phụ huynh/Course pause G03, 38 content/material G04, 20 Assignment G05, 14 ngân hàng câu hỏi G06, 23 bài thi G07 và 17 sổ điểm/tiến độ G08). Notifications nghiệp vụ và các module học tập tiếp tục có gate riêng. Xem [inventory](docs/LEGACY_INVENTORY.md) và [lộ trình](docs/MIGRATION_PLAN.md).
+Backend chạy bằng Go; source NestJS được giữ để đối chiếu nghiệp vụ trong quá trình chuyển đổi. **G00–G12 đã nghiệm thu: nền SaaS, tài khoản, học vụ, nội dung, bài tập, ngân hàng câu hỏi, bài thi, sổ điểm/tiến độ, điểm danh, lịch, thông báo, chat, AI/RAG, Study Coach, phân tích cá nhân, kế hoạch và hỗ trợ học tập, dashboard, phụ huynh và SaaS job operations.** Source cũ có 92 models và 339 HTTP endpoints; **339/339 endpoint** đã đạt gate. Xem [G12](docs/g12/README.md), [inventory](docs/LEGACY_INVENTORY.md) và [lộ trình](docs/MIGRATION_PLAN.md).
 
 Module Go là `github.com/EStude-IUH/estude-backend`, khớp Git remote `https://github.com/EStude-IUH/estude-backend.git`. Tên thư mục checkout có thể giữ `estude-backend-go`; các lệnh Make, Docker và URL API giữ nguyên.
 
 Kế hoạch thực hiện hiện hành gồm **14 giai đoạn G00–G13**, với phạm vi từng API/model/page/job tại [MIGRATION_SCOPE.json](docs/MIGRATION_SCOPE.json) và bảng tổng hợp [MIGRATION_COVERAGE.md](docs/MIGRATION_COVERAGE.md). Frontend được nối và nghiệm thu theo từng module.
 
-**G00 đã hoàn thiện đặc tả và kiểm chứng baseline:** xem [hồ sơ G00](docs/g00/README.md), [contract API](docs/g00/API_CONTRACT.md), [thiết kế dữ liệu](docs/g00/DATA_MODEL.md) và [70 tình huống nghiệm thu](docs/g00/ACCEPTANCE.md). [G01 hoàn thiện nền và adapter](docs/g01/README.md); [G02 hoàn thiện tài khoản/OTP/RBAC](docs/g02/README.md). [G03 hoàn thiện học vụ, phân công, roster và liên kết phụ huynh](docs/g03/README.md). [G04 hoàn thiện nội dung, tài liệu và không gian học tập](docs/g04/README.md). [G05 hoàn thiện bài tập/nộp bài và nền sổ điểm](docs/g05/README.md). [G06 hoàn thiện ngân hàng câu hỏi thủ công, folders, ảnh riêng tư và snapshot port](docs/g06/README.md). [G07 hoàn thiện bài thi, attempt, grading, công bố kết quả và thi bù](docs/g07/README.md). [G08 hoàn thiện sổ điểm, báo cáo học kỳ/cả năm và tiến độ](docs/g08/README.md). Bước tiếp theo là G09 — điểm danh, lịch, thông báo và chat.
+**G00 đã hoàn thiện đặc tả và kiểm chứng baseline:** xem [hồ sơ G00](docs/g00/README.md), [contract API](docs/g00/API_CONTRACT.md), [thiết kế dữ liệu](docs/g00/DATA_MODEL.md) và [70 tình huống nghiệm thu](docs/g00/ACCEPTANCE.md). [G01 hoàn thiện nền và adapter](docs/g01/README.md); [G02 hoàn thiện tài khoản/OTP/RBAC](docs/g02/README.md). [G03 hoàn thiện học vụ, phân công, roster và liên kết phụ huynh](docs/g03/README.md). [G04 hoàn thiện nội dung, tài liệu và không gian học tập](docs/g04/README.md). [G05 hoàn thiện bài tập/nộp bài và nền sổ điểm](docs/g05/README.md). [G06 hoàn thiện ngân hàng câu hỏi thủ công, folders, ảnh riêng tư và snapshot port](docs/g06/README.md). [G07 hoàn thiện bài thi, attempt, grading, công bố kết quả và thi bù](docs/g07/README.md). [G08 hoàn thiện sổ điểm, báo cáo học kỳ/cả năm và tiến độ](docs/g08/README.md). [G09 hoàn thiện điểm danh, lịch, thông báo và chat](docs/g09/README.md). [G10 hoàn thiện AI/RAG, Study Coach và phân tích lớp](docs/g10/README.md). [G11 hoàn thiện phân tích cá nhân, evidence/baseline, kế hoạch, đánh giá lại và hỗ trợ học tập](docs/g11/README.md). [G12 hoàn thiện dashboard, báo cáo/phụ huynh, branding và SaaS job operations](docs/g12/README.md). Bước tiếp theo là G13 — nghiệm thu production và cutover.
 
 Quyết định đã chốt với chủ project:
 
@@ -31,10 +31,10 @@ Quyết định đã chốt với chủ project:
 - G01: operator credentials/audience/session/DB role riêng; plan/subscription/branding và quota nguyên tử.
 - G01: signed private storage upload/confirm/download, SMTP delivery state có mã hóa/reconcile; scheduler, DLQ/replay/retention và queue-loss recovery.
 - G02: cấp tài khoản, default password hashes, OTP/first login/reset, profile/avatar, import/export XLSX nguyên tử tối đa 10.000 dòng, actor audit và phiên nhiều tab.
-- G04: nội dung nháp/công bố/lưu trữ, bài học/tài nguyên có lịch mở, thư viện và file riêng tư tối đa 50 MiB, signed preview/download, raw access revision history; `make test-g04` / `make verify-g04`. Pipeline chunk/RAG G10 và completion G08 chưa bật.
+- G04: nội dung nháp/công bố/lưu trữ, bài học/tài nguyên có lịch mở, thư viện và file riêng tư tối đa 50 MiB, signed preview/download, raw access revision history; `make test-g04` / Pipeline RAG đã nối ở G10 và completion ở G08.
 - G03: năm học/học kỳ, môn học/thành phần điểm, XLSX môn tối đa 1.000 dòng, lớp/phân công/ghi danh có lịch sử interval, scope giáo viên và liên kết phụ huynh; audit/outbox/inbox nguyên tử. CourseOffering giữ đủ 15 route ở trạng thái pause.
 
-Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard phụ huynh, chat và AI tiếp tục theo các gate sau. Frontend staging G02–G08 dùng `NEXT_PUBLIC_BACKEND=go` với same-origin `/api/v1`; backend mặc định hiện tại được giữ cho bản cũ. Adapter S3-compatible và SMTP đã có; credential/provider thật chưa được kiểm trên production. [Giao diện quản trị SaaS](docs/saas-console/README.md) đã được bổ sung sớm theo yêu cầu; payment provider, Sentry và các dashboard liên module tiếp tục theo lộ trình. Không có fallback gọi backend NestJS cho route chưa port.
+Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard phụ huynh và AI tiếp tục theo các gate sau. Frontend chỉ dùng Go qua same-origin `/api/v1`; không còn biến chọn backend. Những module chưa chuyển xong được kiểm soát theo trạng thái trong `lib/features.ts`. Adapter S3-compatible và SMTP đã có; credential/provider thật chưa được kiểm trên production. [Giao diện quản trị SaaS](docs/saas-console/README.md) đã được bổ sung sớm theo yêu cầu; payment provider, Sentry và các dashboard liên module tiếp tục theo lộ trình. Không có fallback gọi backend NestJS cho route chưa port.
 
 ## Chạy local
 
@@ -133,7 +133,6 @@ Hostname của bốn portal: `admin.demo-school.localhost`, `teacher.demo-school
 Frontend staging Go dùng cùng origin với API:
 
 ```env
-NEXT_PUBLIC_BACKEND=go
 NEXT_PUBLIC_API_URL=/api/v1
 ```
 
@@ -185,7 +184,7 @@ bash scripts/smoke-container.sh
 
 Integration script tạo PostgreSQL/Redis **riêng**, port ngẫu nhiên, database `estude_saas_test`, rồi dọn đúng Compose project vừa tạo. Test từ chối chạy mutation nếu thiếu opt-in và tên database test. Không dùng `.env` MongoDB hoặc service dev của các project khác.
 
-Các tình huống được kiểm chứng: hai tenant cùng account name; DB ACL và connection pool; rollback provisioning; JWT/refresh khác tenant; token reuse; giả mạo host/header; thu hồi quyền trong phiên; suspension; duplicate event; rollback outbox; Redis → worker → notification thật. Xem [báo cáo nghiệm thu](docs/VALIDATION.md).
+Các tình huống được kiểm chứng: hai tenant cùng account name; DB ACL và connection pool; rollback provisioning; JWT/refresh khác tenant; token reuse; giả mạo host/header; thu hồi quyền trong phiên; suspension; duplicate event; rollback outbox; Redis → worker → notification thật. Xem [hướng dẫn kiểm thử](docs/VALIDATION.md).
 
 Tái tạo inventory từ source NestJS, không truy cập database:
 
@@ -193,10 +192,35 @@ Tái tạo inventory từ source NestJS, không truy cập database:
 node scripts/inventory-legacy.cjs
 ```
 
-G05: `make test-g05` kiểm API, private S3, Chrome và hồi quy G02–G04; `make verify-g05` kiểm hồ sơ nghiệm thu. GradeItem thiếu cấu hình giữ pending; completion/official mapping/sổ điểm đầy đủ thuộc G08.
+G05: `make test-g05` kiểm API, private S3, Chrome và hồi quy G02–G04. GradeItem thiếu cấu hình giữ pending; completion/official mapping/sổ điểm đầy đủ thuộc G08.
 
-G06: `make test-g06` kiểm ngân hàng câu hỏi/folders/private PNG/snapshot port và hồi quy G02–G05; `make verify-g06` kiểm hồ sơ nghiệm thu. Đề công bố, active attempt và student exam projection đã kiểm lại ở G07; AI generation/approval G10.
+G06: `make test-g06` kiểm ngân hàng câu hỏi/folders/private PNG/snapshot port và hồi quy G02–G05. Đề công bố, active attempt và student exam projection đã kiểm lại ở G07; AI generation/approval G10.
 
-G07: `make test-g07` kiểm 23 API, 11 trang và expiration job; `make verify-g07` kiểm manifest source/log và ledger. Highest finalized family, chấm tự luận, công bố/regrade giữ snapshot, thi bù và lịch riêng đã nối FE Go. Xem [vận hành G07](docs/g07/OPERATIONS.md); official mapping/report và aggregate completion đã kiểm lại ở G08.
+G07: `make test-g07` kiểm 23 API, 11 trang và expiration job. Highest finalized family, chấm tự luận, công bố/regrade giữ snapshot, thi bù và lịch riêng đã nối FE Go. Xem [vận hành G07](docs/g07/OPERATIONS.md); official mapping/report và aggregate completion đã kiểm lại ở G08.
 
-G08: `make test-g08` kiểm 17 API, sổ điểm/nhập Excel/báo cáo, progress và hồi quy API/Chrome. `make verify-g08` kiểm manifest và ledger; tổng **211/339 endpoint** đã nghiệm thu. Tenant migration 009 và sáu runtime local đã cập nhật, giữ volume và credentials. Xem [vận hành G08](docs/g08/OPERATIONS.md).
+G08: `make test-g08` kiểm 17 API, sổ điểm/nhập Excel/báo cáo, progress và hồi quy API/Chrome. Tổng **211/339 endpoint** đã nghiệm thu. Tenant migration 009 và sáu runtime local đã cập nhật, giữ volume và credentials. Xem [vận hành G08](docs/g08/OPERATIONS.md).
+
+G09: `make test-g09` kiểm 18 API, điểm danh/closure, calendar, notification và WebSocket, cùng hồi quy API/Chrome. Tổng **229/339 endpoint** đã nghiệm thu. Migration tenant 010 và sáu runtime local đã cập nhật, giữ volume/credentials. FE vẫn `npm run dev:saas`; khởi động lại proxy để nhận WebSocket. Xem [vận hành G09](docs/g09/README.md#van-hanh).
+
+
+### G10: AI, RAG và Study Coach
+
+Xem [cấu hình và nâng cấp](docs/g10/README.md#van-hanh), [hợp đồng 43 API](docs/g10/README.md#api) và [phạm vi G10](docs/g10/README.md). Cần pgvector (image `deploy/postgres`) và Poppler (`poppler-utils` khi chạy Go trên host). Khóa `GEMINI_API_KEY` chỉ ở backend; Next.js tiếp tục gọi `/api/v1`. `STUDY_COACH_INSIGHTS_ENABLED` mặc định false. Thiếu provider/storage trả capability/lỗi 503 rõ ràng.
+
+`make test-g10` chạy fixture riêng với PDF/AI synthetic, PostgreSQL pgvector/Redis/S3 và Chrome; không dùng dữ liệu trường hiện tại. Log test chỉ giữ local dưới `/tmp`. Generation/class analysis/Study Coach chạy ngoài transaction khi gọi provider, rồi recheck quyền/source/lease trước khi commit.
+
+### G11: Evidence, kế hoạch và hỗ trợ học tập
+
+G11 bổ sung 62 API, 22 model, 13 page, 2 jobs và 4 work package; tổng **334/339 endpoint**. Bao gồm phân tích có trích dẫn, practice/hints/retry/history, baseline/version, review AI, plans/cohorts/tasks, AFTER/RETENTION và inbox hỗ trợ. Xem [hướng dẫn G11](docs/g11/README.md#van-hanh).
+
+`make test-g11` kiểm Go/race, toàn bộ API, Next production và Chrome. Frontend giữ `npm run dev:saas`, API `/api/v1`. Local đã nâng tenant 014 và chạy sáu process Go; giữ PostgreSQL volume/tenant registry. Nhắc ôn tập 18:00 Asia/Ho_Chi_Minh dùng outbox/Asynq và chống trùng theo tenant, học sinh, ngày.
+
+Bằng chứng luyện có gợi ý không dùng thay đánh giá tự làm; xác nhận đọc tài liệu không khẳng định đã hiểu. So sánh cải thiện chỉ khi đủ câu mới, đúng mục tiêu/quy tắc và giáo viên xác nhận tương đương. Live provider quality/cost và production load/cutover tiếp tục G13.
+
+### G12: Dashboard, phụ huynh và SaaS job operations
+
+G12 hoàn thiện 5 API legacy cuối, 9 trang trường học, ngưỡng cảnh báo có revision/audit và branding theo tenant ở cả bốn portal. Source SaaS admin riêng bổ sung metadata/dead-job replay có lý do, CAS, Redis/inbox guard và hai audit. Tổng **339/339 endpoint legacy** đã nghiệm thu nghiệp vụ; G13 còn kiểm tải, disaster recovery, live provider và deployment cuối.
+
+`make test-g12` chạy Go/race, toàn bộ API, hai Next production apps, Chrome và Docker. Local đã nâng control006/tenant015 và sáu process Go, giữ registry/tài khoản/volume. FE vẫn `npm run dev:saas`, API `/api/v1`; SaaS admin `npm run dev` tại project riêng. Xem [contract và vận hành G12](docs/g12/README.md#van-hanh).
+
+Báo cáo nghiệm thu từng giai đoạn không lưu trong Git. README, contract, kiến trúc, kế hoạch và source kiểm thử được giữ; xem [các lệnh kiểm tra](docs/VALIDATION.md) để kiểm source hiện tại.

@@ -138,7 +138,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 		}
 		q := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id)
 		if guard == nil {
-			q = q.Where("owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION')", user)
+			q = q.Where("owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY')", user)
 		} else {
 			q = q.Where("purpose=?", purpose)
 		}
@@ -169,8 +169,14 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 		sum := sha256.Sum256(data)
 		actual, _, _ := mime.ParseMediaType(http.DetectContentType(data))
 		valid := int64(len(data)) == obj.Size && hex.EncodeToString(sum[:]) == obj.Sha256 && actual == obj.MimeType
-		if obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION" {
+		if obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION" || obj.Purpose == "CHAT" || obj.Purpose == "STUDY" {
 			valid = int64(len(data)) == obj.Size && func() bool {
+				if obj.Purpose == "STUDY" {
+					return obj.MimeType == "application/pdf" && obj.Size <= 10<<20 && verifyContent(obj, data)
+				}
+				if obj.Purpose == "CHAT" {
+					return verifyChat(obj, data)
+				}
 				if obj.Purpose == "QUESTION" {
 					return ValidateQuestionImage(data) == nil
 				}
@@ -189,7 +195,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 	}
 	if err == nil {
 		err = s.Backend.Write(ctx, sealed(t.ID, id, token), bytes.NewReader(data), obj.Size, obj.MimeType)
-		if err == nil && (obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION") {
+		if err == nil && (obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION" || obj.Purpose == "CHAT" || obj.Purpose == "STUDY") {
 			if b, ok := s.Backend.(interface {
 				AssertPrivate(context.Context, string) error
 			}); ok {
@@ -242,7 +248,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 func (s *Service) Download(ctx context.Context, t tenancy.Tenant, user, id uuid.UUID) (string, error) {
 	var obj Object
 	err := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		if err := tx.Where("id=? AND owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION') AND status='READY'", id, user).Take(&obj).Error; err != nil {
+		if err := tx.Where("id=? AND owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY') AND status='READY'", id, user).Take(&obj).Error; err != nil {
 			return ErrAccess
 		}
 		return nil

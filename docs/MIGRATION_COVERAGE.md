@@ -2,7 +2,7 @@
 
 Kế hoạch có **14 giai đoạn, 56 work package**; đã gán **339 endpoint, 92 model, 104 trang Next.js và 6 luồng nền cũ** vào giai đoạn.
 
-Số lượng dưới đây là phạm vi được lên kế hoạch, không phải khối lượng đã chuyển xong. Phần nền có 212 route trùng path; số endpoint đã ACCEPTED về toàn bộ nghiệp vụ: 211.
+Số lượng dưới đây là phạm vi được lên kế hoạch, không phải khối lượng đã chuyển xong. Phần nền có 339 route trùng path; số endpoint đã ACCEPTED về toàn bộ nghiệp vụ: 339.
 
 | Giai đoạn | Trạng thái | Nội dung | Work packages | API cũ | Model cũ | Trang hiện có | Luồng nền cũ |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -15,10 +15,10 @@ Số lượng dưới đây là phạm vi được lên kế hoạch, không ph�
 | G06 | ACCEPTED | Ngân hàng câu hỏi thủ công | 3 | 14 | 2 | 3 | 0 |
 | G07 | ACCEPTED | Bài thi, lượt làm bài và chấm thi | 4 | 23 | 4 | 11 | 1 |
 | G08 | ACCEPTED | Sổ điểm hoàn chỉnh, kết quả học kỳ và tiến độ | 4 | 17 | 5 | 1 | 0 |
-| G09 | PLANNED | Điểm danh, lịch, thông báo và chat | 3 | 18 | 9 | 6 | 0 |
-| G10 | PLANNED | AI, RAG và Study Coach | 6 | 43 | 15 | 15 | 2 |
-| G11 | PLANNED | Phân tích học tập, minh chứng và can thiệp | 4 | 62 | 22 | 13 | 2 |
-| G12 | IN_PROGRESS | Dashboard, portal phụ huynh và quản trị SaaS | 4 | 5 | 0 | 9 | 0 |
+| G09 | ACCEPTED | Điểm danh, lịch, thông báo và chat | 3 | 18 | 9 | 6 | 0 |
+| G10 | ACCEPTED | AI, RAG và Study Coach | 6 | 43 | 15 | 15 | 2 |
+| G11 | ACCEPTED | Phân tích học tập, minh chứng và can thiệp | 4 | 62 | 22 | 13 | 2 |
+| G12 | ACCEPTED | Dashboard, portal phụ huynh và quản trị SaaS | 4 | 5 | 0 | 9 | 0 |
 | G13 | PLANNED | Nghiệm thu toàn hệ thống và chuyển môi trường chạy | 4 | 0 | 0 | 3 | 0 |
 
 SaaS admin là project riêng estude-saas-admin, có 3 page routes theo dõi trong saasAdminPages; không gộp vào số trang FE trường học.

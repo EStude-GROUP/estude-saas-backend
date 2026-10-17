@@ -73,6 +73,12 @@ func Queue(e Event) string {
 	}
 	return "events"
 }
+func TaskTimeout(e Event) time.Duration {
+	if e.Consumer == "study-coach.v1" || e.Consumer == "assessment.class-analysis.v1" {
+		return 120 * time.Second
+	}
+	return 30 * time.Second
+}
 func TaskID(tenant, event uuid.UUID) string { return tenant.String() + ":" + event.String() }
 func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 	var tenants []tenancy.Tenant
@@ -124,7 +130,7 @@ func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 				data, _ := json.Marshal(Reference{TenantID: tenant.ID, EventID: e.ID, Version: 1, OperationID: e.OperationID})
 				enqueueCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 				defer cancel()
-				_, err := d.Client.EnqueueContext(enqueueCtx, asynq.NewTask(TaskType, data), asynq.TaskID(TaskID(tenant.ID, e.ID)), asynq.Queue(Queue(e)), asynq.MaxRetry(12), asynq.Timeout(30*time.Second), asynq.Retention(24*time.Hour))
+				_, err := d.Client.EnqueueContext(enqueueCtx, asynq.NewTask(TaskType, data), asynq.TaskID(TaskID(tenant.ID, e.ID)), asynq.Queue(Queue(e)), asynq.MaxRetry(12), asynq.Timeout(TaskTimeout(e)), asynq.Retention(24*time.Hour))
 				if err != nil && !errors.Is(err, asynq.ErrTaskIDConflict) && !errors.Is(err, asynq.ErrDuplicateTask) {
 					return tx.Exec(`UPDATE `+table+` SET attempts=attempts+1,available_at=now()+interval '5 seconds'*least(60,attempts+1),last_error_code='QUEUE_UNAVAILABLE' WHERE id=?`, e.ID).Error
 				}

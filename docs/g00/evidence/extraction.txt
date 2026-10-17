@@ -1,1 +1,0 @@
-{"operations":339,"schemas":790,"callGraphNodes":1316,"domainFiles":31,"hooks":23,"realtime":6,"frontendCalls":288}

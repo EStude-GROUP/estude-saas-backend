@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
@@ -893,7 +894,27 @@ func TestG02Identity(t *testing.T) {
 				must(t, e)
 			}
 			uiConfig.TrustedProxies = []string{"127.0.0.1/32"}
-			uiRouter := (&httpapi.Server{Config: uiConfig, DB: runtime, Redis: cache, Tenants: store, Identity: service, Storage: service.Storage}).Router()
+			uiApplication := &httpapi.Server{Config: uiConfig, DB: runtime, Redis: cache, Tenants: store, Identity: service, Storage: service.Storage}
+			if os.Getenv("ESTUDE_G10_BROWSER") == "1" {
+				uiApplication.AILearning = &ailearning.Service{Store: store, Storage: service.Storage, Provider: &g10BrowserProvider{}}
+			}
+			if os.Getenv("ESTUDE_G11_BROWSER") == "1" {
+				uiApplication.AILearning = &ailearning.Service{Store: store, Storage: service.Storage, Provider: &g11BrowserProvider{}}
+			}
+			uiRouter := uiApplication.Router()
+			if os.Getenv("ESTUDE_G10_BROWSER") == "1" {
+				uiApplication.StudyCoach.InsightsEnabled = true
+				g10BrowserStart(t, ctx, uiTenant, uiApplication)
+			}
+			if os.Getenv("ESTUDE_G11_BROWSER") == "1" {
+				g11BrowserSource(t, ctx, uiTenant, uiApplication)
+			}
+			if os.Getenv("ESTUDE_G12_BROWSER") == "1" {
+				must(t, owner.Exec("UPDATE platform.tenant_settings SET display_name='Trường Chrome G12',primary_color='#167d55' WHERE tenant_id=?", uiTenant.ID).Error)
+				second := provision(t, owner, "g02-b-"+uuid.NewString()[:8], "Trường Chrome B")
+				must(t, owner.Exec("UPDATE platform.tenant_settings SET display_name='Trường Chrome B',primary_color='#a12662' WHERE tenant_id=?", second.ID).Error)
+				t.Setenv("ESTUDE_BROWSER_SECOND_SLUG", second.Slug)
+			}
 			apiServer := httptest.NewServer(uiRouter)
 			defer apiServer.Close()
 			mailServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

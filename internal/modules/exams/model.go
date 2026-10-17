@@ -199,11 +199,12 @@ type Publication struct {
 func (Publication) TableName() string { return "exam_result_publications" }
 
 type Service struct {
-	Store             *tenancy.Store
-	Storage           *storage.Service
-	Now               func() time.Time
-	BeforeCommit      func(*gorm.DB, string) error
-	ReconcileProgress func(*gorm.DB, uuid.UUID, uuid.UUID) error
+	Store                    *tenancy.Store
+	Storage                  *storage.Service
+	Now                      func() time.Time
+	BeforeCommit             func(*gorm.DB, string) error
+	ReconcileProgress        func(*gorm.DB, uuid.UUID, uuid.UUID) error
+	LearningReviewProjection func(*gorm.DB, uuid.UUID, uuid.UUID, bool) (any, error)
 }
 
 func (s *Service) now() time.Time {

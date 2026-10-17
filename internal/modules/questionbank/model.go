@@ -42,30 +42,37 @@ type Option struct {
 }
 type Question struct {
 	Record
-	TeacherID        uuid.UUID  `json:"teacherId"`
-	FolderID         *uuid.UUID `json:"folderId"`
-	SubjectID        uuid.UUID  `json:"subjectId"`
-	SubjectName      string     `json:"subjectName"`
-	TopicID          *uuid.UUID `json:"topicId"`
-	TopicName        string     `json:"topicName"`
-	Content          string     `json:"content"`
-	Type             string     `json:"type"`
-	Difficulty       string     `json:"difficulty"`
-	Options          []Option   `json:"options" gorm:"serializer:json;type:jsonb"`
-	CorrectOptionIDs []string   `json:"correctOptionIds" gorm:"serializer:json;type:jsonb"`
-	DefaultPoints    float64    `json:"defaultPoints"`
-	Explanation      string     `json:"explanation"`
-	Disabled         bool       `json:"disabled"`
-	Origin           string     `json:"origin"`
-	Keyword          string     `json:"keyword"`
-	ImageObjectID    *uuid.UUID `json:"-"`
-	Revision         int64      `json:"revision"`
-	DeletedAt        *time.Time `json:"-"`
-	ImageEnabled     bool       `json:"imageEnabled" gorm:"-"`
+	TeacherID        uuid.UUID       `json:"teacherId"`
+	FolderID         *uuid.UUID      `json:"folderId"`
+	SubjectID        uuid.UUID       `json:"subjectId"`
+	SubjectName      string          `json:"subjectName"`
+	TopicID          *uuid.UUID      `json:"topicId"`
+	TopicName        string          `json:"topicName"`
+	Content          string          `json:"content"`
+	Type             string          `json:"type"`
+	Difficulty       string          `json:"difficulty"`
+	Options          []Option        `json:"options" gorm:"serializer:json;type:jsonb"`
+	CorrectOptionIDs []string        `json:"correctOptionIds" gorm:"serializer:json;type:jsonb"`
+	DefaultPoints    float64         `json:"defaultPoints"`
+	Explanation      string          `json:"explanation"`
+	Disabled         bool            `json:"disabled"`
+	Origin           string          `json:"origin"`
+	GeneratedByAI    bool            `json:"generatedByAi" gorm:"-"`
+	SourceMaterialID *uuid.UUID      `json:"sourceMaterialId"`
+	Source           json.RawMessage `json:"source" gorm:"type:jsonb"`
+	Keyword          string          `json:"keyword"`
+	ImageObjectID    *uuid.UUID      `json:"-"`
+	Revision         int64           `json:"revision"`
+	DeletedAt        *time.Time      `json:"-"`
+	ImageEnabled     bool            `json:"imageEnabled" gorm:"-"`
 }
 
 func (Question) TableName() string { return "questions" }
-func view(q Question) Question     { q.ImageEnabled = q.ImageObjectID != nil; return q }
+func view(q Question) Question {
+	q.ImageEnabled = q.ImageObjectID != nil
+	q.GeneratedByAI = q.Origin == "AI"
+	return q
+}
 
 type Input struct {
 	FolderID         json.RawMessage `json:"folderId"`
