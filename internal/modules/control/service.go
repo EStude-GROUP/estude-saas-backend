@@ -21,9 +21,10 @@ import (
 var ErrAuth = errors.New("invalid platform session")
 
 type Service struct {
-	DB             *gorm.DB
-	Inspector      jobs.Inspector
-	Secret, Issuer string
+	DB                *gorm.DB
+	Inspector         jobs.Inspector
+	Secret, Issuer    string
+	DefaultBaseDomain string
 }
 type Operator struct {
 	ID           uuid.UUID `json:"id"`

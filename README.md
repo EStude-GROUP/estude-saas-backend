@@ -47,6 +47,7 @@ make build-api            # Chỉ build API
 make build-control        # Chỉ build control API
 make check                # Format check + vet + race tests
 make docker-build         # Build image estude-go:local
+make start                # Build/chạy toàn bộ backend nghiệp vụ và quản trị SaaS
 make up                   # Build/chạy các process nghiệp vụ bằng Compose
 make control-up           # Build/chạy control API và provisioner
 make ps                   # Xem trạng thái
@@ -55,7 +56,7 @@ make logs SERVICES="api control"
 
 `make build` tạo `api`, `worker`, `dispatcher`, `scheduler`, `control`, `provisioner`, `estude` trong `bin/`. Có thể build song song bằng `make -j2 build`, đổi thư mục bằng `BIN_DIR=...` hoặc đổi image bằng `make docker-build IMAGE=estude-go:dev`. Build mặc định dùng `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"` như Dockerfile; không cần database hoặc `.env` để build.
 
-Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make up`; thiết lập control local lần đầu bằng `make setup-console`, các lần sau dùng `make control-up`. `make down` giữ volume dữ liệu.
+Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make start` để build và chạy cả backend nghiệp vụ lẫn control API/provisioner trong một lệnh; lệnh này không tự chạy migration hoặc frontend. Có thể chạy riêng bằng `make up` và `make control-up`. Thiết lập control local lần đầu bằng `make setup-console`. `make down` giữ volume dữ liệu.
 
 Các target chạy trực tiếp trên host (`make run-api`, `make run-worker`, `make run-control`, ...) và migration (`make migrate`) cần export các biến môi trường như hướng dẫn dưới. Makefile không tự nạp secret vào biến Make. `run-worker`/`run-scheduler` chọn `WORKER_DATABASE_URL`, `run-dispatcher` chọn `DISPATCHER_DATABASE_URL`; migration dùng `MIGRATION_DATABASE_URL`. `make migrate` luôn chạy platform trước tenant, kể cả khi dùng `-j`. Integration đầy đủ dùng `make integration`; kiểm tra SaaS admin trên Chrome dùng `make test-console`.
 

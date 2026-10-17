@@ -21,7 +21,7 @@ COMPOSE_ENV_FILES += $(if $(wildcard .env.platform-local),--env-file .env.platfo
 COMPOSE = docker compose $(COMPOSE_ENV_FILES)
 
 .PHONY: help build $(BUILD_TARGETS) $(RUN_TARGETS) check fmt fmt-check vet test \
-        integration test-g03 test-g04 test-g05 test-g06 test-g07 test-g08 test-g09 test-g10 test-g11 test-g12 test-console docker-build infra-up up control-up down ps logs \
+        integration test-g03 test-g04 test-g05 test-g06 test-g07 test-g08 test-g09 test-g10 test-g11 test-g12 test-console docker-build infra-up start up control-up down ps logs \
         migrate migrate-control migrate-tenants setup-console
 
 help: ## Hiển thị các lệnh thường dùng
@@ -95,6 +95,9 @@ docker-build: ## Build image chứa toàn bộ backend binary
 
 infra-up: ## Khởi động PostgreSQL và Redis local
 	$(COMPOSE) up -d --wait postgres redis
+
+start: ## Build và khởi động toàn bộ backend nghiệp vụ và quản trị SaaS
+	$(COMPOSE) --profile app --profile control up -d --build $(APP_SERVICES) $(CONTROL_SERVICES)
 
 up: ## Build và chạy API, worker, dispatcher, scheduler bằng Compose
 	$(COMPOSE) --profile app up -d --build $(APP_SERVICES)

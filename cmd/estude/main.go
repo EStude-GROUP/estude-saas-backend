@@ -34,7 +34,7 @@ func run() error {
 	flags := flag.NewFlagSet("estude", flag.ContinueOnError)
 	slug := flags.String("slug", "", "tenant slug")
 	name := flags.String("name", "", "tenant/user display name")
-	base := flags.String("base-domain", "localhost", "tenant portal base domain")
+	base := flags.String("base-domain", "", "tenant portal base domain (defaults to SaaS domain settings)")
 	account := flags.String("account", "", "administrator/user account name")
 	role := flags.String("role", "STUDENT", "user role")
 	status := flags.String("status", "", "ACTIVE or SUSPENDED")
@@ -120,6 +120,13 @@ func run() error {
 		password := os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")
 		if password == "" {
 			return errors.New("BOOTSTRAP_ADMIN_PASSWORD is required; do not pass passwords in command arguments")
+		}
+		if *base == "" {
+			settings, err := (&control.Service{DB: db, DefaultBaseDomain: os.Getenv("BASE_DOMAIN")}).DomainSettings(ctx)
+			if err != nil {
+				return err
+			}
+			*base = settings.BaseDomain
 		}
 		tenant, err := tenancy.Provision(ctx, db, tenancy.ProvisionInput{Slug: *slug, Name: *name, BaseDomain: *base, Operator: *operator}, func(tx *gorm.DB, t tenancy.Tenant) error {
 			return identity.Bootstrap(tx, "Quản trị "+*name, *account, password)

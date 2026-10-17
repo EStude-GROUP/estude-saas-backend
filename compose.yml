@@ -35,7 +35,7 @@ services:
       APP_ENV: development
       GOMEMLIMIT: 256MiB
       HTTP_ADDR: ":8090"
-      BASE_DOMAIN: localhost
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
       DATABASE_URL: postgres://estude_api:local_api_password@postgres:5432/estude_saas?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET before starting Compose}
@@ -110,6 +110,7 @@ services:
       CONTROL_DATABASE_URL: postgres://estude_control:local_control_password@postgres:5432/estude_saas?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       PLATFORM_HOST: platform.localhost
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
       PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:-}
       COOKIE_SECURE: "false"
       JWT_ISSUER: estude-saas
@@ -125,7 +126,7 @@ services:
     command: ["/app/provisioner"]
     environment:
       APP_ENV: development
-      BASE_DOMAIN: localhost
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
       MIGRATION_DATABASE_URL: ${PROVISIONER_DATABASE_URL:-postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable}
     depends_on:
       postgres: {condition: service_healthy}

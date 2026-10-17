@@ -14,6 +14,18 @@ import (
 )
 
 func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.GET("/domain-settings", func(c *gin.Context) {
+		v, err := s.Control.DomainSettings(c.Request.Context())
+		replyResult(c, 200, v, err)
+	})
+	g.PUT("/domain-settings", func(c *gin.Context) {
+		var in control.DomainSettingsInput
+		if !Decode(c, &in) {
+			return
+		}
+		err := s.Control.SetDomainSettings(c.Request.Context(), c.MustGet("operator").(control.Principal), in)
+		replyResult(c, 200, gin.H{}, err)
+	})
 	g.GET("/overview", func(c *gin.Context) {
 		var result struct {
 			Total     int64 `json:"total"`

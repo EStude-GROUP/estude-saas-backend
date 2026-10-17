@@ -20,8 +20,8 @@ func Provision(ctx context.Context, db *gorm.DB, input ProvisionInput, bootstrap
 	if !ValidSlug(input.Slug) || len(input.Name) < 2 || len(input.Name) > 150 || input.Operator == "" || bootstrap == nil {
 		return result, errors.New("invalid tenant provisioning input")
 	}
-	base, err := Hostname(input.BaseDomain)
-	if err != nil || strings.Contains(input.BaseDomain, ":") {
+	domains, err := PortalDomains(input.Slug, input.BaseDomain)
+	if err != nil {
 		return result, errors.New("invalid base domain")
 	}
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -65,7 +65,7 @@ func Provision(ctx context.Context, db *gorm.DB, input ProvisionInput, bootstrap
 			return err
 		}
 		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
-			if err := tx.Exec(`INSERT INTO platform.tenant_domains (hostname, tenant_id, portal) VALUES (?, ?, ?)`, portal+"."+input.Slug+"."+base, id, portal).Error; err != nil {
+			if err := tx.Exec(`INSERT INTO platform.tenant_domains (hostname, tenant_id, portal) VALUES (?, ?, ?)`, domains[portal], id, portal).Error; err != nil {
 				return err
 			}
 		}

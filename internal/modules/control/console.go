@@ -16,12 +16,13 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const requestColumns = "id,slug,name,admin_account,operator_id,status,tenant_id,error_code,created_at,updated_at"
+const requestColumns = "id,slug,name,base_domain,admin_account,operator_id,status,tenant_id,error_code,created_at,updated_at"
 
 type ProvisionRequest struct {
 	ID           uuid.UUID  `json:"id"`
 	Slug         string     `json:"slug"`
 	Name         string     `json:"name"`
+	BaseDomain   *string    `json:"baseDomain"`
 	AdminAccount string     `json:"adminAccount"`
 	PasswordHash *string    `json:"-"`
 	OperatorID   uuid.UUID  `json:"operatorId"`
@@ -37,6 +38,7 @@ func (ProvisionRequest) TableName() string { return "platform.provision_requests
 type ProvisionInput struct {
 	Slug          string `json:"slug"`
 	Name          string `json:"name"`
+	BaseDomain    string `json:"baseDomain"`
 	AdminAccount  string `json:"adminAccount"`
 	AdminPassword string `json:"adminPassword"`
 }
@@ -54,6 +56,21 @@ func (s *Service) RequestTenant(ctx context.Context, p Principal, in ProvisionIn
 	}
 	result = ProvisionRequest{ID: uuid.New(), Slug: in.Slug, Name: in.Name, AdminAccount: in.AdminAccount, PasswordHash: &hash, OperatorID: p.Operator.ID, Status: "PENDING", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		settings, err := s.domainSettings(tx)
+		if err != nil {
+			return err
+		}
+		base := settings.BaseDomain
+		if in.BaseDomain != "" {
+			base, err = tenancy.BaseDomain(in.BaseDomain)
+			if err != nil {
+				return saas.ErrInvalid
+			}
+		}
+		if _, err := tenancy.PortalDomains(in.Slug, base); err != nil {
+			return saas.ErrInvalid
+		}
+		result.BaseDomain = &base
 		if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended(?,0))`, "estude:tenant:"+in.Slug).Error; err != nil {
 			return err
 		}
@@ -94,7 +111,11 @@ func ProcessProvision(ctx context.Context, db *gorm.DB, baseDomain string) (bool
 			return err
 		}
 		processed = true
-		tenant, provisionErr := tenancy.Provision(ctx, tx, tenancy.ProvisionInput{Slug: request.Slug, Name: request.Name, BaseDomain: baseDomain, Operator: request.OperatorID.String()}, func(scoped *gorm.DB, _ tenancy.Tenant) error {
+		base := baseDomain // Compatibility for requests queued before migration 007.
+		if request.BaseDomain != nil {
+			base = *request.BaseDomain
+		}
+		tenant, provisionErr := tenancy.Provision(ctx, tx, tenancy.ProvisionInput{Slug: request.Slug, Name: request.Name, BaseDomain: base, Operator: request.OperatorID.String()}, func(scoped *gorm.DB, _ tenancy.Tenant) error {
 			if request.PasswordHash == nil {
 				return saas.ErrInvalid
 			}

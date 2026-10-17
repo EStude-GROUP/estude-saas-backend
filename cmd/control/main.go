@@ -54,7 +54,7 @@ func run() error {
 	defer cache.Close()
 	inspector := asynq.NewInspector(queueOpt)
 	defer inspector.Close()
-	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer}}
+	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
 	address := os.Getenv("CONTROL_HTTP_ADDR")
 	if address == "" {
 		address = ":8092"
