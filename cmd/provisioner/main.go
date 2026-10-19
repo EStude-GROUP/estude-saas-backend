@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 )
@@ -23,9 +24,9 @@ func main() {
 	}
 }
 func run() error {
-	dsn := os.Getenv("MIGRATION_DATABASE_URL")
-	if dsn == "" {
-		return errors.New("MIGRATION_DATABASE_URL required")
+	dsn, err := config.DatabaseDSN("MIGRATION_")
+	if err != nil {
+		return err
 	}
 	base := os.Getenv("BASE_DOMAIN")
 	if base == "" {

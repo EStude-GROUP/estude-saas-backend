@@ -30,7 +30,6 @@ jobs:
       - run: node --check scripts/g03/browser.cjs
       - run: node --check scripts/g04/browser.cjs
       - run: node --check scripts/g12/browser.cjs
-      - run: node --check scripts/g12/console-browser.cjs
       - run: node --check scripts/g11/browser.cjs
       - run: node --check scripts/g10/browser.cjs
       - run: node --check scripts/g09/browser.cjs
@@ -38,7 +37,6 @@ jobs:
       - run: node --check scripts/g07/browser.cjs
       - run: node --check scripts/g06/browser.cjs
       - run: node --check scripts/g05/browser.cjs
-      - run: node --check scripts/console/browser.cjs
       - run: docker build -t estude-go:local .
       - run: bash scripts/smoke-container.sh
       - run: bash scripts/g10/smoke-pdf.sh

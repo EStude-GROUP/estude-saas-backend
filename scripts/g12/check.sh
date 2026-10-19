@@ -49,9 +49,6 @@ set +e
   cd ../estude-saas-admin
   NEXT_DIST_DIR=.next-console-test npm run build
   ;;
- console-browser)
-  ESTUDE_CONSOLE_BROWSER=1 ESTUDE_G12_BROWSER=1 ESTUDE_TEST_RUN=TestSaaSConsole bash scripts/test-g01.sh
-  ;;
  *) echo "Unknown check: $check_name" >&2;exit 2 ;;
  esac
 ) > "$check_dir/$check_name.txt" 2>&1

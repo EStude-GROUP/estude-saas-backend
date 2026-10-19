@@ -2,7 +2,7 @@
 
 Backend chạy bằng Go; source NestJS được giữ để đối chiếu nghiệp vụ trong quá trình chuyển đổi. **G00–G12 đã nghiệm thu: nền SaaS, tài khoản, học vụ, nội dung, bài tập, ngân hàng câu hỏi, bài thi, sổ điểm/tiến độ, điểm danh, lịch, thông báo, chat, AI/RAG, Study Coach, phân tích cá nhân, kế hoạch và hỗ trợ học tập, dashboard, phụ huynh và SaaS job operations.** Source cũ có 92 models và 339 HTTP endpoints; **339/339 endpoint** đã đạt gate. Xem [G12](docs/g12/README.md), [inventory](docs/LEGACY_INVENTORY.md) và [lộ trình](docs/MIGRATION_PLAN.md).
 
-Module Go là `github.com/EStude-IUH/estude-backend`, khớp Git remote `https://github.com/EStude-IUH/estude-backend.git`. Tên thư mục checkout có thể giữ `estude-backend-go`; các lệnh Make, Docker và URL API giữ nguyên.
+Module Go là `github.com/EStude-IUH/estude-backend`; Git remote của source SaaS là `https://github.com/SaaS-Estude/estude-backend.git`. Module path hiện được giữ để ổn định import, độc lập với remote triển khai. Tên thư mục checkout có thể giữ `estude-backend-go`.
 
 Kế hoạch thực hiện hiện hành gồm **14 giai đoạn G00–G13**, với phạm vi từng API/model/page/job tại [MIGRATION_SCOPE.json](docs/MIGRATION_SCOPE.json) và bảng tổng hợp [MIGRATION_COVERAGE.md](docs/MIGRATION_COVERAGE.md). Frontend được nối và nghiệm thu theo từng module.
 
@@ -36,6 +36,10 @@ Quyết định đã chốt với chủ project:
 
 Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard phụ huynh và AI tiếp tục theo các gate sau. Frontend chỉ dùng Go qua same-origin `/api/v1`; không còn biến chọn backend. Những module chưa chuyển xong được kiểm soát theo trạng thái trong `lib/features.ts`. Adapter S3-compatible và SMTP đã có; credential/provider thật chưa được kiểm trên production. [Giao diện quản trị SaaS](docs/saas-console/README.md) đã được bổ sung sớm theo yêu cầu; payment provider, Sentry và các dashboard liên module tiếp tục theo lộ trình. Không có fallback gọi backend NestJS cho route chưa port.
 
+## Triển khai EC2
+
+Xem [triển khai SaaS trên EC2 và kết nối Vercel](deploy/ec2/README.md). Cấu hình production dùng Compose project, database, volumes, mật khẩu và Nginx vhost riêng để chạy cùng instance với backend EStude cũ.
+
 ## Chạy local
 
 Các lệnh thường dùng qua Makefile:
@@ -56,9 +60,29 @@ make logs SERVICES="api control"
 
 `make build` tạo `api`, `worker`, `dispatcher`, `scheduler`, `control`, `provisioner`, `estude` trong `bin/`. Có thể build song song bằng `make -j2 build`, đổi thư mục bằng `BIN_DIR=...` hoặc đổi image bằng `make docker-build IMAGE=estude-go:dev`. Build mặc định dùng `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"` như Dockerfile; không cần database hoặc `.env` để build.
 
-Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make start` để build và chạy cả backend nghiệp vụ lẫn control API/provisioner trong một lệnh; lệnh này không tự chạy migration hoặc frontend. Có thể chạy riêng bằng `make up` và `make control-up`. Thiết lập control local lần đầu bằng `make setup-console`. `make down` giữ volume dữ liệu.
+Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make start` để build và chạy cả backend nghiệp vụ lẫn control API/provisioner trong một lệnh; lệnh này không tự chạy migration hoặc frontend. Có thể chạy riêng bằng `make up` và `make control-up`. Thiết lập control local lần đầu theo [hướng dẫn SaaS Console](docs/saas-console/README.md). `make down` giữ volume dữ liệu.
 
-Các target chạy trực tiếp trên host (`make run-api`, `make run-worker`, `make run-control`, ...) và migration (`make migrate`) cần export các biến môi trường như hướng dẫn dưới. Makefile không tự nạp secret vào biến Make. `run-worker`/`run-scheduler` chọn `WORKER_DATABASE_URL`, `run-dispatcher` chọn `DISPATCHER_DATABASE_URL`; migration dùng `MIGRATION_DATABASE_URL`. `make migrate` luôn chạy platform trước tenant, kể cả khi dùng `-j`. Integration đầy đủ dùng `make integration`; kiểm tra SaaS admin trên Chrome dùng `make test-console`.
+SaaS admin hỗ trợ sửa tên trường, subdomain và tên miền gốc tại **Quản lý → Thông tin trường** qua `GET/PUT /api/platform/v1/tenants/:tenantId/profile`. Cần migration control `008_tenant_profiles`; sau khi migrate, chạy các service Go cùng phiên bản. Thay đổi có revision, audit trước/sau và cập nhật bốn địa chỉ portal trong một transaction, giữ nguyên UUID/schema và dữ liệu học tập. Địa chỉ cũ ngừng truy cập sau khi lưu; DNS/HTTPS và domain frontend được cấu hình riêng trước khi chuyển.
+
+Popup quản lý trường dùng một nút **Lưu thay đổi** ở chân popup. Frontend gửi các nhóm đã sửa qua `PUT /api/platform/v1/tenants/:tenantId` (`profile`, `settings`, `subscription`, `status`, `renewal` tùy chọn). Backend kiểm tra phiên và revision, áp dụng các quy tắc quota/lifecycle/gia hạn hiện có và commit mọi nhóm cùng audit trong một transaction; lỗi ở bất kỳ nhóm nào rollback toàn bộ. Endpoint này dùng migration hiện có, không cần migration mới.
+
+Các target chạy trực tiếp trên host (`make run-api`, `make run-worker`, `make run-control`, ...) và migration (`make migrate`) cần export các biến môi trường như hướng dẫn dưới. Makefile không tự nạp secret vào biến Make. Kết nối PostgreSQL dùng các trường riêng:
+
+```dotenv
+DATABASE_HOST=localhost
+DATABASE_PORT=55431
+DATABASE_NAME=estude_saas
+DATABASE_SSLMODE=disable
+DATABASE_ROLE_MODE=single
+DATABASE_USER=estude_owner
+DATABASE_PASSWORD=local_owner_password
+```
+
+Local dùng `DATABASE_ROLE_MODE=single`: API, worker, dispatcher, scheduler, CLI và provisioner cùng đọc `DATABASE_USER/PASSWORD`. Không cần khai báo `MIGRATION_DATABASE_USER/PASSWORD`, `WORKER_DATABASE_USER/PASSWORD` hoặc `DISPATCHER_DATABASE_USER/PASSWORD`; các trường và URL riêng của ba nhóm này được bỏ qua trong chế độ single. Tài khoản chung cần quyền tạo/sửa schema để chạy migration. Các transaction tenant vẫn chuyển sang role tenant với `SET LOCAL ROLE`. Control tiếp tục dùng `CONTROL_DATABASE_USER/PASSWORD` riêng.
+
+Production dùng `DATABASE_ROLE_MODE=separate`; single chỉ được bật khi `APP_ENV=development`. Trong separate, API dùng `DATABASE_USER/PASSWORD`, worker/scheduler dùng `WORKER_DATABASE_USER/PASSWORD`, dispatcher dùng `DISPATCHER_DATABASE_USER/PASSWORD`, CLI/provisioner dùng `MIGRATION_DATABASE_USER/PASSWORD`. Worker và dispatcher có thể dùng chung `DATABASE_PASSWORD` nếu không đặt mật khẩu riêng, nhưng user vẫn phải là role hạn chế quyền tương ứng. Có thể ghi đè host/port/name/SSL theo tiền tố, ví dụ `CONTROL_DATABASE_HOST`. Backend tự ghép và escape mật khẩu có ký tự đặc biệt; production yêu cầu `DATABASE_SSLMODE=verify-full`.
+
+Trong separate, các biến `DATABASE_URL`, `WORKER_DATABASE_URL`, `DISPATCHER_DATABASE_URL`, `CONTROL_DATABASE_URL`, `MIGRATION_DATABASE_URL` cũ vẫn được hỗ trợ và có ưu tiên cao hơn các trường tách của cùng nhóm; bỏ biến URL cũ khi chuyển sang cấu hình tách. `make migrate` luôn chạy platform trước tenant, kể cả khi dùng `-j`. Integration đầy đủ dùng `make integration`; kiểm tra unit/lint/build SaaS admin và API quản trị dùng `make test-console`.
 
 Cần Docker Compose v2 và Go 1.25 (toolchain được khai báo trong `go.mod`). Chạy từ thư mục này:
 
@@ -90,11 +114,11 @@ Khởi động API/dispatcher/worker/scheduler trong bốn terminal đã nạp `
 ```bash
 go run ./cmd/api
 # Terminal khác:
-DATABASE_URL="$DISPATCHER_DATABASE_URL" go run ./cmd/dispatcher
+go run ./cmd/dispatcher
 # Terminal khác:
-DATABASE_URL="$WORKER_DATABASE_URL" go run ./cmd/worker
+go run ./cmd/worker
 # Terminal khác:
-DATABASE_URL="$WORKER_DATABASE_URL" go run ./cmd/scheduler
+go run ./cmd/scheduler
 ```
 
 Hoặc sau migration và tạo tenant, chạy bốn process bằng Docker:
@@ -103,18 +127,14 @@ Hoặc sau migration và tạo tenant, chạy bốn process bằng Docker:
 docker compose --profile app up -d --build
 ```
 
-Nếu chỉ chạy bằng Docker, CLI trong image có thể dùng mạng Compose để migration vào đúng PostgreSQL. Sau khi đã build API:
+Nếu chỉ chạy bằng Docker, CLI trong image có thể dùng mạng Compose để migration vào đúng PostgreSQL qua service provisioner:
 
 ```bash
-docker compose run --rm --no-deps \
-  -e MIGRATION_DATABASE_URL='postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable' \
-  api /app/estude migrate-control
-docker compose run --rm --no-deps \
-  -e MIGRATION_DATABASE_URL='postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable' \
-  api /app/estude migrate-tenants
+docker compose --profile control run --build --rm --no-deps provisioner /app/estude migrate-control
+docker compose --profile control run --rm --no-deps provisioner /app/estude migrate-tenants
 ```
 
-Lệnh host `go run` dùng `localhost:55431` trong `.env`; CLI bên trong container dùng `postgres:5432`. Go không tự nạp `.env`, cần `source` như bước trên. Container PostgreSQL healthy chỉ xác nhận database chạy, không xác nhận đã migration hoặc có tenant.
+Lệnh host `go run` dùng `localhost:55431` trong `.env`; CLI bên trong container dùng `postgres:5432` (ghi đè bằng `COMPOSE_DATABASE_HOST/PORT` khi cần). Compose truyền đúng user/password cho từng tiến trình. Khi khởi tạo volume mới, PostgreSQL lấy mật khẩu owner từ `MIGRATION_DATABASE_PASSWORD` hoặc `DATABASE_PASSWORD` nếu không đặt riêng; các role hạn chế quyền và control cũng được khởi tạo cho chế độ separate. Với volume đã có dữ liệu, đổi `.env` không tự đổi mật khẩu PostgreSQL: cần cập nhật role tương ứng trong database; đổi mật khẩu chung thì cập nhật cả ba role runtime. Không xóa volume để đổi mật khẩu. Go không tự nạp `.env`, cần `source` như bước trên. Container PostgreSQL healthy chỉ xác nhận database chạy, không xác nhận đã migration hoặc có tenant.
 
 Nếu `/readyz` trả 503 và log dispatcher báo `database schema is unavailable or incompatible`, kiểm migration trước. Nếu readiness 200 nhưng `/tenant` trả 404, kiểm `tenant-list` và hostname đã đăng ký, rồi tạo tenant khi chưa có. Không xóa volume để sửa lỗi thiếu migration.
 
@@ -158,7 +178,7 @@ Frontend mặc định vẫn dùng backend cũ nếu chưa opt-in. Chỉ các mo
 
 ## Giao diện quản trị SaaS
 
-Source riêng: [estude-saas-admin](../estude-saas-admin/README.md). Local: thiết lập backend bằng `python3 scripts/setup-console-local.py`, sau đó chạy `npm ci` và `npm run dev` tại thư mục `estude-saas-admin`, mở **http://platform.localhost:3005/platform**. Không cần chạy FE trường học để quản trị SaaS. Credential `saas.admin` nằm trong `.env.platform-local` (0600). Các lần chạy Compose sau cần `--env-file .env --env-file .env.platform-local --profile app --profile control` để giữ khóa phiên độc lập. Xem [phạm vi, API và kiểm chứng console](docs/saas-console/README.md).
+Source riêng: [estude-saas-admin](../estude-saas-admin/README.md). Local đã thiết lập tài khoản và migration thì chạy `make start`, sau đó chạy `npm ci` và `npm run dev` tại thư mục `estude-saas-admin`, mở **http://platform.localhost:3005/platform**. Không cần chạy FE trường học để quản trị SaaS. Credential `saas.admin` nằm trong `.env.platform-local` (0600). Các lần chạy Compose sau cần `--env-file .env --env-file .env.platform-local --profile app --profile control` để giữ khóa phiên độc lập. Xem [thiết lập lần đầu, API và kiểm chứng console](docs/saas-console/README.md).
 
 ## Vận hành tenant
 

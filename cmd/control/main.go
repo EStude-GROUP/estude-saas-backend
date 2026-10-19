@@ -33,11 +33,7 @@ func run() error {
 	if len(cfg.PlatformJWTSecret) < 32 || strings.HasPrefix(cfg.PlatformJWTSecret, "replace-with") || cfg.PlatformJWTSecret == cfg.JWTSecret {
 		return errors.New("PLATFORM_JWT_SECRET must be independent and at least 32 bytes")
 	}
-	dsn := os.Getenv("CONTROL_DATABASE_URL")
-	if dsn == "" {
-		return errors.New("CONTROL_DATABASE_URL required")
-	}
-	db, err := database.Open(dsn)
+	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}

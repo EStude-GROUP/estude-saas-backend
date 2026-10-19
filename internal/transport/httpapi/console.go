@@ -14,6 +14,38 @@ import (
 )
 
 func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.PUT("/tenants/:tenantId", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		var in control.TenantUpdateInput
+		if !Decode(c, &in) {
+			return
+		}
+		err := s.Control.UpdateTenant(c.Request.Context(), c.MustGet("operator").(control.Principal), id, in)
+		replyResult(c, 200, gin.H{}, err)
+	})
+	g.GET("/tenants/:tenantId/profile", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		v, err := s.Control.TenantProfile(c.Request.Context(), id)
+		replyResult(c, 200, v, err)
+	})
+	g.PUT("/tenants/:tenantId/profile", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		var in control.TenantProfileInput
+		if !Decode(c, &in) {
+			return
+		}
+		err := s.Control.SetTenantProfile(c.Request.Context(), c.MustGet("operator").(control.Principal), id, in)
+		replyResult(c, 200, gin.H{}, err)
+	})
 	g.GET("/domain-settings", func(c *gin.Context) {
 		v, err := s.Control.DomainSettings(c.Request.Context())
 		replyResult(c, 200, v, err)

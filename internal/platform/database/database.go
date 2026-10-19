@@ -51,17 +51,39 @@ func Close(db *gorm.DB) {
 	}
 }
 
-// Runtime processes must never use the owner or an inheriting role. Schema switching
-// is enforced by PostgreSQL ACLs, not just by an HTTP middleware convention.
+// Separate mode requires restricted runtime roles. Local single mode accepts
+// only the configured shared login; the control plane always stays restricted.
 func CheckRuntimeRole(ctx context.Context, db *gorm.DB, expected string) error {
+	single, err := config.SingleDatabaseRole()
+	if err != nil {
+		return err
+	}
+	sharedUser := ""
+	if single && (expected == "estude_api" || expected == "estude_worker" || expected == "estude_dispatcher") {
+		dsn, err := config.DatabaseDSN("")
+		if err != nil {
+			return err
+		}
+		u, err := url.Parse(dsn)
+		if err != nil || u.User == nil || u.User.Username() == "" {
+			return errors.New("single database mode requires an explicit database user")
+		}
+		sharedUser = u.User.Username()
+	}
 	var role struct {
 		Name                                         string
 		Super, CreateRole, CreateDB, Inherit, Bypass bool
 	}
-	err := db.WithContext(ctx).Raw(`SELECT rolname AS name, rolsuper AS super, rolcreaterole AS create_role,
+	err = db.WithContext(ctx).Raw(`SELECT rolname AS name, rolsuper AS super, rolcreaterole AS create_role,
 		rolcreatedb AS create_db, rolinherit AS inherit, rolbypassrls AS bypass FROM pg_roles WHERE rolname = current_user`).Scan(&role).Error
 	if err != nil {
 		return err
+	}
+	if sharedUser != "" {
+		if role.Name != sharedUser {
+			return errors.New("database login does not match the configured shared user")
+		}
+		return nil
 	}
 	if role.Name != expected || role.Super || role.CreateRole || role.CreateDB || role.Inherit || role.Bypass {
 		return fmt.Errorf("unsafe runtime database role; expected restricted %s", expected)

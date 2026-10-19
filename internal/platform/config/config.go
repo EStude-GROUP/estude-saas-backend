@@ -21,12 +21,14 @@ type Config struct {
 	AccessTTL, SessionTTL                                   time.Duration
 }
 
-func Load() (Config, error)        { return load(false) }
-func LoadControl() (Config, error) { return load(true) }
-func load(control bool) (Config, error) {
+func Load() (Config, error)           { return load(false, "") }
+func LoadControl() (Config, error)    { return load(true, "CONTROL_") }
+func LoadWorker() (Config, error)     { return load(false, "WORKER_") }
+func LoadDispatcher() (Config, error) { return load(false, "DISPATCHER_") }
+func load(control bool, databasePrefix string) (Config, error) {
 	c := Config{
 		Environment: env("APP_ENV", "development"), Address: env("HTTP_ADDR", ":8090"),
-		DatabaseURL: os.Getenv("DATABASE_URL"), RedisURL: env("REDIS_URL", "redis://localhost:6391/0"),
+		RedisURL:   env("REDIS_URL", "redis://localhost:6391/0"),
 		BaseDomain: strings.ToLower(env("BASE_DOMAIN", "localhost")),
 		JWTSecret:  os.Getenv("JWT_ACCESS_SECRET"), JWTIssuer: env("JWT_ISSUER", "estude-saas"),
 		OTPSecret:         os.Getenv("AUTH_OTP_SECRET"),
@@ -35,13 +37,17 @@ func load(control bool) (Config, error) {
 		AllowTenantHeader: env("ALLOW_TENANT_HEADER", "false") == "true",
 		AccessTTL:         15 * time.Minute, SessionTTL: 7 * 24 * time.Hour,
 	}
+	var err error
+	c.DatabaseURL, err = DatabaseDSN(databasePrefix)
+	if err != nil {
+		return c, err
+	}
 	if c.Environment == "production" && len(os.Getenv("METRICS_TOKEN")) < 24 {
 		return c, errors.New("production METRICS_TOKEN requires at least 24 bytes")
 	}
 	c.PlatformHost = env("PLATFORM_HOST", "platform.localhost")
 	c.PlatformJWTSecret = os.Getenv("PLATFORM_JWT_SECRET")
 	if control {
-		c.DatabaseURL = os.Getenv("CONTROL_DATABASE_URL")
 		c.JWTSecret = ""
 	}
 	for _, cidr := range strings.Split(os.Getenv("TRUSTED_PROXY_CIDRS"), ",") {
@@ -65,9 +71,6 @@ func load(control bool) (Config, error) {
 			}
 			c.CORSOrigins = append(c.CORSOrigins, v)
 		}
-	}
-	if c.DatabaseURL == "" {
-		return c, errors.New("DATABASE_URL is required")
 	}
 	if !control && (len(c.JWTSecret) < 32 || strings.HasPrefix(c.JWTSecret, "replace-with")) {
 		return c, errors.New("JWT_ACCESS_SECRET must contain at least 32 bytes")

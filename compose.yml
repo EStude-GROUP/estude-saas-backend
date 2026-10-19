@@ -1,12 +1,58 @@
 name: estude-saas
+x-database-environment: &database
+  DATABASE_ROLE_MODE: ${DATABASE_ROLE_MODE:-separate}
+  DATABASE_HOST: ${COMPOSE_DATABASE_HOST:-postgres}
+  DATABASE_PORT: ${COMPOSE_DATABASE_PORT:-5432}
+  DATABASE_NAME: ${DATABASE_NAME:-estude_saas}
+  DATABASE_SSLMODE: ${DATABASE_SSLMODE:-disable}
+x-runtime-environment: &runtime
+  <<: *database
+  APP_ENV: ${APP_ENV:-development}
+  DATABASE_USER: ${DATABASE_USER:-estude_api}
+  DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
+  GOMEMLIMIT: 256MiB
+  HTTP_ADDR: ":8090"
+  BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+  REDIS_URL: redis://redis:6379/0
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET before starting Compose}
+  JWT_ISSUER: ${JWT_ISSUER:-estude-saas}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-estude-web}
+  AUTH_OTP_SECRET: ${AUTH_OTP_SECRET:-}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  ALLOW_TENANT_HEADER: "false"
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  DATABASE_MAX_CONNECTIONS: ${DATABASE_MAX_CONNECTIONS:-20}
+  TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+  STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-}
+  STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+  STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+  STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
+  STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
+  SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+  MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:-}
+  STUDY_COACH_INSIGHTS_ENABLED: ${STUDY_COACH_INSIGHTS_ENABLED:-false}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
 services:
   postgres:
     image: estude-postgres-vector:17-0.8.2
     build: ./deploy/postgres
     environment:
       POSTGRES_USER: estude_owner
-      POSTGRES_PASSWORD: local_owner_password
+      POSTGRES_PASSWORD: ${MIGRATION_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_owner_password}}
       POSTGRES_DB: estude_saas
+      ESTUDE_API_DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
+      ESTUDE_WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_api_password}}
+      ESTUDE_DISPATCHER_DATABASE_PASSWORD: ${DISPATCHER_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_api_password}}
+      ESTUDE_CONTROL_DATABASE_PASSWORD: ${CONTROL_DATABASE_PASSWORD:-local_control_password}
     ports: ["127.0.0.1:55431:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -31,35 +77,10 @@ services:
     build: .
     command: ["/app/api"]
     mem_limit: 512m
-    environment: &runtime
-      APP_ENV: development
-      GOMEMLIMIT: 256MiB
-      HTTP_ADDR: ":8090"
-      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
-      DATABASE_URL: postgres://estude_api:local_api_password@postgres:5432/estude_saas?sslmode=disable
-      REDIS_URL: redis://redis:6379/0
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET before starting Compose}
-      COOKIE_SECURE: "false"
-      ALLOW_TENANT_HEADER: "false"
-      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
-      METRICS_TOKEN: ${METRICS_TOKEN:-}
-      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
-      STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:-}
-      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
-      STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
-      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
-      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
-      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
-      MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:-}
-      STUDY_COACH_INSIGHTS_ENABLED: ${STUDY_COACH_INSIGHTS_ENABLED:-false}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+    environment:
+      <<: *runtime
+      DATABASE_USER: ${DATABASE_USER:-estude_api}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
     ports: ["127.0.0.1:8090:8090"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -72,7 +93,8 @@ services:
     mem_limit: 512m
     environment:
       <<: *runtime
-      DATABASE_URL: postgres://estude_worker:local_worker_password@postgres:5432/estude_saas?sslmode=disable
+      WORKER_DATABASE_USER: ${WORKER_DATABASE_USER:-estude_worker}
+      WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_api_password}}
       METRICS_ADDR: ":9090"
     depends_on:
       postgres: {condition: service_healthy}
@@ -84,7 +106,8 @@ services:
     command: ["/app/dispatcher"]
     environment:
       <<: *runtime
-      DATABASE_URL: postgres://estude_dispatcher:local_dispatcher_password@postgres:5432/estude_saas?sslmode=disable
+      DISPATCHER_DATABASE_USER: ${DISPATCHER_DATABASE_USER:-estude_dispatcher}
+      DISPATCHER_DATABASE_PASSWORD: ${DISPATCHER_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_api_password}}
       METRICS_ADDR: ":9090"
     depends_on:
       postgres: {condition: service_healthy}
@@ -96,7 +119,8 @@ services:
     command: ["/app/scheduler"]
     environment:
       <<: *runtime
-      DATABASE_URL: postgres://estude_worker:local_worker_password@postgres:5432/estude_saas?sslmode=disable
+      WORKER_DATABASE_USER: ${WORKER_DATABASE_USER:-estude_worker}
+      WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_api_password}}
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -106,8 +130,10 @@ services:
     build: .
     command: ["/app/control"]
     environment:
-      APP_ENV: development
-      CONTROL_DATABASE_URL: postgres://estude_control:local_control_password@postgres:5432/estude_saas?sslmode=disable
+      APP_ENV: ${APP_ENV:-development}
+      <<: *database
+      CONTROL_DATABASE_USER: ${CONTROL_DATABASE_USER:-estude_control}
+      CONTROL_DATABASE_PASSWORD: ${CONTROL_DATABASE_PASSWORD:-local_control_password}
       REDIS_URL: redis://redis:6379/0
       PLATFORM_HOST: platform.localhost
       BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
@@ -125,9 +151,15 @@ services:
     build: .
     command: ["/app/provisioner"]
     environment:
-      APP_ENV: development
+      APP_ENV: ${APP_ENV:-development}
       BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
-      MIGRATION_DATABASE_URL: ${PROVISIONER_DATABASE_URL:-postgres://estude_owner:local_owner_password@postgres:5432/estude_saas?sslmode=disable}
+      <<: *database
+      DATABASE_USER: ${DATABASE_USER:-estude_api}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
+      # Legacy override for existing deployments.
+      MIGRATION_DATABASE_URL: ${PROVISIONER_DATABASE_URL:-}
+      MIGRATION_DATABASE_USER: ${MIGRATION_DATABASE_USER:-estude_owner}
+      MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_owner_password}}
     depends_on:
       postgres: {condition: service_healthy}
     restart: unless-stopped

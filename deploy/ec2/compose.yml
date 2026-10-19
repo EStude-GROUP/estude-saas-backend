@@ -1,0 +1,177 @@
+name: estude-saas-prod
+
+x-connection: &connection
+  APP_ENV: production
+  DATABASE_ROLE_MODE: separate
+  DATABASE_HOST: postgres
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: estude_saas
+  DATABASE_SSLMODE: verify-full
+  DATABASE_MAX_CONNECTIONS: "8"
+  PGSSLROOTCERT: /run/certs/postgres-ca.crt
+  BASE_DOMAIN: ${BASE_DOMAIN:?Set BASE_DOMAIN}
+
+x-runtime-env: &runtime-env
+  <<: *connection
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+  JWT_ISSUER: estude-saas-prod
+  JWT_AUDIENCE: estude-web
+  AUTH_OTP_SECRET: ${AUTH_OTP_SECRET:?Set AUTH_OTP_SECRET}
+  COOKIE_SECURE: "true"
+  ALLOW_TENANT_HEADER: "false"
+  CORS_ORIGINS: ""
+  TRUSTED_PROXY_CIDRS: 172.29.240.1/32
+  METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN}
+  STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:?Set STORAGE_ENDPOINT}
+  STORAGE_PUBLIC_ENDPOINT: ${STORAGE_PUBLIC_ENDPOINT:?Set STORAGE_PUBLIC_ENDPOINT}
+  STORAGE_BUCKET: ${STORAGE_BUCKET:?Set STORAGE_BUCKET}
+  STORAGE_REGION: ${STORAGE_REGION:?Set STORAGE_REGION}
+  STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?Set STORAGE_ACCESS_KEY}
+  STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?Set STORAGE_SECRET_KEY}
+  SMTP_ADDRESS: ${SMTP_ADDRESS:?Set SMTP_ADDRESS}
+  SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+  SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+  SMTP_USERNAME: ${SMTP_USERNAME:?Set SMTP_USERNAME}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD}
+  SMTP_REQUIRE_TLS: "true"
+  MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:?Set MAIL_ENCRYPTION_KEY}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+  STUDY_COACH_INSIGHTS_ENABLED: ${STUDY_COACH_INSIGHTS_ENABLED:-false}
+
+x-app: &app
+  image: ${SAAS_IMAGE:?Set SAAS_IMAGE}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:size=128m,mode=1777"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  volumes: ["./tls/ca.crt:/run/certs/postgres-ca.crt:ro"]
+  networks: [saas]
+  logging: &logging
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: estude-postgres-vector:17-0.8.2
+    restart: unless-stopped
+    mem_limit: 640m
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: estude_owner
+      POSTGRES_PASSWORD: ${MIGRATION_DATABASE_PASSWORD:?Set MIGRATION_DATABASE_PASSWORD}
+      POSTGRES_DB: estude_saas
+      ESTUDE_API_DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      ESTUDE_WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:?Set WORKER_DATABASE_PASSWORD}
+      ESTUDE_DISPATCHER_DATABASE_PASSWORD: ${DISPATCHER_DATABASE_PASSWORD:?Set DISPATCHER_DATABASE_PASSWORD}
+      ESTUDE_CONTROL_DATABASE_PASSWORD: ${CONTROL_DATABASE_PASSWORD:?Set CONTROL_DATABASE_PASSWORD}
+    command: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/run/tls/server.crt", "-c", "ssl_key_file=/run/tls/server.key", "-c", "shared_buffers=128MB", "-c", "max_connections=80"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./001_roles.sql:/docker-entrypoint-initdb.d/001_roles.sql:ro
+      - ./tls/server.crt:/run/tls/server.crt:ro
+      - ./tls/server.key:/run/tls/server.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estude_owner -d estude_saas"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [saas]
+    logging: *logging
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["redis-server", "/run/secrets/redis.conf"]
+    volumes:
+      - redis_data:/data
+      - ./redis.conf:/run/secrets/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [saas]
+    logging: *logging
+  api:
+    <<: *app
+    command: ["/app/api"]
+    mem_limit: 384m
+    environment:
+      <<: *runtime-env
+      HTTP_ADDR: ":8090"
+      GOMEMLIMIT: 192MiB
+      DATABASE_USER: estude_api
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+    ports: ["127.0.0.1:8090:8090"]
+  worker:
+    <<: *app
+    command: ["/app/worker"]
+    mem_limit: 512m
+    environment:
+      <<: *runtime-env
+      GOMEMLIMIT: 256MiB
+      WORKER_DATABASE_USER: estude_worker
+      WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD}
+  dispatcher:
+    <<: *app
+    command: ["/app/dispatcher"]
+    mem_limit: 192m
+    environment:
+      <<: *runtime-env
+      GOMEMLIMIT: 96MiB
+      DISPATCHER_DATABASE_USER: estude_dispatcher
+      DISPATCHER_DATABASE_PASSWORD: ${DISPATCHER_DATABASE_PASSWORD}
+  scheduler:
+    <<: *app
+    command: ["/app/scheduler"]
+    mem_limit: 192m
+    environment:
+      <<: *runtime-env
+      GOMEMLIMIT: 96MiB
+      WORKER_DATABASE_USER: estude_worker
+      WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD}
+  control:
+    <<: *app
+    command: ["/app/control"]
+    mem_limit: 256m
+    environment:
+      <<: *connection
+      GOMEMLIMIT: 128MiB
+      CONTROL_DATABASE_USER: estude_control
+      CONTROL_DATABASE_PASSWORD: ${CONTROL_DATABASE_PASSWORD}
+      CONTROL_HTTP_ADDR: ":8092"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      PLATFORM_HOST: ${PLATFORM_HOST:?Set PLATFORM_HOST}
+      PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:?Set PLATFORM_JWT_SECRET}
+      JWT_ISSUER: estude-saas-prod
+      COOKIE_SECURE: "true"
+      METRICS_TOKEN: ${METRICS_TOKEN}
+      TRUSTED_PROXY_CIDRS: 172.29.240.1/32
+    ports: ["127.0.0.1:8092:8092"]
+  provisioner:
+    <<: *app
+    command: ["/app/provisioner"]
+    mem_limit: 256m
+    environment:
+      <<: *connection
+      GOMEMLIMIT: 128MiB
+      DATABASE_MAX_CONNECTIONS: "2"
+      MIGRATION_DATABASE_USER: estude_owner
+      MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD}
+
+networks:
+  saas:
+    ipam:
+      config: [{subnet: 172.29.240.0/24}]
+volumes:
+  postgres_data:
+  redis_data:

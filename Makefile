@@ -22,7 +22,7 @@ COMPOSE = docker compose $(COMPOSE_ENV_FILES)
 
 .PHONY: help build $(BUILD_TARGETS) $(RUN_TARGETS) check fmt fmt-check vet test \
         integration test-g03 test-g04 test-g05 test-g06 test-g07 test-g08 test-g09 test-g10 test-g11 test-g12 test-console docker-build infra-up start up control-up down ps logs \
-        migrate migrate-control migrate-tenants setup-console
+        migrate migrate-control migrate-tenants
 
 help: ## Hiển thị các lệnh thường dùng
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -36,11 +36,7 @@ $(BUILD_TARGETS): build-%:
 	CGO_ENABLED="$(CGO_ENABLED)" $(GO) build -trimpath -ldflags="$(LDFLAGS)" -o "$(BIN_DIR)/$*" "./cmd/$*"
 
 $(RUN_TARGETS): run-%: build-%
-	@case "$*" in \
-	  worker|scheduler) DATABASE_URL="$${WORKER_DATABASE_URL:?Cần export WORKER_DATABASE_URL}" "$(BIN_DIR)/$*" ;; \
-	  dispatcher) DATABASE_URL="$${DISPATCHER_DATABASE_URL:?Cần export DISPATCHER_DATABASE_URL}" "$(BIN_DIR)/$*" ;; \
-	  *) "$(BIN_DIR)/$*" ;; \
-	esac
+	@"$(BIN_DIR)/$*"
 
 check: fmt-check vet test ## Kiểm tra format, go vet và test với race detector
 
@@ -87,7 +83,7 @@ test-g11: ## Kiểm learning evidence/plans/support/reassessment và hồi quy G
 test-g10: ## Kiểm tra AI/RAG/Study Coach, hồi quy và Chrome trên fixture riêng
 	bash scripts/test-g10.sh
 
-test-console: ## Build SaaS admin và kiểm tra Chrome với Go fixture cô lập
+test-console: ## Kiểm tra unit/lint/build SaaS admin và API với Go fixture cô lập
 	bash scripts/test-console.sh
 
 docker-build: ## Build image chứa toàn bộ backend binary
@@ -117,15 +113,11 @@ logs: ## Theo dõi log; có thể chọn SERVICES="api control"
 migrate: migrate-control ## Migration platform trước, sau đó từng tenant (host env)
 	@$(MAKE) --no-print-directory migrate-tenants
 
-migrate-control: build-estude ## Migration platform, cần export MIGRATION_DATABASE_URL
+migrate-control: build-estude ## Migration platform, cần export DATABASE_* và MIGRATION_DATABASE_*
 	@"$(BIN_DIR)/estude" migrate-control
 
-migrate-tenants: build-estude ## Migration các tenant, cần export MIGRATION_DATABASE_URL
+migrate-tenants: build-estude ## Migration các tenant, cần export DATABASE_* và MIGRATION_DATABASE_*
 	@"$(BIN_DIR)/estude" migrate-tenants
-
-setup-console: ## Bootstrap SaaS control local bằng helper hiện có
-	python3 scripts/setup-console-local.py
-
 
 test-g12: ## Kiểm dashboard/phụ huynh/branding/SaaS jobs và hồi quy Go/Next
 	bash scripts/test-g12.sh

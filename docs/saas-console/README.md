@@ -4,14 +4,32 @@ Phần quản trị SaaS được đưa lên trước theo yêu cầu, thuộc p
 
 ## Mở ở local
 
-Backend PostgreSQL/Redis đã chạy và đã có migration G01–G03:
+Local đã có tài khoản SaaS, `.env.platform-local` và migration hiện hành:
 
 ```bash
 cd estude-backend-go
-python3 scripts/setup-console-local.py
+make start
 ```
 
-Helper chỉ dùng Compose local, giữ nguyên volume và tài khoản của trường. Nó tạo `.env.platform-local` mode 0600 với khóa JWT độc lập và tài khoản `saas.admin`; không ghi đè `.env` hoặc reset tài khoản đã có. File credential được ignore và loại khỏi Docker build. Control API dùng role `estude_control`, port 8092. Tiến trình provisioner riêng dùng owner DSN local để tạo role/schema; không truyền DSN đó cho control API hoặc frontend. Helper migrate-control và cập nhật tất cả image runtime vì kiểm tra schema so khớp toàn bộ manifest migration.
+Script khởi tạo local một lần đã được xóa. Giữ `.env.platform-local` mode 0600 với khóa JWT độc lập và thông tin tài khoản `saas.admin`; file này được ignore và loại khỏi Docker build. `make start` nạp cấu hình hiện có, không tạo lại tài khoản hoặc chạy migration. Control API dùng role `estude_control`, port 8092. Tiến trình provisioner riêng dùng owner DSN local để tạo role/schema; không truyền DSN đó cho control API hoặc frontend.
+
+Trên máy local mới, chuẩn bị `.env` backend và tạo `.env.platform-local` với ba biến `PLATFORM_JWT_SECRET` (khóa riêng ngẫu nhiên ít nhất 32 byte, có thể tạo bằng `openssl rand -hex 32`), `PLATFORM_ADMIN_ACCOUNT=saas.admin`, `BOOTSTRAP_OPERATOR_PASSWORD` (mật khẩu mạnh do bạn chọn). Đặt giá trị mật khẩu trong dấu nháy đơn để có thể nạp bằng shell. Sau đó chạy:
+
+```bash
+chmod 600 .env.platform-local
+make infra-up
+docker compose --env-file .env --env-file .env.platform-local --profile control build provisioner
+docker compose --env-file .env --env-file .env.platform-local --profile control run --rm --no-deps provisioner /app/estude migrate-control
+set -a
+. ./.env.platform-local
+set +a
+# Chỉ tạo nếu tài khoản saas.admin chưa tồn tại.
+docker compose --env-file .env --env-file .env.platform-local --profile control run --rm --no-deps -e BOOTSTRAP_OPERATOR_PASSWORD provisioner /app/estude operator-create --account saas.admin
+unset BOOTSTRAP_OPERATOR_PASSWORD PLATFORM_JWT_SECRET PLATFORM_ADMIN_ACCOUNT
+make start
+```
+
+Khi bổ sung migration vào một local đã có dữ liệu, chạy migration bằng provisioner và cập nhật tất cả image runtime vì kiểm tra schema so khớp toàn bộ manifest; không tạo lại tài khoản.
 
 Source admin nằm ở [estude-saas-admin](../../../estude-saas-admin/README.md), có package/lockfile/build/config/Dockerfile riêng. Giao diện SaaS và API client đã được gỡ khỏi `estude-frontend`. Chạy độc lập:
 
@@ -77,8 +95,8 @@ POST /tenants nhận `slug`, `name`, `adminAccount`, `adminPassword`. Slug 3–5
 bash scripts/test-console.sh
 ```
 
-Build project `estude-saas-admin` độc lập ở `.next-console-test`, chạy PostgreSQL/Redis/S3 fixture cô lập, Go integration với race detector và Chrome thật. Browser gọi chính transport Next admin, không có test proxy qua FE trường học. Không tạo trường thử trên database người dùng.
+Chạy unit tests, typecheck, lint và build project `estude-saas-admin` độc lập ở `.next-console-test`, sau đó kiểm tra API SaaS Console bằng Go integration với race detector trên PostgreSQL/Redis/S3 fixture cô lập. Các script kiểm thử trình duyệt SaaS Admin đã được bỏ; bộ kiểm tra này không còn tự động thao tác giao diện trên Chrome. Không tạo trường thử trên database người dùng.
 
 ## G12 — Tác vụ LMS
 
-Trong chi tiết trường, phần **Tác vụ LMS** hiển thị trạng thái outbox, mã lỗi và lịch sử. Chỉ tác vụ DEAD chưa được xác nhận hoàn tất mới có thể chạy lại; trường phải ACTIVE. Nhập lý do, xác nhận, sau đó kiểm trạng thái WAITING và audit. Redis đang xử lý/chờ hoặc timestamp đổi trả 409; Redis lỗi giữ outbox nguyên trạng. Worker tiếp tục kiểm quyền/source/quota, không bỏ qua nghiệp vụ. Hai audit tenant/operator cùng transaction, không cấp control quyền SELECT bảng người dùng hoặc DDL tenant. [Contract G12](../g12/README.md#van-hanh).
+Mục **Tác vụ LMS** đã được bỏ khỏi giao diện chi tiết trường; frontend không gọi API liệt kê hoặc chạy lại tác vụ LMS. Worker, scheduler và API vận hành backend vẫn giữ nguyên. Chỉ tác vụ DEAD chưa được xác nhận hoàn tất mới được replay qua API có xác thực, yêu cầu lý do và CAS; không cấp control quyền SELECT bảng người dùng hoặc DDL tenant. Hai tab **Tác vụ tạo trường** và **Lịch sử thao tác** đã được bỏ khỏi giao diện; frontend không tải hai danh sách này. Tạo trường vẫn chạy nền; danh sách trường tự cập nhật khi còn yêu cầu đang chờ. Backend vẫn ghi nhật ký quản trị và giữ các API vận hành. [Contract API G12](../g12/README.md#van-hanh).

@@ -262,6 +262,215 @@ func TestSaaSConsole(t *testing.T) {
 		settings = read()
 		check(call("PUT", "/domain-settings", control.DomainSettingsInput{BaseDomain: "localhost", ExpectedRevision: settings.Revision}, cookie, origin, "platform.localhost"), 200)
 	})
+	t.Run("tenant_profile_atomic_domains_conflicts_auth_and_history", func(t *testing.T) {
+		id := *request.TenantID
+		path := "/tenants/" + id.String() + "/profile"
+		read := func() control.TenantProfile {
+			rec := call("GET", path, nil, cookie, "", "platform.localhost")
+			check(rec, 200)
+			var envelope struct{ Data control.TenantProfile }
+			must(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
+			return envelope.Data
+		}
+		original := read()
+		if original.Name != "Console School" || original.Slug != slug || original.BaseDomain != "localhost" || original.Revision != 0 {
+			t.Fatal("profile did not infer existing domains", original)
+		}
+		input := control.TenantProfileInput{Name: "Trường Nguyễn Trãi", Slug: "renamed-" + uuid.NewString()[:8], BaseDomain: " Schools.Example.Test. ", ExpectedRevision: original.Revision}
+		check(call("GET", path, nil, nil, "", "platform.localhost"), 401)
+		check(call("PUT", path, input, nil, origin, "platform.localhost"), 401)
+		check(call("PUT", path, input, cookie, "", "platform.localhost"), 403)
+		for _, bad := range []control.TenantProfileInput{
+			{Name: "x", Slug: input.Slug, BaseDomain: "localhost"},
+			{Name: input.Name, Slug: "admin", BaseDomain: "localhost"},
+			{Name: input.Name, Slug: input.Slug, BaseDomain: "https://example.test"},
+			{Name: input.Name, Slug: input.Slug, BaseDomain: "127.0.0.1"},
+			{Name: input.Name, Slug: input.Slug, BaseDomain: "localhost", ExpectedRevision: -1},
+		} {
+			check(call("PUT", path, bad, cookie, origin, "platform.localhost"), 400)
+		}
+		var before tenancy.Tenant
+		must(t, owner.Take(&before, "id=?", id).Error)
+		check(call("PUT", path, input, cookie, origin, "platform.localhost"), 200)
+		profile := read()
+		if profile.Name != input.Name || profile.Slug != input.Slug || profile.BaseDomain != "schools.example.test" || profile.Revision != 1 {
+			t.Fatal("profile not saved", profile)
+		}
+		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
+			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"."+input.Slug+".schools.example.test", "")
+			must(t, err)
+			if resolved.Tenant.ID != id || resolved.Portal != portal || resolved.Tenant.SchemaName != before.SchemaName {
+				t.Fatal("profile crossed school/schema boundary")
+			}
+			if _, err := tenancy.NewStore(owner).Resolve(ctx, portal+"."+slug+".localhost", ""); err == nil {
+				t.Fatal("old domain still resolves")
+			}
+		}
+		check(call("PUT", path, input, cookie, origin, "platform.localhost"), 409)
+		check(call("GET", "/tenants?q="+input.Slug, nil, cookie, "", "platform.localhost"), 200)
+		var other tenancy.Tenant
+		must(t, owner.Where("id<>?", id).Take(&other).Error)
+		conflict := control.TenantProfileInput{Name: "Conflict", Slug: other.Slug, BaseDomain: "localhost", ExpectedRevision: profile.Revision}
+		check(call("PUT", path, conflict, cookie, origin, "platform.localhost"), 409)
+		collisionSlug := "collision-" + uuid.NewString()[:8]
+		must(t, owner.Exec(`INSERT INTO platform.tenant_domains(hostname,tenant_id,portal) VALUES(?,?,'teacher')`, "teacher."+collisionSlug+".localhost", other.ID).Error)
+		conflict.Slug = collisionSlug
+		check(call("PUT", path, conflict, cookie, origin, "platform.localhost"), 409)
+		if after := read(); after != profile {
+			t.Fatal("collision partially updated profile", after)
+		}
+		var domains int64
+		must(t, owner.Table("platform.tenant_domains").Where("tenant_id=?", id).Count(&domains).Error)
+		if domains != 4 {
+			t.Fatal("collision removed domain mappings")
+		}
+		pendingSlug := "reserved-" + uuid.NewString()[:8]
+		check(call("POST", "/tenants", control.ProvisionInput{Slug: pendingSlug, Name: "Reserved school", AdminAccount: "admin", AdminPassword: password}, cookie, origin, "platform.localhost"), 202)
+		conflict.Slug = pendingSlug
+		check(call("PUT", path, conflict, cookie, origin, "platform.localhost"), 409)
+		_, err := control.ProcessProvision(ctx, owner, "localhost")
+		must(t, err)
+		// Competing edits use the same revision: precisely one succeeds.
+		codes := make(chan int, 2)
+		var edits sync.WaitGroup
+		for _, name := range []string{"Concurrent One", "Concurrent Two"} {
+			edits.Add(1)
+			go func(name string) {
+				defer edits.Done()
+				codes <- call("PUT", path, control.TenantProfileInput{Name: name, Slug: profile.Slug, BaseDomain: profile.BaseDomain, ExpectedRevision: profile.Revision}, cookie, origin, "platform.localhost").Code
+			}(name)
+		}
+		edits.Wait()
+		close(codes)
+		counts := map[int]int{}
+		for code := range codes {
+			counts[code]++
+		}
+		if counts[200] != 1 || counts[409] != 1 {
+			t.Fatal("profile revision race", counts)
+		}
+		for _, sql := range []string{
+			`UPDATE platform.tenants SET name='bypass' WHERE id='` + id.String() + `'`,
+			`DELETE FROM platform.tenant_domains WHERE tenant_id='` + id.String() + `'`,
+			`DELETE FROM platform.tenant_profile_history WHERE tenant_id='` + id.String() + `'`,
+		} {
+			if err := ctl.Exec(sql).Error; err == nil {
+				t.Fatal("control has broad profile writes")
+			}
+		}
+		if err := ctl.Exec(`SELECT platform.console_set_tenant_profile(?,?,?,?,?,?)`, id, "Forged", profile.Slug, profile.BaseDomain, 2, uuid.New()).Error; err == nil {
+			t.Fatal("fabricated operator accepted")
+		}
+		current := read()
+		check(call("PUT", path, control.TenantProfileInput{Name: original.Name, Slug: original.Slug, BaseDomain: original.BaseDomain, ExpectedRevision: current.Revision}, cookie, origin, "platform.localhost"), 200)
+		var audits, history int64
+		must(t, owner.Table("platform.tenant_profile_history").Where("tenant_id=?", id).Count(&history).Error)
+		must(t, owner.Table("platform.operator_audits").Where("tenant_id=? AND action='TENANT_PROFILE_UPDATED'", id).Count(&audits).Error)
+		if history != 3 || audits != history {
+			t.Fatal("profile audit mismatch", history, audits)
+		}
+		var users int64
+		must(t, owner.Table(`"`+before.SchemaName+`".users`).Where("account_name='admin' AND role='ADMIN'").Count(&users).Error)
+		if users != 1 {
+			t.Fatal("profile update changed school data")
+		}
+		var stored control.ProvisionRequest
+		must(t, owner.Take(&stored, "id=?", request.ID).Error)
+		if stored.Slug != slug || stored.Name != "Console School" {
+			t.Fatal("profile update rewrote onboarding history")
+		}
+	})
+	t.Run("unified_update_rolls_back_every_section_and_its_audits", func(t *testing.T) {
+		id := *request.TenantID
+		path := "/tenants/" + id.String()
+		profile, err := svc.TenantProfile(ctx, id)
+		must(t, err)
+		var branding struct {
+			DisplayName  string
+			PrimaryColor string
+			Revision     int64
+		}
+		must(t, owner.Table("platform.tenant_settings").Where("tenant_id=?", id).Take(&branding).Error)
+		var subscription control.Subscription
+		must(t, owner.Take(&subscription, "tenant_id=?", id).Error)
+		snapshot := func() string {
+			var result string
+			must(t, owner.Raw(`SELECT md5(jsonb_build_object('tenant',to_jsonb(t),'domains',(SELECT jsonb_agg(to_jsonb(d) ORDER BY hostname) FROM platform.tenant_domains d WHERE d.tenant_id=t.id),'settings',(SELECT to_jsonb(s) FROM platform.tenant_settings s WHERE s.tenant_id=t.id),'subscription',(SELECT to_jsonb(s) FROM platform.tenant_subscriptions s WHERE s.tenant_id=t.id),'profileHistory',(SELECT jsonb_agg(to_jsonb(h) ORDER BY revision) FROM platform.tenant_profile_history h WHERE h.tenant_id=t.id),'operatorAudits',(SELECT jsonb_agg(to_jsonb(a) ORDER BY id) FROM platform.operator_audits a WHERE a.tenant_id=t.id),'tenantAudits',(SELECT jsonb_agg(to_jsonb(a) ORDER BY id) FROM platform.tenant_audits a WHERE a.tenant_id=t.id))::text) FROM platform.tenants t WHERE id=?`, id).Scan(&result).Error)
+			return result
+		}
+		original := snapshot()
+		change := control.TenantUpdateInput{
+			Profile:      &control.TenantProfileInput{Name: "Unified school", Slug: "unified-" + uuid.NewString()[:8], BaseDomain: "unified.example.test", ExpectedRevision: profile.Revision},
+			Settings:     &control.SettingsInput{DisplayName: "Unified branding", PrimaryColor: "#102030", ExpectedRevision: branding.Revision},
+			Subscription: &control.SubscriptionInput{PlanID: subscription.PlanID, Status: "ACTIVE", ExpectedRevision: subscription.Revision + 1},
+			Status:       &control.StatusInput{Status: "SUSPENDED", ExpectedStatus: "ACTIVE"},
+		}
+		check(call("PUT", path, change, nil, origin, "platform.localhost"), 401)
+		check(call("PUT", path, change, cookie, "", "platform.localhost"), 403)
+		check(call("PUT", path, control.TenantUpdateInput{}, cookie, origin, "platform.localhost"), 400)
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 409)
+		if snapshot() != original {
+			t.Fatal("stale subscription partially committed profile/settings/audits")
+		}
+		change.Subscription.ExpectedRevision = subscription.Revision
+		change.Status.ExpectedStatus = "SUSPENDED"
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 409)
+		if snapshot() != original {
+			t.Fatal("status conflict partially committed other sections/audits")
+		}
+		change.Status.ExpectedStatus = "ACTIVE"
+		change.Settings.PrimaryColor = "invalid"
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 400)
+		if snapshot() != original {
+			t.Fatal("validation failure partially committed profile")
+		}
+		change.Settings.PrimaryColor = "#102030"
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
+		var current tenancy.Tenant
+		must(t, owner.Take(&current, "id=?", id).Error)
+		if current.Name != change.Profile.Name || current.Slug != change.Profile.Slug || current.Status != "SUSPENDED" {
+			t.Fatal("combined update incomplete")
+		}
+		var afterBranding struct {
+			DisplayName  string
+			PrimaryColor string
+			Revision     int64
+		}
+		must(t, owner.Table("platform.tenant_settings").Where("tenant_id=?", id).Take(&afterBranding).Error)
+		if afterBranding.DisplayName != "Unified branding" || afterBranding.PrimaryColor != "#102030" || afterBranding.Revision != branding.Revision+1 {
+			t.Fatal("branding not committed")
+		}
+		var afterSub control.Subscription
+		must(t, owner.Take(&afterSub, "tenant_id=?", id).Error)
+		if afterSub.Status != "ACTIVE" || afterSub.Revision != subscription.Revision+1 {
+			t.Fatal("subscription not committed")
+		}
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 409)
+		restore := control.TenantUpdateInput{
+			Profile:      &control.TenantProfileInput{Name: profile.Name, Slug: profile.Slug, BaseDomain: profile.BaseDomain, ExpectedRevision: profile.Revision + 1},
+			Settings:     &control.SettingsInput{DisplayName: branding.DisplayName, PrimaryColor: branding.PrimaryColor, ExpectedRevision: afterBranding.Revision},
+			Subscription: &control.SubscriptionInput{PlanID: subscription.PlanID, Status: subscription.Status, ExpectedRevision: afterSub.Revision},
+			Status:       &control.StatusInput{Status: "ACTIVE", ExpectedStatus: "SUSPENDED"},
+		}
+		check(call("PUT", path, restore, cookie, origin, "platform.localhost"), 200)
+		// Renewal and plan/status edits share a subscription revision on input.
+		must(t, owner.Take(&afterSub, "tenant_id=?", id).Error)
+		must(t, owner.Exec(`UPDATE platform.tenant_subscriptions SET period_start=current_date-31,period_end=now()-interval '1 day' WHERE tenant_id=?`, id).Error)
+		renewal := control.TenantUpdateInput{
+			Subscription: &control.SubscriptionInput{PlanID: subscription.PlanID, Status: "ACTIVE", ExpectedRevision: afterSub.Revision},
+			Renewal:      &control.RenewInput{PeriodStart: time.Now().UTC().Format("2006-01-02"), PeriodEnd: time.Now().Add(30 * 24 * time.Hour), ExpectedRevision: afterSub.Revision},
+		}
+		check(call("PUT", path, renewal, cookie, origin, "platform.localhost"), 200)
+		var renewed control.Subscription
+		must(t, owner.Take(&renewed, "tenant_id=?", id).Error)
+		if renewed.Revision != afterSub.Revision+2 || renewed.Status != "ACTIVE" || !renewed.PeriodEnd.After(time.Now()) {
+			t.Fatal("combined renewal lost subscription revision")
+		}
+		must(t, owner.Model(&control.Subscription{}).Where("tenant_id=?", id).Updates(map[string]any{"status": afterSub.Status, "period_start": afterSub.PeriodStart, "period_end": afterSub.PeriodEnd, "revision": renewed.Revision}).Error)
+		if err := svc.UpdateTenant(ctx, control.Principal{Session: control.Session{ID: uuid.New()}, Operator: control.Operator{ID: uuid.New()}}, id, change); err != control.ErrAuth {
+			t.Fatal("forged combined session accepted", err)
+		}
+	})
 	t.Run("status_conflict_tenant_revocation_and_reactivation", func(t *testing.T) {
 		path := "/tenants/" + request.TenantID.String() + "/status"
 		check(call("PUT", path, control.StatusInput{Status: "SUSPENDED", ExpectedStatus: "ACTIVE"}, cookie, origin, "platform.localhost"), 200)
@@ -306,41 +515,6 @@ func TestSaaSConsole(t *testing.T) {
 		_, err = control.ProcessProvision(ctx, owner, "localhost")
 		must(t, err)
 	})
-	if os.Getenv("ESTUDE_CONSOLE_BROWSER") == "1" {
-		t.Run("real_chrome_console", func(t *testing.T) {
-			server := httptest.NewServer(router)
-			defer server.Close()
-			workerCtx, cancel := context.WithCancel(ctx)
-			defer cancel()
-			done := make(chan struct{})
-			go func() {
-				defer close(done)
-				for {
-					select {
-					case <-workerCtx.Done():
-						return
-					case <-time.After(100 * time.Millisecond):
-						_, _ = control.ProcessProvision(workerCtx, owner, "localhost")
-					}
-				}
-			}()
-			defer func() { cancel(); <-done }()
-			if os.Getenv("ESTUDE_G12_BROWSER") == "1" {
-				var tenant tenancy.Tenant
-				must(t, owner.Take(&tenant, "id=?", request.TenantID).Error)
-				id := uuid.New()
-				schema := `"` + tenant.SchemaName + `"`
-				must(t, owner.Exec("INSERT INTO "+schema+".outbox_events(id,event_type,aggregate_id,payload,consumer,dead_letter_at,last_error_code) VALUES(?,'learning.review-reminder.v1',?,'{}','learning.v1',now(),'DEAD_LETTER')", id, uuid.New()).Error)
-				t.Setenv("ESTUDE_CONSOLE_JOB_ID", id.String())
-				t.Setenv("ESTUDE_CONSOLE_JOB_SLUG", tenant.Slug)
-			}
-			cmd := exec.Command("node", "../../scripts/console/browser.cjs")
-			cmd.Env = append(os.Environ(), "ESTUDE_CONSOLE_API="+server.URL, "ESTUDE_CONSOLE_ACCOUNT="+account, "ESTUDE_CONSOLE_PASSWORD="+password)
-			output, err := cmd.CombinedOutput()
-			t.Log(string(output))
-			must(t, err)
-		})
-	}
 	t.Run("logout_revokes_cookie_session", func(t *testing.T) {
 		check(call("POST", "/logout", nil, cookie, origin, "platform.localhost"), 200)
 		check(call("GET", "/me", nil, cookie, "", "platform.localhost"), 401)

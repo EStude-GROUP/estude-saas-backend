@@ -127,6 +127,51 @@ func TestSaaSFoundation(t *testing.T) {
 		}
 	})
 
+	t.Run("single_database_role_local_mode", func(t *testing.T) {
+		t.Setenv("APP_ENV", "development")
+		t.Setenv("DATABASE_ROLE_MODE", "single")
+		t.Setenv("DATABASE_URL", dsn)
+		for _, expected := range []string{"estude_api", "estude_worker", "estude_dispatcher"} {
+			if err := database.CheckRuntimeRole(ctx, owner, expected); err != nil {
+				t.Fatal("local shared owner rejected", err)
+			}
+		}
+		if err := database.CheckRuntimeRole(ctx, api, "estude_worker"); err == nil {
+			t.Fatal("single mode accepted a different login from its configured user")
+		}
+		if err := database.CheckRuntimeRole(ctx, owner, "estude_control"); err == nil {
+			t.Fatal("single mode admitted owner credentials into control")
+		}
+		sharedStore := tenancy.NewStore(owner)
+		if err := sharedStore.Within(ctx, tenantA, func(tx *gorm.DB) error {
+			var role string
+			if err := tx.Raw("SELECT current_user").Scan(&role).Error; err != nil {
+				return err
+			}
+			if role != tenancy.Role(tenantA.ID) {
+				return errors.New("shared connection did not switch to the tenant role")
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := sharedStore.Within(ctx, tenantA, func(tx *gorm.DB) error {
+			var count int64
+			return tx.Table(`"` + tenantB.SchemaName + `".users`).Count(&count).Error
+		}); err == nil {
+			t.Fatal("shared owner transaction crossed tenant schemas")
+		}
+		if err := sharedStore.Within(ctx, tenantA, func(tx *gorm.DB) error {
+			return tx.Exec("CREATE TABLE forbidden_shared_runtime (id integer)").Error
+		}); err == nil {
+			t.Fatal("shared owner transaction retained DDL privileges inside a tenant")
+		}
+		t.Setenv("APP_ENV", "production")
+		if err := database.CheckRuntimeRole(ctx, owner, "estude_api"); err == nil {
+			t.Fatal("production accepted the shared owner mode")
+		}
+	})
+
 	t.Run("tenant_provisioning_rolls_back_atomically", func(t *testing.T) {
 		slug := "fail-" + uuid.NewString()[:8]
 		var failed tenancy.Tenant

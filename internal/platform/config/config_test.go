@@ -6,6 +6,7 @@ import (
 )
 
 func TestProductionConfigurationRejectsUnsafeModes(t *testing.T) {
+	t.Setenv("DATABASE_ROLE_MODE", "separate")
 	t.Setenv("DATABASE_URL", "postgres://example/test?sslmode=verify-full")
 	t.Setenv("JWT_ACCESS_SECRET", strings.Repeat("s", 32))
 	t.Setenv("APP_ENV", "production")
@@ -44,6 +45,7 @@ func TestProductionConfigurationRejectsUnsafeModes(t *testing.T) {
 }
 
 func TestProxyCORSAndIndependentControlConfiguration(t *testing.T) {
+	t.Setenv("DATABASE_ROLE_MODE", "separate")
 	t.Setenv("APP_ENV", "development")
 	t.Setenv("DATABASE_URL", "postgres://example/test")
 	t.Setenv("JWT_ACCESS_SECRET", strings.Repeat("s", 32))

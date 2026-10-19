@@ -12,6 +12,7 @@ import (
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"github.com/EStude-IUH/estude-backend/internal/platform/mailer"
@@ -46,9 +47,9 @@ func run() error {
 	if err := flags.Parse(os.Args[2:]); err != nil {
 		return err
 	}
-	dsn := os.Getenv("MIGRATION_DATABASE_URL")
-	if dsn == "" {
-		return errors.New("MIGRATION_DATABASE_URL is required for the operator CLI")
+	dsn, err := config.DatabaseDSN("MIGRATION_")
+	if err != nil {
+		return err
 	}
 	db, err := database.Open(dsn)
 	if err != nil {

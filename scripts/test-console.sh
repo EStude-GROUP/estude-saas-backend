@@ -8,7 +8,9 @@ cleanup(){ cp "$console_backup/tsconfig.json" "$console_root/../estude-saas-admi
 trap cleanup EXIT
 (
  cd ../estude-saas-admin
+ npm test
+ npm run typecheck
+ npm run lint
  NEXT_DIST_DIR=.next-console-test npm run build
 )
-export ESTUDE_CONSOLE_BROWSER=1
-bash scripts/test-g01.sh
+ESTUDE_TEST_RUN=TestSaaSConsole bash scripts/test-g01.sh

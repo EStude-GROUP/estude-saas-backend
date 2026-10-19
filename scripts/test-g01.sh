@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Fixture tests exercise restricted production-style roles, regardless of local mode.
+export DATABASE_ROLE_MODE=separate APP_ENV=development
 cd "$(dirname "$0")/.."
 test_project="estude-g01-test-$$"
 test_tmp="$(mktemp -d)"
