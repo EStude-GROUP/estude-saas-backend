@@ -100,9 +100,12 @@ HTTPS mặc định, không dùng port 8091.
 
 Next server chuyển tiếp HTTP Host của admin nhưng dùng hostname SaaS API để
 xác thực chứng chỉ TLS/SNI. Hai domain có thể trỏ tới Vercel và EC2 khác nhau.
-Source school frontend `estude-frontend` là project triển khai riêng; tạo trường
-trong console chỉ đăng ký địa chỉ, chưa tạo DNS/project/chứng chỉ Vercel cho
-các portal. Wildcard một cấp không bao phủ hostname portal hai cấp.
+Source school frontend `estude-frontend` là project triển khai riêng, dùng
+`NEXT_PUBLIC_API_URL=/api/v1` và server-only `GO_API_URL=https://saas-api.estude.io.vn`.
+Next chuyển tiếp HTTP và WebSocket theo Host của trường; Vercel Functions cần
+bật Fluid Compute cho chat. Xem [hướng dẫn FE](../../../estude-frontend/README.md#deploy-frontend-trường-học-lên-vercel).
+Tạo trường trong console chỉ đăng ký địa chỉ, chưa tạo DNS/project/chứng chỉ
+Vercel cho các portal. Wildcard một cấp không bao phủ hostname portal hai cấp.
 
 ## Vận hành và cập nhật
 
