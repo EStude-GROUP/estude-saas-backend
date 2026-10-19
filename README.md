@@ -27,7 +27,7 @@ Quyết định đã chốt với chủ project:
 - Quyền động: policy/group/assignment, revision CAS, nhóm mặc định vs gán rỗng, chống tự mất quyền quản trị và bảo vệ tài khoản quản lý quyền; UI ma trận quyền dùng Go trong bản staging.
 - Transactional outbox → Redis/Asynq → consumer; inbox chống tác dụng DB bị lặp. Consumer thông báo chào mừng là luồng chứng minh xuyên suốt.
 - Rate limit Redis theo tenant/IP; health/readiness, request ID, structured log, Prometheus metrics.
-- Docker Compose local, cấu hình Nginx/Grafana/Prometheus và workflow CI.
+- Docker Compose local, cấu hình Nginx/Grafana/Prometheus và workflow CI/CD.
 - G01: operator credentials/audience/session/DB role riêng; plan/subscription/branding và quota nguyên tử.
 - G01: signed private storage upload/confirm/download, SMTP delivery state có mã hóa/reconcile; scheduler, DLQ/replay/retention và queue-loss recovery.
 - G02: cấp tài khoản, default password hashes, OTP/first login/reset, profile/avatar, import/export XLSX nguyên tử tối đa 10.000 dòng, actor audit và phiên nhiều tab.
@@ -39,6 +39,10 @@ Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard 
 ## Triển khai EC2
 
 Xem [triển khai SaaS trên EC2 và kết nối Vercel](deploy/ec2/README.md). Cấu hình production dùng Compose project, database, volumes, mật khẩu và Nginx vhost riêng để chạy cùng instance với backend EStude cũ.
+
+Push `main` chạy CI, publish image SaaS lên GHCR rồi deploy EC2, sao lưu và migrate
+database trước khi khởi động phiên bản mới. Pull request/nhánh khác chỉ chạy CI.
+Cần cấu hình [GitHub Secrets cho CD](deploy/ec2/README.md#cicd-github-actions) trước lần push đầu tiên.
 
 ## Chạy local
 

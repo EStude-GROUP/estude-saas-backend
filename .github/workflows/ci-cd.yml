@@ -1,0 +1,153 @@
+name: Go SaaS backend CI/CD
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: go-saas-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Formatting
+        run: test -z "$(gofmt -l cmd internal migrations tests)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./cmd/...
+      - name: Deployment failure-path tests
+        run: bash scripts/test-ec2-deploy.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: scripts/g01/tooling/package-lock.json
+      - run: npm ci --prefix scripts/g01/tooling --ignore-scripts --no-audit --no-fund
+      - name: PDF extraction runtime
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils util-linux
+      - run: docker compose -f compose.test.yml build postgres
+      - run: bash scripts/test-g01.sh
+      - run: node --check scripts/g02/browser.cjs
+      - run: node --check scripts/g03/browser.cjs
+      - run: node --check scripts/g04/browser.cjs
+      - run: node --check scripts/g12/browser.cjs
+      - run: node --check scripts/g11/browser.cjs
+      - run: node --check scripts/g10/browser.cjs
+      - run: node --check scripts/g09/browser.cjs
+      - run: node --check scripts/g08/browser.cjs
+      - run: node --check scripts/g07/browser.cjs
+      - run: node --check scripts/g06/browser.cjs
+      - run: node --check scripts/g05/browser.cjs
+      - run: docker build -t estude-go:local .
+      - run: bash scripts/smoke-container.sh
+      - run: bash scripts/g10/smoke-pdf.sh
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "name=ghcr.io/${OWNER,,}/estude-saas-backend" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish SaaS image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=saas-backend
+          cache-to: type=gha,mode=max,scope=saas-backend
+
+  deploy:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check current main revision
+        id: revision
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          current="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [[ "$current" == "$RELEASE_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipping superseded commit; the newer main run will deploy.'
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy SaaS to EC2
+        if: steps.revision.outputs.current == 'true'
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+          RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+          SSH_PORT="${SSH_PORT:-22}"
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] && ((10#$SSH_PORT > 0 && 10#$SSH_PORT < 65536))
+          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9._/-]+/estude-saas-backend@sha256:[a-f0-9]{64}$ ]]
+          umask 077
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/saas-ssh.XXXXXX")"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh-keygen -y -f "$ssh_dir/key" > /dev/null
+          ssh_options=(-i "$ssh_dir/key" -o BatchMode=yes -o ConnectTimeout=15
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts"
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=10)
+          target="$SSH_USER@$SSH_HOST"
+          release_dir="estude-saas-backend/releases/$RELEASE_ID"
+          ssh "${ssh_options[@]}" -p "$SSH_PORT" "$target" \
+            "umask 077; mkdir -p estude-saas-backend/releases && mkdir '$release_dir'"
+          scp "${ssh_options[@]}" -P "$SSH_PORT" \
+            deploy/ec2/deploy.sh deploy/ec2/compose.yml "$target:$release_dir/"
+          printf '%s' "$REGISTRY_TOKEN" | ssh "${ssh_options[@]}" -p "$SSH_PORT" "$target" \
+            "bash '$release_dir/deploy.sh' '$IMAGE' '$release_dir/compose.yml' '$REGISTRY_USER'"

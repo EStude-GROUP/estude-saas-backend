@@ -109,6 +109,76 @@ Vercel cho các portal. Wildcard một cấp không bao phủ hostname portal ha
 
 ## Vận hành và cập nhật
 
+### CI/CD GitHub Actions
+
+Workflow `.github/workflows/ci.yml` chạy kiểm tra trên mọi push/pull request.
+Khi push **`main`**, chỉ sau khi CI thành công mới publish và deploy. Có thể chạy
+lại từ **Actions → Go SaaS backend CI/CD → Run workflow**, chọn `main`.
+Workflow không deploy pull request/nhánh khác và bỏ qua commit đã bị `main`
+mới hơn thay thế. Các lần chạy cùng nhánh được tuần tự hóa, không hủy deploy
+đang chạy; server còn có `flock` chống chạy trùng với deploy thủ công.
+
+Trong repository **SaaS-Estude/estude-backend**, vào **Settings → Secrets and
+variables → Actions → New repository secret**, thêm:
+
+| Secret | Giá trị |
+| --- | --- |
+| `SSH_HOST` | `56.10.108.71` |
+| `SSH_PORT` | `22` (có thể bỏ, mặc định 22) |
+| `SSH_USER` | `ec2-user` |
+| `SSH_PRIVATE_KEY` | Toàn bộ nội dung file PEM dùng kết nối EC2, gồm dòng BEGIN/END |
+| `SSH_KNOWN_HOSTS` | Dòng public host key bên dưới, đã đối chiếu qua kết nối SSH hiện có |
+
+```text
+56.10.108.71 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILXlLkmvHv+zpvaozE+UtRJOqkYWJUTHREW2Y77cubbA
+```
+
+Host key là khóa công khai của **server**, khác với PEM bí mật. Khi thay server
+hoặc đổi port, xác minh lại host key; không tắt `StrictHostKeyChecking`.
+Security Group cần cho phép runner GitHub kết nối SSH tới EC2. Nếu SSH chỉ cho
+phép IP máy cá nhân thì runner không kết nối được; dùng runner có IP cố định
+hoặc runner tự quản lý phù hợp với cấu hình mạng hiện tại.
+
+Image riêng có tên `ghcr.io/saas-estude/estude-saas-backend:sha-<commit>`; deploy
+bằng **digest bất biến** của image vừa build, không dùng tag `latest`. Workflow
+publish bằng `GITHUB_TOKEN` với `packages: write`, còn job deploy chỉ có
+`packages: read`. Token được truyền qua stdin của SSH, Docker login trong thư
+mục tạm trên EC2 và xóa sau deploy. **Không cần thêm `GHCR_TOKEN` hoặc PAT**.
+Nếu tổ chức hạn chế GitHub Packages, cho repository quyền publish/read package
+này. Xem [tài liệu publish image của GitHub](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images).
+
+Mỗi lần deploy:
+
+1. Chuyển `deploy.sh` và `compose.yml` vào
+   `~/estude-saas-backend/releases/<run-id>-<attempt>/`; giữ `.env`, TLS và Redis
+   config đang có trên server. Kiểm tra Compose, tải image trước khi dừng ứng dụng.
+2. Dừng sáu process SaaS, sao lưu PostgreSQL custom archive và kiểm tra archive
+   bằng `pg_restore --list`. Bản sao Compose và `.env` cũ nằm cùng backup, quyền
+   riêng cho user triển khai. Nếu backup lỗi, bật lại phiên bản cũ.
+3. Chạy `migrate-control` rồi `migrate-tenants` bằng image mới, mỗi lệnh tối đa
+   10 phút. Đây là khoảng bảo trì có gián đoạn API SaaS.
+4. Chỉ đổi `SAAS_IMAGE` trong `.env`, cập nhật Compose rồi khởi động lại `api`,
+   `control`, `worker`, `dispatcher`, `scheduler`, `provisioner` với `--no-deps`.
+   PostgreSQL/Redis, volumes, Nginx và backend Node cũ không được cập nhật.
+5. Kiểm tra readiness API/control nội bộ, image của sáu process, readiness qua
+   HTTPS và health/ID/restart count/Nginx của backend cũ. Thành công mới ghi
+   `deployed-image.txt` trên server.
+
+Nếu migration/startup/readiness lỗi, Actions báo đỏ và giữ backup tại
+`~/estude-saas-backend/backups/release-<run-id>-<attempt>/`. Khi migration đã bắt
+đầu, không tự rollback image hoặc database: schema giữa các tenant có thể đã
+thay đổi. Sửa nguyên nhân rồi chạy lại workflow của `main` hiện tại; nếu cần
+khôi phục dữ liệu, dùng backup trong thời gian bảo trì. Không tự chạy image cũ
+với schema mới. Backup chứa dữ liệu và `.env` bí mật, không đưa vào Git/artifact;
+chuyển bản sao ra nơi lưu trữ riêng và quản lý thời gian giữ theo nhu cầu.
+
+CD không build trên EC2, không chạy `compose down`, không xóa volumes hay prune
+image. Image/backup cũ được giữ để phục hồi; theo dõi dung lượng ổ đĩa sau các
+lần deploy. Cấu hình Nginx/TLS và image PostgreSQL thay đổi bằng quy trình vận
+hành riêng, không tự áp dụng khi push code ứng dụng.
+
+### Kiểm tra thủ công
+
 ```bash
 cd ~/estude-saas-backend
 docker compose ps
