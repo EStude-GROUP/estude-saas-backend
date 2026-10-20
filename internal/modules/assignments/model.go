@@ -26,6 +26,7 @@ type Record struct {
 func record(now time.Time) Record { return Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now} }
 
 type Assignment struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	LessonID              uuid.UUID       `json:"lessonId"`
 	TermID                uuid.UUID       `json:"termId"`
@@ -206,6 +207,9 @@ func (s *Service) teacher(tx *gorm.DB, p identity.Principal, a Assignment, histo
 	var l content.Lesson
 	var top content.Topic
 	var e error
+	if e = academic.CourseSourceTx(tx, p, a.CourseOfferingID, mode); e != nil {
+		return l, top, academic.AssignmentContext{}, e
+	}
 	if history {
 		l, top, e = content.AuthorizeTeacherLessonHistoryTx(tx, p, a.LessonID)
 	} else {
@@ -222,6 +226,9 @@ func (s *Service) active(tx *gorm.DB, p identity.Principal, a Assignment, previe
 	var top content.Topic
 	if p.User.Role != "STUDENT" {
 		return Recipient{}, l, top, a, identity.ErrForbidden
+	}
+	if e := academic.CourseSourceTx(tx, p, a.CourseOfferingID, "READ"); e != nil {
+		return Recipient{}, l, top, a, e
 	}
 	r, e := recipient(tx, a.ID, p.User.ID)
 	if e != nil {
@@ -251,7 +258,7 @@ func (s *Service) item(tx *gorm.DB, p identity.Principal, a Assignment, c academ
 	if a.PublishedAt == nil {
 		return gradebook.Item{}, conflict("Bài tập chưa công bố")
 	}
-	return gradebook.EnsureSourceTx(tx, gradebook.Item{ClassID: c.Class.ID, SubjectID: c.Subject.ID, AcademicYearID: c.Year.ID, TermID: a.TermID, SourceType: "ASSIGNMENT", SourceID: a.ID, Title: a.Title, MaxScore: a.MaxScore, AssessmentPurpose: a.AssessmentPurpose, Status: a.Status, CreatedByID: a.CreatedBy, PublishedAt: *a.PublishedAt}, p.User.ID)
+	return gradebook.EnsureSourceTx(tx, gradebook.Item{CourseOfferingID: a.CourseOfferingID, ClassID: c.Class.ID, SubjectID: c.Subject.ID, AcademicYearID: c.Year.ID, TermID: a.TermID, SourceType: "ASSIGNMENT", SourceID: a.ID, Title: a.Title, MaxScore: a.MaxScore, AssessmentPurpose: a.AssessmentPurpose, Status: a.Status, CreatedByID: a.CreatedBy, PublishedAt: *a.PublishedAt}, p.User.ID)
 }
 
 const Changed = "assignments.changed.v1"

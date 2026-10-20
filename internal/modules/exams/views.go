@@ -38,6 +38,9 @@ func (s *Service) learning(tx *gorm.DB, p identity.Principal, v Exam) (Recipient
 	if !v.Published || v.ArchivedAt != nil || v.DeletedAt != nil {
 		return r, gorm.ErrRecordNotFound
 	}
+	if e := academic.CourseSourceTx(tx, p, v.CourseOfferingID, "LEARN"); e != nil {
+		return r, e
+	}
 	var e error
 	r, e = rec(tx, v.ID, p.User.ID)
 	if e != nil {

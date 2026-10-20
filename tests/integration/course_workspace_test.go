@@ -1,0 +1,460 @@
+package integration
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/assignments"
+	"github.com/EStude-IUH/estude-backend/internal/modules/attendance"
+	"github.com/EStude-IUH/estude-backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
+	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/security"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
+	"github.com/EStude-IUH/estude-backend/migrations"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
+
+// Exercises real restricted-role PostgreSQL policies, HTTP routes, source
+// publishing and recipient snapshots rather than mocking workspace readiness.
+func TestCourseWorkspace(t *testing.T) {
+	dsn := os.Getenv("ESTUDE_TEST_OWNER_URL")
+	if dsn == "" {
+		t.Skip("run ESTUDE_TEST_RUN=TestCourseWorkspace bash scripts/test-g01.sh")
+	}
+	parsed, e := url.Parse(dsn)
+	if e != nil || parsed.Path != "/estude_saas_test" || os.Getenv("ESTUDE_INTEGRATION_ISOLATED") != "1" {
+		t.Fatal("requires isolated fixture")
+	}
+	ctx := context.Background()
+	owner, e := database.Open(dsn)
+	must(t, e)
+	defer database.Close(owner)
+	must(t, tenancy.MigrateControl(ctx, owner))
+	tenant := provision(t, owner, "course-"+uuid.NewString()[:8], "Course school")
+	other := provision(t, owner, "course-other-"+uuid.NewString()[:8], "Other school")
+	runtimeURL := *parsed
+	runtimeURL.User = url.UserPassword("estude_api", "local_api_password")
+	runtime, e := database.Open(runtimeURL.String())
+	must(t, e)
+	defer database.Close(runtime)
+	store := tenancy.NewStore(runtime)
+	cache, _, e := jobs.Redis(os.Getenv("ESTUDE_TEST_REDIS_URL"))
+	must(t, e)
+	defer cache.Close()
+	cfg := config.Config{Environment: "development", JWTSecret: strings.Repeat("course-jwt-", 5), JWTIssuer: "course", JWTAudience: "school", AccessTTL: time.Hour, SessionTTL: time.Hour}
+	auth := &identity.Service{Store: store, Config: cfg, Tokens: security.Tokens{Config: cfg}, ClassProjection: academic.ClassProjection}
+	users := map[string]identity.User{}
+	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+		for name, role := range map[string]string{"teacher1": "TEACHER", "teacher2": "TEACHER", "teacher3": "TEACHER", "student1": "STUDENT", "student2": "STUDENT", "student3": "STUDENT"} {
+			u, err := identity.CreateUser(tx, name, name, password, role)
+			if err != nil {
+				return err
+			}
+			if err = tx.Model(&u).Update("must_change_password", false).Error; err != nil {
+				return err
+			}
+			users[name] = u
+		}
+		return nil
+	}))
+	ps := map[string]identity.Principal{}
+	tokens := map[string]string{}
+	for _, name := range []string{"admin", "teacher1", "teacher2", "teacher3", "student1", "student2", "student3"} {
+		role := "admin"
+		if name != "admin" {
+			role = strings.ToLower(users[name].Role)
+		}
+		l, err := auth.Login(ctx, tenant, role, name, password, "course-test", "127.0.0.1")
+		must(t, err)
+		p, err := auth.Authenticate(ctx, tenant, l.AccessToken)
+		must(t, err)
+		ps[name] = p
+		tokens[name] = l.AccessToken
+	}
+	ac := &academic.Service{Store: store}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	start := now.AddDate(0, -1, 0)
+	mid := now.AddDate(0, 4, 0)
+	end := now.AddDate(0, 10, 0)
+	date := func(d time.Time) string { return d.Format("2006-01-02") }
+	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: g03ptr("Course year"), StartsAt: g03ptr(date(start)), EndsAt: g03ptr(date(end)), Status: g03ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
+	must(t, e)
+	terms, e := ac.Terms(ctx, tenant, ps["admin"], &year.ID)
+	must(t, e)
+	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: g03ptr("ACTIVE")}, false)
+	must(t, e)
+	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("MATH"), Name: g03ptr("Math"), VietnameseName: g03ptr("Toán")}, false)
+	must(t, e)
+	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("12A1"), Name: g03ptr("Lớp 12A1")}, false)
+	must(t, e)
+	for _, name := range []string{"student1", "student2"} {
+		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users[name].ID, false, false)
+		must(t, e)
+	}
+	cs := &content.Service{Store: store}
+	as := &assignments.Service{Store: store}
+	es := &exams.Service{Store: store}
+	gs := &gradebook.Service{Store: store}
+	ats := &attendance.Service{Store: store}
+	prs := &progress.Service{Store: store}
+	qs := &questionbank.Service{Store: store}
+	router := (&httpapi.Server{Config: cfg, DB: runtime, Redis: cache, Tenants: store, Identity: auth, Academic: ac, Content: cs, Assignments: as, Exams: es, Gradebook: gs, Attendance: ats, Progress: prs, QuestionBank: qs}).Router()
+	seq := 0
+	request := func(method, path, actor string, workspace uuid.UUID, body any, want int, out any) {
+		t.Helper()
+		data, _ := json.Marshal(body)
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(data, &fields) == nil {
+			for k, v := range fields {
+				if string(v) == "null" || string(v) == `""` || string(v) == `"00000000-0000-0000-0000-000000000000"` {
+					delete(fields, k)
+				}
+			}
+			data, _ = json.Marshal(fields)
+		}
+		req := httptest.NewRequest(method, "http://school.localhost/api/v1"+path, bytes.NewReader(data))
+		role := strings.ToLower(ps[actor].User.Role)
+		req.Host = role + "." + tenant.Slug + ".localhost"
+		seq++
+		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:3000", seq%250+1)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tokens[actor])
+		if workspace != uuid.Nil {
+			req.Header.Set("X-Course-Offering-ID", workspace.String())
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s %s: %d want %d: %s", method, path, w.Code, want, w.Body)
+		}
+		if out != nil {
+			var envelope struct {
+				Data json.RawMessage `json:"data"`
+			}
+			must(t, json.Unmarshal(w.Body.Bytes(), &envelope))
+			must(t, json.Unmarshal(envelope.Data, out))
+		}
+	}
+	create := func(section, mode string) academic.CourseView {
+		t.Helper()
+		var c academic.CourseView
+		request("POST", "/course-offerings", "admin", uuid.Nil, academic.CourseInput{TermID: term.ID, PrimaryClassID: cl.ID, SubjectID: sub.ID, SectionKey: section, EnrollmentMode: mode}, 201, &c)
+		return c
+	}
+	first := create("GROUP_A", "MANUAL")
+	second := create("GROUP_B", "MANUAL")
+	firstPath := "/course-offerings/" + first.ID.String()
+	secondPath := "/course-offerings/" + second.ID.String()
+	t.Run("old_contract_admin_draft_context_primary_and_members", func(t *testing.T) {
+		if first.Status != "DRAFT" || first.AcademicYearID != year.ID || !first.ReadyForOpen {
+			t.Fatal(first)
+		}
+		request("POST", "/course-offerings", "teacher1", uuid.Nil, academic.CourseInput{TermID: term.ID, PrimaryClassID: cl.ID, SubjectID: sub.ID, EnrollmentMode: "MANUAL"}, 403, nil)
+		request("POST", "/course-offerings", "admin", uuid.Nil, academic.CourseInput{TermID: term.ID, PrimaryClassID: cl.ID, SubjectID: sub.ID, SectionKey: "GROUP_A", EnrollmentMode: "MANUAL"}, 409, nil)
+		request("POST", firstPath+"/open", "admin", uuid.Nil, map[string]any{}, 409, nil)
+		request("POST", firstPath+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", firstPath+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}, 409, nil)
+		request("POST", secondPath+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", firstPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student3"].ID}, 400, nil)
+		request("POST", firstPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student1"].ID}, 200, nil)
+		request("POST", firstPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student1"].ID}, 200, nil)
+		request("POST", secondPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student2"].ID}, 200, nil)
+		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: g03ptr("Toán nhóm A")}, 200, nil)
+		request("POST", firstPath+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", secondPath+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("DELETE", firstPath+"/teachers/"+users["teacher1"].ID.String(), "admin", uuid.Nil, nil, 409, nil)
+		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: g03ptr("Changed")}, 409, nil)
+		request("GET", firstPath, "teacher2", uuid.Nil, nil, 404, nil)
+		request("GET", firstPath, "student2", uuid.Nil, nil, 404, nil)
+	})
+	var topic content.TopicView
+	var lesson content.Lesson
+	t.Run("native_content_and_student_course_cards_are_group_scoped", func(t *testing.T) {
+		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", first.ID, content.Input{SubjectID: sub.ID, Name: g03ptr("Chương 1")}, 201, &topic)
+		// Actual route spelling is asserted rather than calling the service only.
+		if topic.CourseOfferingID == nil || *topic.CourseOfferingID != first.ID {
+			t.Fatal("missing topic workspace", topic)
+		}
+		request("POST", "/teacher/class-topics/"+topic.ID.String()+"/lessons", "teacher1", first.ID, content.Input{Title: g03ptr("Bài 1")}, 201, &lesson)
+		request("PATCH", "/teacher/class-topics/"+topic.ID.String()+"/lifecycle", "teacher1", first.ID, content.Input{Status: "PUBLISHED"}, 200, nil)
+		request("PATCH", "/teacher/lessons/"+lesson.ID.String()+"/lifecycle", "teacher1", first.ID, content.Input{Status: "PUBLISHED"}, 200, nil)
+		request("GET", "/student/lessons/"+lesson.ID.String(), "student1", uuid.Nil, nil, 200, nil)
+		request("GET", "/student/lessons/"+lesson.ID.String(), "student2", uuid.Nil, nil, 404, nil)
+		request("GET", "/teacher/class-topics/"+topic.ID.String()+"/preview", "teacher2", uuid.Nil, nil, 404, nil)
+		var cards []academic.AssignmentView
+		request("GET", "/student/courses", "student1", uuid.Nil, nil, 200, &cards)
+		if len(cards) != 1 || cards[0].CourseOfferingID == nil || *cards[0].CourseOfferingID != first.ID {
+			t.Fatal(cards)
+		}
+		var roster academic.Roster
+		request("GET", "/teacher/assigned-classes/"+cl.ID.String()+"/roster", "teacher1", first.ID, nil, 200, &roster)
+		request("GET", "/teacher/assigned-classes/"+cl.ID.String()+"/roster", "teacher1", uuid.Nil, nil, 200, &roster)
+		if len(roster.Students) != 1 || roster.Students[0].ID != users["student1"].ID {
+			t.Fatal("roster leaked", roster)
+		}
+	})
+	var task assignments.Assignment
+	t.Run("assignment_recipients_gradebooks_attendance_and_progress_use_course", func(t *testing.T) {
+		revision := int64(0)
+		request("POST", "/teacher/lessons/"+lesson.ID.String()+"/assignments", "teacher1", first.ID, assignments.Input{Title: g03ptr("Bài tập nhóm A"), TermID: &term.ID}, 201, &task)
+		revision = task.Revision
+		request("PATCH", "/teacher/assignments/"+task.ID.String()+"/lifecycle", "teacher1", first.ID, assignments.Input{Revision: &revision, Status: "PUBLISHED"}, 200, &task)
+		if task.CourseOfferingID == nil || *task.CourseOfferingID != first.ID {
+			t.Fatal("assignment not scoped")
+		}
+		request("GET", "/student/assignments/"+task.ID.String(), "student2", uuid.Nil, nil, 404, nil)
+		request("POST", "/student/assignments/"+task.ID.String()+"/submissions", "student1", uuid.Nil, assignments.SubmitInput{IdempotencyKey: "course_submission_123456", TextContent: "Bài làm nhóm A", FileIDs: []uuid.UUID{}}, 201, nil)
+		var aBook, bBook gradebook.Book
+		request("POST", "/gradebooks/configure", "admin", first.ID, gradebook.ConfigureInput{CourseOfferingID: &first.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}, 201, &aBook)
+		request("POST", "/gradebooks/configure", "admin", second.ID, gradebook.ConfigureInput{CourseOfferingID: &second.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}, 201, &bBook)
+		if aBook.ID == bBook.ID {
+			t.Fatal("groups share a gradebook")
+		}
+		var session attendance.Session
+		request("POST", "/attendance/classes/"+cl.ID.String()+"/sessions", "teacher1", first.ID, attendance.Create{SubjectID: sub.ID, TermID: term.ID, Date: date(now)}, 201, &session)
+		if session.RecipientCount != 1 || session.CourseOfferingID == nil || *session.CourseOfferingID != first.ID {
+			t.Fatal("attendance roster leaked", session)
+		}
+		request("GET", "/attendance/sessions/"+session.ID.String(), "teacher2", uuid.Nil, nil, 404, nil)
+		request("GET", "/teacher/assigned-classes/"+cl.ID.String()+"/subjects/"+sub.ID.String()+"/progress", "teacher1", first.ID, nil, 200, nil)
+	})
+	t.Run("exam_publish_and_attempts_keep_group_recipients", func(t *testing.T) {
+		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
+		correct := []string{"a"}
+		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: g03ptr("Một cộng không bằng bao nhiêu?"), Type: g03ptr("SINGLE_CHOICE"), Difficulty: g03ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+		must(t, err)
+		var exam exams.Exam
+		request("POST", "/exams", "teacher1", first.ID, exams.Input{CourseOfferingID: &first.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm A", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &exam)
+		request("POST", "/exams/"+exam.ID.String()+"/publish", "teacher1", first.ID, map[string]any{}, 201, &exam)
+		if exam.CourseOfferingID == nil || *exam.CourseOfferingID != first.ID {
+			t.Fatal("missing exam workspace")
+		}
+		request("GET", "/exams/"+exam.ID.String(), "student2", uuid.Nil, nil, 404, nil)
+		request("POST", "/exams/"+exam.ID.String()+"/attempts", "student1", uuid.Nil, map[string]any{}, 201, nil)
+		request("POST", "/exams/"+exam.ID.String()+"/attempts", "student2", uuid.Nil, map[string]any{}, 404, nil)
+	})
+	t.Run("primary_replacement_and_closed_course_revoke_new_learning", func(t *testing.T) {
+		request("POST", firstPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID}, 200, nil)
+		request("GET", "/teacher/class-topics/"+topic.ID.String()+"/preview", "teacher1", uuid.Nil, nil, 404, nil)
+		request("GET", "/teacher/class-topics/"+topic.ID.String()+"/preview", "teacher3", first.ID, nil, 200, nil)
+		request("POST", firstPath+"/close", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("GET", "/student/lessons/"+lesson.ID.String(), "student1", uuid.Nil, nil, 404, nil)
+		var history []academic.CourseView
+		request("GET", "/course-offerings/my-history", "student1", uuid.Nil, nil, 200, &history)
+		if len(history) != 1 || history[0].ID != first.ID {
+			t.Fatal(history)
+		}
+		request("POST", firstPath+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", firstPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID}, 409, nil)
+	})
+	t.Run("class_roster_snapshots_join_leave_history_and_tenant_isolation", func(t *testing.T) {
+		c := create("ALL", "CLASS_ROSTER")
+		base := "/course-offerings/" + c.ID.String()
+		request("POST", base+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", base+"/open", "admin", uuid.Nil, map[string]any{}, 200, &c)
+		if c.ActiveStudentCount != 2 {
+			t.Fatal(c)
+		}
+		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users["student3"].ID, false, false)
+		must(t, e)
+		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users["student1"].ID, false, true)
+		must(t, e)
+		var updated academic.CourseView
+		request("GET", base, "admin", uuid.Nil, nil, 200, &updated)
+		if updated.ActiveStudentCount != 2 {
+			t.Fatal(updated)
+		}
+		_, e = ac.ChangeCourse(ctx, other, ps["admin"], c.ID, uuid.Nil, "close", academic.CourseChange{})
+		if e == nil {
+			t.Fatal("cross tenant command succeeded")
+		}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var n int64
+			if e := tx.Table("course_offering_audits").Where("course_offering_id=?", c.ID).Count(&n).Error; e != nil {
+				return e
+			}
+			if n < 3 {
+				return errors.New("missing audit history")
+			}
+			return nil
+		}))
+	})
+	t.Run("upgrade_legacy_sources_preserves_ids_and_published_snapshots", func(t *testing.T) {
+		schema := "course_upgrade_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+		must(t, owner.Transaction(func(tx *gorm.DB) error {
+			if e := tx.Exec(`CREATE SCHEMA "` + schema + `"`).Error; e != nil {
+				return e
+			}
+			if e := tx.Exec(`SELECT set_config('search_path',?,true)`, `"`+schema+`",pg_catalog,pg_temp`).Error; e != nil {
+				return e
+			}
+			paths, err := fs.Glob(migrations.Files, "tenant/*.sql")
+			if err != nil {
+				return err
+			}
+			for _, path := range paths {
+				if strings.Contains(path, "017_") {
+					continue
+				}
+				body, err := migrations.Files.ReadFile(path)
+				if err != nil {
+					return err
+				}
+				if err = tx.Exec(string(body)).Error; err != nil {
+					return fmt.Errorf("legacy %s: %w", path, err)
+				}
+			}
+			for _, table := range []string{"users", "academic_years", "terms", "subjects", "school_classes", "class_student_enrollments", "class_topics", "lessons", "lms_assignments", "gradebooks", "grade_items", "exams"} {
+				var columns []string
+				if err = tx.Raw(`SELECT column_name FROM information_schema.columns WHERE table_schema=? AND table_name=? ORDER BY ordinal_position`, schema, table).Scan(&columns).Error; err != nil {
+					return err
+				}
+				names := strings.Join(columns, ",")
+				query := `INSERT INTO "` + schema + `".` + table + ` (` + names + `) SELECT ` + names + ` FROM "` + tenant.SchemaName + `".` + table
+				if table == "gradebooks" || table == "grade_items" {
+					query += ` WHERE course_offering_id='` + first.ID.String() + `'`
+				}
+				if err = tx.Exec(query).Error; err != nil {
+					return fmt.Errorf("copy %s: %w", table, err)
+				}
+			}
+			if err = tx.Exec(`INSERT INTO subject_teacher_assignments(id,class_id,subject_id,teacher_id,effective_from,is_active) VALUES(?,?,?,?,now(),true)`, uuid.New(), cl.ID, sub.ID, users["teacher3"].ID).Error; err != nil {
+				return err
+			}
+			body, err := migrations.Files.ReadFile("tenant/017_course_workspaces.sql")
+			if err != nil {
+				return err
+			}
+			if err = tx.Exec(string(body)).Error; err != nil {
+				return fmt.Errorf("upgrade: %w", err)
+			}
+			var count int64
+			if err = tx.Table("lms_assignments").Where("id=? AND course_offering_id IS NOT NULL", task.ID).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 1 {
+				return errors.New("legacy assignment lost identity or workspace")
+			}
+			var baseline assignments.Assignment
+			if err = tx.Table(`"`+tenant.SchemaName+`".lms_assignments`).Where("id=?", task.ID).Take(&baseline).Error; err != nil {
+				return err
+			}
+			var current assignments.Assignment
+			if err = tx.Where("id=?", task.ID).Take(&current).Error; err != nil {
+				return err
+			}
+			if !bytes.Equal(current.PublishedSnapshot, baseline.PublishedSnapshot) {
+				return errors.New("published snapshot was rewritten")
+			}
+			if err = tx.Table("course_topic_scopes").Where("topic_id=?", topic.ID).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 2 {
+				return fmt.Errorf("shared legacy topic lost semester scopes: %d", count)
+			}
+			return nil
+		}))
+		must(t, owner.Exec(`DROP SCHEMA "`+schema+`" CASCADE`).Error)
+	})
+
+	t.Run("create_with_teachers_and_gradebook_is_atomic", func(t *testing.T) {
+		setupClass, err := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("SETUP"), Name: g03ptr("Lớp cấu hình")}, false)
+		must(t, err)
+		input := map[string]any{
+			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
+			"sectionKey": "MAIN", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Toán nâng cao",
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
+			"gradebook": gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true},
+		}
+		counts := func() map[string]int64 {
+			t.Helper()
+			out := map[string]int64{}
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				if _, err := identity.AuthorizeTx(tx, ps["admin"]); err != nil {
+					return err
+				}
+				for _, table := range []string{"course_offerings", "course_teacher_assignments", "course_offering_audits", "gradebooks", "outbox_events"} {
+					var n int64
+					if err := tx.Table(table).Count(&n).Error; err != nil {
+						return err
+					}
+					out[table] = n
+				}
+				return nil
+			}))
+			return out
+		}
+		before := counts()
+		unchanged := func() {
+			t.Helper()
+			for table, n := range counts() {
+				if n != before[table] {
+					t.Fatalf("partial setup retained in %s: %d want %d", table, n, before[table])
+				}
+			}
+		}
+		for _, invalidTeachers := range [][]academic.CourseTeacherInput{
+			{{TeacherID: users["student1"].ID, Role: "PRIMARY_TEACHER"}},
+			{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}},
+			{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}},
+		} {
+			bad := make(map[string]any)
+			for k, v := range input {
+				bad[k] = v
+			}
+			bad["teachers"] = invalidTeachers
+			request("POST", "/course-offerings", "admin", uuid.Nil, bad, 400, nil)
+			unchanged()
+		}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "INVALID", AnnualPeriods: 35}
+		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
+		unchanged()
+		input["gradebook"] = gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true}
+		gs.BeforeCommit = func(*gorm.DB, string) error { return errors.New("setup commit failure") }
+		t.Cleanup(func() { gs.BeforeCommit = nil })
+		request("POST", "/course-offerings", "admin", uuid.Nil, input, 500, nil)
+		gs.BeforeCommit = nil
+		unchanged()
+		var created academic.CourseView
+		request("POST", "/course-offerings", "admin", uuid.Nil, input, 201, &created)
+		if created.DisplayName != "Toán nâng cao" || len(created.ActiveTeachers) != 2 || created.Status != "DRAFT" {
+			t.Fatal(created)
+		}
+		var members struct {
+			Teachers []academic.CourseTeacher `json:"teachers"`
+		}
+		request("GET", "/course-offerings/"+created.ID.String()+"/members", "admin", uuid.Nil, nil, 200, &members)
+		if len(members.Teachers) != 2 {
+			t.Fatal(members)
+		}
+		var view struct {
+			Book *gradebook.Book `json:"book"`
+		}
+		request("GET", fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, created.ID), "admin", uuid.Nil, nil, 200, &view)
+		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "LEGACY" || view.Book.AnnualPeriods != 70 || !view.Book.Specialized {
+			t.Fatal(view.Book)
+		}
+		request("POST", "/course-offerings", "admin", uuid.Nil, input, 409, nil)
+	})
+
+}

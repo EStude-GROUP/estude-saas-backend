@@ -428,39 +428,21 @@ func TestG03Academic(t *testing.T) {
 			return academic.RequireParentTx(tx, users["parent1"].ID, users["student1"].ID)
 		}))
 	})
-	t.Run("all_fifteen_course_routes_stay_paused", func(t *testing.T) {
+	t.Run("course_routes_are_ready_and_unknown_sources_are_not_found", func(t *testing.T) {
 		var readiness map[string]bool
 		call(t, "GET", "/course-offerings/readiness", "admin", nil, 200, &readiness)
-		if readiness["dbPrepared"] || readiness["cutoverReady"] {
-			t.Fatal("course unexpectedly activated")
+		if !readiness["dbPrepared"] || !readiness["cutoverReady"] {
+			t.Fatal("course workspaces not ready")
 		}
 		call(t, "GET", "/course-offerings", "admin", nil, 200, nil)
 		call(t, "GET", "/course-offerings/my-history", "student1", nil, 200, nil)
 		call(t, "GET", "/course-offerings/my-history", "admin", nil, 403, nil)
-		id := uuid.NewString()
-		base := "/course-offerings/" + id
+		base := "/course-offerings/" + uuid.NewString()
 		call(t, "GET", base, "admin", nil, 404, nil)
-		call(t, "GET", base+"/members", "admin", nil, 404, nil)
-		call(t, "POST", "/course-offerings", "admin", map[string]any{"termId": terms[0].ID, "primaryClassId": class.ID, "subjectId": subject.ID, "enrollmentMode": "CLASS_ROSTER"}, 409, nil)
-		call(t, "PATCH", base, "admin", map[string]any{"displayNameOverride": "New name"}, 409, nil)
-		call(t, "POST", base+"/teachers", "admin", map[string]any{"teacherId": users["teacher1"].ID, "role": "PRIMARY_TEACHER"}, 409, nil)
-		call(t, "POST", base+"/primary-teacher", "admin", map[string]any{"teacherId": users["teacher2"].ID}, 409, nil)
-		call(t, "DELETE", base+"/teachers/"+users["teacher1"].ID.String(), "admin", nil, 409, nil)
-		call(t, "POST", base+"/students", "admin", map[string]any{"studentId": users["student1"].ID}, 409, nil)
-		call(t, "DELETE", base+"/students/"+users["student1"].ID.String(), "admin", nil, 409, nil)
-		for _, transition := range []string{"open", "close", "archive"} {
-			call(t, "POST", base+"/"+transition, "admin", map[string]any{}, 409, nil)
+		call(t, "PATCH", base, "admin", map[string]any{"displayNameOverride": "New name"}, 404, nil)
+		for _, action := range []string{"open", "close", "archive"} {
+			call(t, "POST", base+"/"+action, "admin", map[string]any{}, 404, nil)
 		}
-		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
-			var n int64
-			if e := tx.Table("course_offerings").Count(&n).Error; e != nil {
-				return e
-			}
-			if n != 0 {
-				return errors.New("paused writes created rows")
-			}
-			return nil
-		}))
 	})
 	t.Run("concurrent_enrollment_and_parent_decisions_are_serialized", func(t *testing.T) {
 		start := make(chan struct{})
@@ -706,7 +688,7 @@ func TestG03Academic(t *testing.T) {
 		path := "/course-offerings/" + course.ID.String()
 		var view academic.CourseView
 		call(t, "GET", path, "admin", nil, 200, &view)
-		if view.ReadyForOpen || view.SchoolClass.ID != class.ID || view.ActiveStudentCount != 1 {
+		if !view.ReadyForOpen || view.SchoolClass.ID != class.ID || view.ActiveStudentCount != 1 {
 			t.Fatalf("course projection %+v", view)
 		}
 		call(t, "GET", path, "teacher1", nil, 200, nil)

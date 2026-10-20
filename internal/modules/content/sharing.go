@@ -2,6 +2,7 @@ package content
 
 import (
 	"context"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
@@ -17,8 +18,9 @@ type Target struct {
 	TopicName string     `json:"topicName"`
 }
 type AssignInput struct {
-	MaterialIDs []uuid.UUID `json:"materialIds"`
-	Targets     []Target    `json:"targets"`
+	CourseOfferingID *uuid.UUID  `json:"courseOfferingId,omitempty"`
+	MaterialIDs      []uuid.UUID `json:"materialIds"`
+	Targets          []Target    `json:"targets"`
 }
 type AssignResult struct {
 	AssignedCount int `json:"assignedCount"`
@@ -49,6 +51,10 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		out.MaterialCount = len(materials)
 		topics := map[uuid.UUID]bool{}
 		for _, target := range in.Targets {
+			bound, bindErr := academic.BindCourseTx(tx, a, target.ClassID, target.SubjectID, uuid.Nil, in.CourseOfferingID, "PLAN")
+			if bindErr != nil {
+				return bindErr
+			}
 			if e := teacher(tx, a, target.ClassID, target.SubjectID); e != nil {
 				return e
 			}
@@ -73,9 +79,9 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 						return e
 					}
 				} else if validText(target.TopicName, 2, 120) {
-					e = tx.Where("class_id=? AND subject_id=? AND name=?", target.ClassID, target.SubjectID, target.TopicName).Take(&top).Error
+					e = academic.CourseRows(tx, "course_offering_id").Where("class_id=? AND subject_id=? AND name=?", target.ClassID, target.SubjectID, target.TopicName).Take(&top).Error
 					if e == gorm.ErrRecordNotFound {
-						top = Topic{Record: record(), State: state(), ClassID: target.ClassID, SubjectID: target.SubjectID, TeacherID: a.User.ID, Name: target.TopicName}
+						top = Topic{CourseOfferingID: bound, Record: record(), State: state(), ClassID: target.ClassID, SubjectID: target.SubjectID, TeacherID: a.User.ID, Name: target.TopicName}
 						if e = tx.Create(&top).Error; e != nil {
 							return e
 						}

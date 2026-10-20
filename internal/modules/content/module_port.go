@@ -34,6 +34,9 @@ func AuthorizeTeacherLessonHistoryTx(tx *gorm.DB, p identity.Principal, id uuid.
 	if e := tx.First(&t, "id=?", l.TopicID).Error; e != nil {
 		return l, t, e
 	}
+	if e := academic.CourseSourceTx(tx, p, t.CourseOfferingID, "HISTORY"); e != nil {
+		return l, t, e
+	}
 	return l, t, academic.AssignmentHistoryTeacherTx(tx, p, t.ClassID, t.SubjectID)
 }
 func BumpRequirementsTx(tx *gorm.DB, id uuid.UUID) error {

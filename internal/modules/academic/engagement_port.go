@@ -14,6 +14,11 @@ func AttendanceRosterTx(tx *gorm.DB, class uuid.UUID, end time.Time) ([]Enrollme
 	if e := tx.Where("class_id=? AND is_active AND left_at IS NULL AND joined_at<?", class, end).Order("student_id").Find(&rows).Error; e != nil {
 		return nil, nil, e
 	}
+	var filterErr error
+	rows, filterErr = CourseRosterTx(tx, rows)
+	if filterErr != nil {
+		return nil, nil, filterErr
+	}
 	ids := []uuid.UUID{}
 	for _, r := range rows {
 		ids = append(ids, r.StudentID)

@@ -113,6 +113,10 @@ func (s *Service) Makeup(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if !in.Settings.StartsAt.After(s.now()) {
 			return invalid("Lịch thi bù phải ở tương lai")
 		}
+		if in.CourseOfferingID != nil && (root.CourseOfferingID == nil || *in.CourseOfferingID != *root.CourseOfferingID) {
+			return invalid("Thi bù phải giữ lớp môn học của đề gốc")
+		}
+		in.CourseOfferingID = root.CourseOfferingID
 		in.LessonID = root.LessonID
 		in.RequiredForCompletion = g07bool(false)
 		in.CompletionRule = root.CompletionRule

@@ -261,6 +261,21 @@ func (s *Server) Router() *gin.Engine {
 	api.POST("/auth/:portal/login", s.rateLimit(5, "login"), s.login)
 	api.POST("/auth/:portal/refresh-token", s.refresh)
 	protected := api.Group("", s.authenticate())
+	protected.Use(func(c *gin.Context) {
+		raw := c.GetHeader("X-Course-Offering-ID")
+		if raw == "" {
+			raw = c.Query("courseOfferingId")
+		}
+		if raw != "" {
+			id, err := uuid.Parse(raw)
+			if err != nil || id == uuid.Nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+			c.Request = c.Request.WithContext(tenancy.WithCourse(c.Request.Context(), id))
+		}
+		c.Next()
+	})
 	protected.GET("/auth/me", func(c *gin.Context) { Reply(c, 200, principal(c).User) })
 	protected.GET("/auth/sessions", s.sessions)
 	protected.POST("/auth/:portal/logout", s.logout)
@@ -495,7 +510,7 @@ func (s *Server) cors() gin.HandlerFunc {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Vary", "Origin")
 			c.Header("Access-Control-Allow-Credentials", "true")
-			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Tenant-Slug, Idempotency-Key")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Tenant-Slug, Idempotency-Key, X-Course-Offering-ID")
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		}
 		if c.Request.Method == http.MethodOptions {

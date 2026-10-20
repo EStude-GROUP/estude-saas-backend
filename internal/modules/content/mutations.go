@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"encoding/json"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
@@ -13,6 +14,7 @@ import (
 )
 
 type Input struct {
+	CourseOfferingID      *uuid.UUID      `json:"courseOfferingId,omitempty"`
 	SubjectID             uuid.UUID       `json:"subjectId"`
 	Name                  *string         `json:"name"`
 	Title                 *string         `json:"title"`
@@ -87,6 +89,9 @@ func siblings(tx *gorm.DB, kind string, parent, subject uuid.UUID) *gorm.DB {
 	q := tx.Table(table(kind)).Where("deleted_at IS NULL")
 	switch kind {
 	case "topic":
+		if id := academic.WorkCourseID(tx); id != uuid.Nil {
+			return q.Where("class_id=? AND subject_id=? AND (course_offering_id=? OR EXISTS(SELECT 1 FROM course_topic_scopes s WHERE s.topic_id=class_topics.id AND s.course_offering_id=?))", parent, subject, id, id)
+		}
 		return q.Where("class_id=? AND subject_id=?", parent, subject)
 	case "lesson":
 		return q.Where("topic_id=?", parent)
@@ -174,7 +179,11 @@ func (s *Service) Mutate(ctx context.Context, t tenancy.Tenant, p identity.Princ
 				if e = teacher(tx, actor, id, in.SubjectID); e != nil {
 					return e
 				}
-				top = Topic{Record: record(), State: state(), ClassID: id, SubjectID: in.SubjectID, TeacherID: actor.User.ID}
+				bound, bindErr := academic.BindCourseTx(tx, actor, id, in.SubjectID, uuid.Nil, in.CourseOfferingID, "PLAN")
+				if bindErr != nil {
+					return bindErr
+				}
+				top = Topic{Record: record(), State: state(), ClassID: id, SubjectID: in.SubjectID, TeacherID: actor.User.ID, CourseOfferingID: bound}
 			case "lesson":
 				top, e = topic(tx, actor, id, false)
 				if e != nil {
@@ -209,6 +218,9 @@ func (s *Service) Mutate(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			if e != nil {
 				return e
 			}
+		}
+		if e = academic.CourseSourceTx(tx, actor, top.CourseOfferingID, "PLAN"); e != nil {
+			return e
 		}
 		switch kind {
 		case "topic":

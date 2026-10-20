@@ -7,25 +7,26 @@ import (
 )
 
 type Session struct {
-	ID             uuid.UUID        `json:"id"`
-	ClassID        uuid.UUID        `json:"classId"`
-	SubjectID      uuid.UUID        `json:"subjectId"`
-	TermID         uuid.UUID        `json:"termId"`
-	SessionDate    time.Time        `json:"sessionDate"`
-	SlotKey        string           `json:"slotKey"`
-	StartTime      *string          `json:"startTime"`
-	EndTime        *string          `json:"endTime"`
-	Period         *string          `json:"period"`
-	Label          *string          `json:"label"`
-	Status         string           `json:"status"`
-	CreatedBy      uuid.UUID        `json:"createdBy"`
-	FinalizedBy    *uuid.UUID       `json:"finalizedBy"`
-	FinalizedAt    *time.Time       `json:"finalizedAt"`
-	ReopenedCount  int              `json:"reopenedCount"`
-	CreatedAt      time.Time        `json:"createdAt"`
-	UpdatedAt      time.Time        `json:"updatedAt" gorm:"autoUpdateTime:false"`
-	Count          map[string]int64 `json:"_count,omitempty" gorm:"-"`
-	RecipientCount int              `json:"recipientCount,omitempty" gorm:"-"`
+	CourseOfferingID *uuid.UUID       `json:"courseOfferingId,omitempty"`
+	ID               uuid.UUID        `json:"id"`
+	ClassID          uuid.UUID        `json:"classId"`
+	SubjectID        uuid.UUID        `json:"subjectId"`
+	TermID           uuid.UUID        `json:"termId"`
+	SessionDate      time.Time        `json:"sessionDate"`
+	SlotKey          string           `json:"slotKey"`
+	StartTime        *string          `json:"startTime"`
+	EndTime          *string          `json:"endTime"`
+	Period           *string          `json:"period"`
+	Label            *string          `json:"label"`
+	Status           string           `json:"status"`
+	CreatedBy        uuid.UUID        `json:"createdBy"`
+	FinalizedBy      *uuid.UUID       `json:"finalizedBy"`
+	FinalizedAt      *time.Time       `json:"finalizedAt"`
+	ReopenedCount    int              `json:"reopenedCount"`
+	CreatedAt        time.Time        `json:"createdAt"`
+	UpdatedAt        time.Time        `json:"updatedAt" gorm:"autoUpdateTime:false"`
+	Count            map[string]int64 `json:"_count,omitempty" gorm:"-"`
+	RecipientCount   int              `json:"recipientCount,omitempty" gorm:"-"`
 }
 
 func (Session) TableName() string { return "attendance_sessions" }
@@ -77,14 +78,15 @@ type Audit struct {
 func (Audit) TableName() string { return "attendance_audits" }
 
 type Create struct {
-	SubjectID uuid.UUID `json:"subjectId"`
-	TermID    uuid.UUID `json:"termId"`
-	Date      string    `json:"date"`
-	StartTime *string   `json:"startTime"`
-	EndTime   *string   `json:"endTime"`
-	Period    *string   `json:"period"`
-	Label     *string   `json:"label"`
-	Status    string    `json:"status"`
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
+	SubjectID        uuid.UUID  `json:"subjectId"`
+	TermID           uuid.UUID  `json:"termId"`
+	Date             string     `json:"date"`
+	StartTime        *string    `json:"startTime"`
+	EndTime          *string    `json:"endTime"`
+	Period           *string    `json:"period"`
+	Label            *string    `json:"label"`
+	Status           string     `json:"status"`
 }
 type Version struct {
 	ExpectedUpdatedAt     time.Time `json:"expectedUpdatedAt"`

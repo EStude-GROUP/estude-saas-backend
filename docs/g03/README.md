@@ -1,5 +1,7 @@
 # G03 — Học vụ, phân công, ghi danh và phụ huynh
 
+> Cập nhật 20/10/2026: phần CourseOffering tạm dừng ở mốc G03 đã được hoàn thiện và chuyển nguồn trong [Lớp môn học](../course-workspaces.md). Các số liệu nghiệm thu dưới đây mô tả mốc G03 ban đầu.
+
 **Trạng thái: ACCEPTED — 15/10/2026.** Đã nghiệm thu 4 work package, 63 API legacy, 15 model và 10 trang Next.js với [manifest và log kiểm thử](evidence/results.json). [Contract](API.md), [vận hành và ranh giới module](OPERATIONS.md), [nghiệm thu](ACCEPTANCE.md).
 
 | Work package | Phạm vi |

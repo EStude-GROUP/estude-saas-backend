@@ -1,16 +1,16 @@
 package httpapi
 
 import (
-	"encoding/json"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 func RequireAny(keys ...string) gin.HandlerFunc {
@@ -119,16 +119,16 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.GET("/course-offerings/my-history", Require("course_offerings.read"), s.courses("history"))
 	protected.GET("/course-offerings/:id", Require("course_offerings.read"), s.courses("get"))
 	protected.GET("/course-offerings/:id/members", Require("course_offerings.read"), s.courses("members"))
-	protected.POST("/course-offerings", Require("course_offerings.create"), s.pausedCourse("create", "course_offerings.create"))
-	protected.PATCH("/course-offerings/:id", Require("course_offerings.update"), s.pausedCourse("update", "course_offerings.update"))
-	protected.POST("/course-offerings/:id/teachers", Require("course_offerings.assign"), s.pausedCourse("teacher", "course_offerings.assign"))
-	protected.POST("/course-offerings/:id/primary-teacher", Require("course_offerings.assign"), s.pausedCourse("primary", "course_offerings.assign"))
-	protected.DELETE("/course-offerings/:id/teachers/:teacherId", Require("course_offerings.assign"), s.pausedCourse("endTeacher", "course_offerings.assign"))
-	protected.POST("/course-offerings/:id/students", Require("course_offerings.enroll"), s.pausedCourse("enroll", "course_offerings.enroll"))
-	protected.DELETE("/course-offerings/:id/students/:studentId", Require("course_offerings.enroll"), s.pausedCourse("withdraw", "course_offerings.enroll"))
-	protected.POST("/course-offerings/:id/open", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
-	protected.POST("/course-offerings/:id/close", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
-	protected.POST("/course-offerings/:id/archive", Require("course_offerings.lifecycle"), s.pausedCourse("transition", "course_offerings.lifecycle"))
+	protected.POST("/course-offerings", Require("course_offerings.create"), s.courseWrite("create", "course_offerings.create"))
+	protected.PATCH("/course-offerings/:id", Require("course_offerings.update"), s.courseWrite("update", "course_offerings.update"))
+	protected.POST("/course-offerings/:id/teachers", Require("course_offerings.assign"), s.courseWrite("teacher", "course_offerings.assign"))
+	protected.POST("/course-offerings/:id/primary-teacher", Require("course_offerings.assign"), s.courseWrite("primary", "course_offerings.assign"))
+	protected.DELETE("/course-offerings/:id/teachers/:teacherId", Require("course_offerings.assign"), s.courseWrite("endTeacher", "course_offerings.assign"))
+	protected.POST("/course-offerings/:id/students", Require("course_offerings.enroll"), s.courseWrite("enroll", "course_offerings.enroll"))
+	protected.DELETE("/course-offerings/:id/students/:studentId", Require("course_offerings.enroll"), s.courseWrite("withdraw", "course_offerings.enroll"))
+	protected.POST("/course-offerings/:id/open", Require("course_offerings.lifecycle"), s.courseWrite("open", "course_offerings.lifecycle"))
+	protected.POST("/course-offerings/:id/close", Require("course_offerings.lifecycle"), s.courseWrite("close", "course_offerings.lifecycle"))
+	protected.POST("/course-offerings/:id/archive", Require("course_offerings.lifecycle"), s.courseWrite("archive", "course_offerings.lifecycle"))
 }
 func academicFilter(c *gin.Context) (academic.Filter, bool) {
 	f := academic.Filter{Search: strings.TrimSpace(c.Query("search"))}
@@ -439,58 +439,51 @@ func (s *Server) courses(mode string) gin.HandlerFunc {
 		replyResult(c, 200, out, e)
 	}
 }
-func (s *Server) pausedCourse(kind, permission string) gin.HandlerFunc {
+func (s *Server) courseWrite(kind, permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		for _, key := range []string{"id", "teacherId", "studentId"} {
+		id, member := uuid.Nil, uuid.Nil
+		if c.Param("id") != "" {
+			var ok bool
+			id, ok = parseID(c, "id")
+			if !ok {
+				return
+			}
+		}
+		for _, key := range []string{"teacherId", "studentId"} {
 			if c.Param(key) != "" {
-				if _, ok := parseID(c, key); !ok {
+				var ok bool
+				member, ok = parseID(c, key)
+				if !ok {
 					return
 				}
 			}
 		}
-		if c.Request.Method != "DELETE" {
-			var in map[string]json.RawMessage
-			if c.Request.ContentLength != 0 {
-				if !Decode(c, &in) {
-					return
+		if kind == "create" {
+			var in struct {
+				academic.CourseInput
+				Gradebook *gradebook.Policy `json:"gradebook,omitempty"`
+			}
+			if !Decode(c, &in) {
+				return
+			}
+			var setup func(*gorm.DB, identity.Principal, academic.CourseView) error
+			if in.Gradebook != nil {
+				setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView) error {
+					_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: *in.Gradebook})
+					return err
 				}
 			}
-			fields := map[string][]string{"create": {"termId", "primaryClassId", "subjectId", "enrollmentMode", "sectionKey", "displayNameOverride"}, "update": {"displayNameOverride"}, "teacher": {"teacherId", "role"}, "primary": {"teacherId"}, "enroll": {"studentId"}, "transition": {"reason"}}
-			for key, v := range in {
-				allowed := false
-				for _, k := range fields[kind] {
-					allowed = allowed || key == k
-				}
-				var str string
-				if !allowed || json.Unmarshal(v, &str) != nil {
-					HandleError(c, identity.ErrInvalid)
-					return
-				}
-				if strings.HasSuffix(key, "Id") {
-					id, e := uuid.Parse(str)
-					if e != nil || id == uuid.Nil {
-						HandleError(c, identity.ErrInvalid)
-						return
-					}
-				}
-			}
-			required := map[string][]string{"create": {"termId", "primaryClassId", "subjectId", "enrollmentMode"}, "teacher": {"teacherId", "role"}, "primary": {"teacherId"}, "enroll": {"studentId"}}
-			for _, key := range required[kind] {
-				if _, ok := in[key]; !ok {
-					HandleError(c, identity.ErrInvalid)
-					return
-				}
-			}
-			for key, v := range in {
-				var str string
-				_ = json.Unmarshal(v, &str)
-				if key == "enrollmentMode" && str != "CLASS_ROSTER" && str != "MANUAL" || key == "role" && str != "PRIMARY_TEACHER" && str != "CO_TEACHER" || key == "sectionKey" && !regexp.MustCompile(`^[A-Z0-9_-]{1,24}$`).MatchString(str) || key == "displayNameOverride" && (len([]rune(str)) < 1 || len([]rune(str)) > 120) || key == "reason" && (len([]rune(str)) < 3 || len([]rune(str)) > 500) {
-					HandleError(c, identity.ErrInvalid)
-					return
-				}
+			out, err := s.Academic.CreateCourseWithSetup(c.Request.Context(), resolved(c).Tenant, principal(c), in.CourseInput, setup)
+			replyResult(c, 201, out, err)
+			return
+		}
+		var in academic.CourseChange
+		if c.Request.Method != "DELETE" && c.Request.ContentLength != 0 {
+			if !Decode(c, &in) {
+				return
 			}
 		}
-		e := s.Academic.PausedCourseWrite(c.Request.Context(), resolved(c).Tenant, principal(c), permission)
-		replyResult(c, 200, gin.H{}, e)
+		out, err := s.Academic.ChangeCourse(c.Request.Context(), resolved(c).Tenant, principal(c), id, member, kind, in)
+		replyResult(c, 200, out, err)
 	}
 }

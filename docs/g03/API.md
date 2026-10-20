@@ -1,3 +1,5 @@
+> Contract CourseOffering hiện hành từ 20/10/2026: [Lớp môn học](../course-workspaces.md). Các mô tả readiness=false bên dưới là contract G03 ban đầu, đã được thay thế.
+
 # Contract G03
 
 Giữ `/api/v1`, envelope G02, UUID và host tenant từ registry. Permission nhiều khóa là **ANY** theo source; không có role ADMIN bypass permission. Service kiểm lại account/session/quyền trong cùng transaction với mutation. Module không nhận schema hoặc tenant ID từ body.

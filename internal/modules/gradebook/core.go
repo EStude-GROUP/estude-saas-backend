@@ -16,6 +16,7 @@ type Record struct {
 	Revision int64     `json:"revision"`
 }
 type Item struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	GradebookID       *uuid.UUID `json:"gradebookId"`
 	ClassID           uuid.UUID  `json:"classId"`
@@ -141,7 +142,7 @@ func EnsureSourceTx(tx *gorm.DB, in Item, actor uuid.UUID) (Item, error) {
 		return old, e
 	}
 	var book struct{ ID uuid.UUID }
-	if e = tx.Table("gradebooks").Where("class_id=? AND subject_id=? AND term_id=?", in.ClassID, in.SubjectID, in.TermID).Take(&book).Error; e != nil && e != gorm.ErrRecordNotFound {
+	if e = tx.Table("gradebooks").Where("course_offering_id IS NOT DISTINCT FROM ?", in.CourseOfferingID).Where("class_id=? AND subject_id=? AND term_id=?", in.ClassID, in.SubjectID, in.TermID).Take(&book).Error; e != nil && e != gorm.ErrRecordNotFound {
 		return old, e
 	}
 	in.GradebookID = nil
@@ -279,7 +280,10 @@ func RequireSourcesSettledTx(tx *gorm.DB, kind string, ids []uuid.UUID) error {
 // G08 calls this from the authorized configuration transaction. It links existing
 // pending source items without creating an official slot or changing any score.
 func ReconcileConfiguredBookTx(tx *gorm.DB, bookID, actor uuid.UUID) (int, error) {
-	var b struct{ ID, ClassID, SubjectID, TermID uuid.UUID }
+	var b struct {
+		ID, ClassID, SubjectID, TermID uuid.UUID
+		CourseOfferingID               *uuid.UUID
+	}
 	if e := tx.Table("gradebooks").Where("id=?", bookID).Take(&b).Error; e != nil {
 		return 0, e
 	}
@@ -287,7 +291,7 @@ func ReconcileConfiguredBookTx(tx *gorm.DB, bookID, actor uuid.UUID) (int, error
 		return 0, e
 	}
 	var items []Item
-	if e := tx.Where("class_id=? AND subject_id=? AND term_id=? AND gradebook_id IS NULL", b.ClassID, b.SubjectID, b.TermID).Order("id").Find(&items).Error; e != nil {
+	if e := tx.Where("course_offering_id IS NOT DISTINCT FROM ? AND class_id=? AND subject_id=? AND term_id=? AND gradebook_id IS NULL", b.CourseOfferingID, b.ClassID, b.SubjectID, b.TermID).Order("id").Find(&items).Error; e != nil {
 		return 0, e
 	}
 	for _, v := range items {

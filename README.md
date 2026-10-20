@@ -251,3 +251,7 @@ G12 hoàn thiện 5 API legacy cuối, 9 trang trường học, ngưỡng cảnh
 `make test-g12` chạy Go/race, toàn bộ API, hai Next production apps, Chrome và Docker. Local đã nâng control006/tenant015 và sáu process Go, giữ registry/tài khoản/volume. FE vẫn `npm run dev:saas`, API `/api/v1`; SaaS admin `npm run dev` tại project riêng. Xem [contract và vận hành G12](docs/g12/README.md#van-hanh).
 
 Báo cáo nghiệm thu từng giai đoạn không lưu trong Git. README, contract, kiến trúc, kế hoạch và source kiểm thử được giữ; xem [các lệnh kiểm tra](docs/VALIDATION.md) để kiểm source hiện tại.
+
+## Lớp môn học
+
+Luồng tạo nhóm theo lớp/môn/học kỳ, phân công, ghi danh và mở/đóng lớp đã nối với nội dung, bài tập, đề thi, sổ điểm, tiến độ và điểm danh. Cần migration tenant `017_course_workspaces.sql` và frontend cùng phiên bản. Xem [logic đối chiếu source cũ, chuyển dữ liệu và kiểm chứng](docs/course-workspaces.md).

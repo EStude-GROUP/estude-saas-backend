@@ -39,6 +39,7 @@ type State struct {
 	SortOrder      int        `json:"sortOrder"`
 }
 type Topic struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	State
 	ClassID     uuid.UUID `json:"classId"`
@@ -145,7 +146,15 @@ func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if e = GateTx(tx, write); e != nil {
 			return e
 		}
-		return fn(tx, actor)
+		if e = fn(tx, actor); e != nil {
+			return e
+		}
+		if write {
+			if id := academic.WorkCourseID(tx); id != uuid.Nil {
+				return academic.CourseSourceTx(tx, actor, &id, "PLAN")
+			}
+		}
+		return nil
 	})
 }
 func record() Record {
@@ -167,6 +176,9 @@ func topic(tx *gorm.DB, p identity.Principal, id uuid.UUID, student bool) (Topic
 	var v Topic
 	e := tx.Where("id=? AND deleted_at IS NULL", id).Take(&v).Error
 	if e != nil {
+		return v, e
+	}
+	if e = academic.CourseSourceTx(tx, p, v.CourseOfferingID, "READ"); e != nil {
 		return v, e
 	}
 	if student {

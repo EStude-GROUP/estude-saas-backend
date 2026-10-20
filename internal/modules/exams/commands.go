@@ -27,6 +27,7 @@ type ItemInput struct {
 	TopicName   string    `json:"topicName,omitempty"`
 }
 type Input struct {
+	CourseOfferingID      *uuid.UUID  `json:"courseOfferingId,omitempty"`
 	Title                 string      `json:"title"`
 	SubjectID             uuid.UUID   `json:"subjectId"`
 	ClassID               uuid.UUID   `json:"classId"`
@@ -56,6 +57,9 @@ func (s *Service) lesson(tx *gorm.DB, p identity.Principal, v Exam, publish bool
 	l, t, e := content.AuthorizeTeacherLessonTx(tx, p, *v.LessonID)
 	if e != nil {
 		return e
+	}
+	if t.CourseOfferingID != nil && (v.CourseOfferingID == nil || *t.CourseOfferingID != *v.CourseOfferingID) {
+		return invalid("Bài học không thuộc lớp môn học của đề")
 	}
 	if t.ClassID != v.ClassID || t.SubjectID != v.SubjectID || l.Status == "ARCHIVED" || t.Status == "ARCHIVED" {
 		return invalid("Bài học không thuộc lớp/môn hợp lệ")
@@ -101,6 +105,18 @@ func (s *Service) definition(tx *gorm.DB, p identity.Principal, in Input, old *E
 	}
 	if len(in.Questions) > 500 || in.Questions == nil {
 		return v, invalid("Danh sách câu hỏi không hợp lệ")
+	}
+	var bindErr error
+	workspace := in.CourseOfferingID
+	if old != nil && workspace == nil {
+		workspace = old.CourseOfferingID
+	}
+	v.CourseOfferingID, bindErr = academic.BindCourseTx(tx, p, v.ClassID, v.SubjectID, v.TermID, workspace, "PLAN")
+	if bindErr != nil {
+		return v, bindErr
+	}
+	if old != nil && old.CourseOfferingID != nil && (v.CourseOfferingID == nil || *old.CourseOfferingID != *v.CourseOfferingID) {
+		return v, invalid("Không chuyển đề sang lớp môn học khác")
 	}
 	c, e := s.teacher(tx, p, v, "PLAN")
 	if e != nil {
@@ -301,7 +317,7 @@ func (s *Service) ensureItem(tx *gorm.DB, actor uuid.UUID, v Exam) (gradebook.It
 	if root.ArchivedAt != nil || root.DeletedAt != nil {
 		state = "ARCHIVED"
 	}
-	return gradebook.EnsureSourceTx(tx, gradebook.Item{ClassID: root.ClassID, SubjectID: root.SubjectID, AcademicYearID: c.Year.ID, TermID: root.TermID, SourceType: "EXAM", SourceID: root.ID, Title: root.Title, MaxScore: root.TotalPoints, AssessmentPurpose: root.AssessmentPurpose, Status: state, CreatedByID: root.TeacherID, PublishedAt: *root.PublishedAt}, actor)
+	return gradebook.EnsureSourceTx(tx, gradebook.Item{CourseOfferingID: root.CourseOfferingID, ClassID: root.ClassID, SubjectID: root.SubjectID, AcademicYearID: c.Year.ID, TermID: root.TermID, SourceType: "EXAM", SourceID: root.ID, Title: root.Title, MaxScore: root.TotalPoints, AssessmentPurpose: root.AssessmentPurpose, Status: state, CreatedByID: root.TeacherID, PublishedAt: *root.PublishedAt}, actor)
 }
 func (s *Service) Publish(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID) (map[string]any, error) {
 	var out map[string]any

@@ -5,7 +5,7 @@ module.exports=async({admin,context,base})=>{
  const routes=[
  ['/admin/academic-data','/academic-years','Browser 2026–2027'],
  ['/admin/classes','/classes','BROWSER-10A1'],
- ['/admin/course-offerings','/course-offerings/readiness','Chế độ xem trước'],
+ ['/admin/course-offerings','/course-offerings/readiness','Thêm môn cho lớp'],
  ['/admin/parent-student-links','/users/parent-student-links','browser.parent'],
  ['/admin/settings/parent-links','/users/parent-link-settings','Bắt buộc duyệt liên kết'],
  ['/admin/subject-assignments','/subject-teacher-assignments','BROWSER-MATH'],

@@ -19,6 +19,7 @@ type Scope struct {
 	TermID    uuid.UUID `json:"termId"`
 }
 type Book struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	Scope
 	Policy
@@ -53,6 +54,7 @@ type Comment struct {
 func (Comment) TableName() string { return "gradebook_student_comments" }
 
 type ConfigureInput struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Scope
 	Policy
 	Revision int64 `json:"revision"`
@@ -86,6 +88,9 @@ func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Princ
 func bookTx(tx *gorm.DB, id uuid.UUID) (Book, error) {
 	var b Book
 	e := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&b).Error
+	if e == nil && b.CourseOfferingID != nil {
+		e = tx.Exec("SELECT set_config('estude.work_course',?,true)", b.CourseOfferingID.String()).Error
+	}
 	return b, e
 }
 func (s *Service) audit(tx *gorm.DB, b Book, item *Item, p identity.Principal, action, reason string, before, after any) error {
@@ -103,6 +108,9 @@ func (s *Service) audit(tx *gorm.DB, b Book, item *Item, p identity.Principal, a
 	return nil
 }
 func touch(tx *gorm.DB, b Book, p identity.Principal) error {
+	if e := academic.CourseSourceTx(tx, p, b.CourseOfferingID, "GRADE"); e != nil {
+		return e
+	}
 	if _, e := academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "GRADE"); e != nil {
 		return e
 	}
@@ -116,7 +124,31 @@ func validPurpose(v string) bool {
 }
 func (s *Service) Configure(ctx context.Context, t tenancy.Tenant, p identity.Principal, in ConfigureInput) (Book, error) {
 	var out Book
-	e := s.within(ctx, t, p, "academic.update", func(tx *gorm.DB, p identity.Principal) error {
+	err := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		var err error
+		out, err = s.ConfigureTx(tx, p, in)
+		return err
+	})
+	return out, err
+}
+
+// ConfigureTx allows course creation and its gradebook to commit atomically.
+// It keeps the same authorization, locks, validation and audits as Configure.
+func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInput) (Book, error) {
+	var out Book
+	actor, err := identity.AuthorizeTx(tx, p, "academic.update")
+	if err != nil {
+		return out, err
+	}
+	if err = academic.GateTx(tx, false); err != nil {
+		return out, err
+	}
+	if err = content.GateTx(tx, true); err != nil {
+		return out, err
+	}
+	p = actor
+	err = func() error {
+
 		if p.User.Role != "ADMIN" {
 			return identity.ErrForbidden
 		}
@@ -129,10 +161,14 @@ func (s *Service) Configure(ctx context.Context, t tenancy.Tenant, p identity.Pr
 		if in.AnnualPeriods < 35 || in.AnnualPeriods > 1000 || in.AssessmentMode == "COMMENT" && in.Specialized {
 			return invalid("Số tiết hoặc hình thức đánh giá không hợp lệ")
 		}
+		bound, bindErr := academic.BindCourseTx(tx, p, in.ClassID, in.SubjectID, in.TermID, in.CourseOfferingID, "READ")
+		if bindErr != nil {
+			return bindErr
+		}
 		if _, e := academic.GradebookContextTx(tx, p, in.ClassID, in.SubjectID, in.TermID, "READ"); e != nil {
 			return e
 		}
-		err := tx.Where("class_id=? AND subject_id=? AND term_id=?", in.ClassID, in.SubjectID, in.TermID).Take(&out).Error
+		err := academic.CourseRows(tx, "course_offering_id").Where("class_id=? AND subject_id=? AND term_id=?", in.ClassID, in.SubjectID, in.TermID).Take(&out).Error
 		if err != nil && err != gorm.ErrRecordNotFound {
 			return err
 		}
@@ -179,6 +215,7 @@ func (s *Service) Configure(ctx context.Context, t tenancy.Tenant, p identity.Pr
 			out.Record = Record{ID: uuid.New()}
 			out.CreatedAt = time.Now().UTC()
 		}
+		out.CourseOfferingID = bound
 		out.Scope = in.Scope
 		out.Policy = in.Policy
 		out.PolicyVersion = 1
@@ -191,8 +228,8 @@ func (s *Service) Configure(ctx context.Context, t tenancy.Tenant, p identity.Pr
 			return e
 		}
 		return s.audit(tx, out, nil, p, "GRADEBOOK_CONFIGURED", "", before, out)
-	})
-	return out, e
+	}()
+	return out, err
 }
 func project(b Book, items []Item, mappings []Mapping, grades []Grade, student uuid.UUID) Marks {
 	m := EmptyMarks(b.Policy)
@@ -259,17 +296,20 @@ func (s *Service) Get(ctx context.Context, t tenancy.Tenant, p identity.Principa
 	return out, e
 }
 func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[string]any, error) {
+	if _, e := academic.BindCourseTx(tx, p, scope.ClassID, scope.SubjectID, scope.TermID, nil, "READ"); e != nil {
+		return nil, e
+	}
 	c, e := academic.GradebookContextTx(tx, p, scope.ClassID, scope.SubjectID, scope.TermID, "READ")
 	if e != nil {
 		return nil, e
 	}
 	var b Book
-	e = tx.Where("class_id=? AND subject_id=? AND term_id=?", scope.ClassID, scope.SubjectID, scope.TermID).Take(&b).Error
+	e = academic.CourseRows(tx, "course_offering_id").Where("class_id=? AND subject_id=? AND term_id=?", scope.ClassID, scope.SubjectID, scope.TermID).Take(&b).Error
 	if e != nil && e != gorm.ErrRecordNotFound {
 		return nil, e
 	}
 	var pending int64
-	if e = tx.Model(&Item{}).Where("class_id=? AND subject_id=? AND term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", scope.ClassID, scope.SubjectID, scope.TermID).Count(&pending).Error; e != nil {
+	if e = academic.CourseRows(tx, "course_offering_id").Model(&Item{}).Where("class_id=? AND subject_id=? AND term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", scope.ClassID, scope.SubjectID, scope.TermID).Count(&pending).Error; e != nil {
 		return nil, e
 	}
 	rows, us, e := academic.GradebookRosterTx(tx, scope.ClassID)

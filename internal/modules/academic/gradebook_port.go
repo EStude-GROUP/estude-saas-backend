@@ -20,6 +20,11 @@ func GradebookContextTx(tx *gorm.DB, p identity.Principal, class, subject, term 
 	return AssignmentContextTx(tx, class, subject, term, mode, time.Now().UTC())
 }
 func GradebookEnrollmentTx(tx *gorm.DB, class, student uuid.UUID, current bool) error {
+	if current {
+		if e := CourseStudentTx(tx, student); e != nil {
+			return e
+		}
+	}
 	q := tx.Model(&Enrollment{}).Where("class_id=? AND student_id=?", class, student)
 	if current {
 		q = q.Where("is_active AND left_at IS NULL")
@@ -71,6 +76,13 @@ func StudentGradeHistoryTx(tx *gorm.DB, p identity.Principal, student uuid.UUID)
 		}
 		for _, a := range assignments {
 			out.Permitted = append(out.Permitted, AcademicScope{ClassID: a.ClassID, SubjectID: a.SubjectID})
+		}
+		var courses []Course
+		if e := tx.Where("EXISTS(SELECT 1 FROM course_teacher_assignments a WHERE a.course_offering_id=course_offerings.id AND a.teacher_id=? AND a.effective_to IS NULL) AND EXISTS(SELECT 1 FROM course_enrollments en WHERE en.course_offering_id=course_offerings.id AND en.student_id=?)", p.User.ID, student).Find(&courses).Error; e != nil {
+			return out, e
+		}
+		for _, c := range courses {
+			out.Permitted = append(out.Permitted, AcademicScope{ClassID: c.PrimaryClassID, SubjectID: c.SubjectID})
 		}
 		var home []Homeroom
 		if e := tx.Where("teacher_id=? AND is_active AND ended_at IS NULL", p.User.ID).Find(&home).Error; e != nil {
@@ -154,6 +166,11 @@ func GradebookRosterTx(tx *gorm.DB, class uuid.UUID) ([]Enrollment, []identity.U
 	rows := []Enrollment{}
 	if e := tx.Where("class_id=?", class).Order("student_id,joined_at DESC").Find(&rows).Error; e != nil {
 		return nil, nil, e
+	}
+	var filterErr error
+	rows, filterErr = CourseRosterTx(tx, rows)
+	if filterErr != nil {
+		return nil, nil, filterErr
 	}
 	ids := []uuid.UUID{}
 	for _, r := range rows {

@@ -31,7 +31,12 @@ type ProgressTopic struct {
 func ProgressContentTx(tx *gorm.DB, class, subject, student uuid.UUID, now time.Time) ([]ProgressTopic, error) {
 	topics := []Topic{}
 	out := []ProgressTopic{}
-	if e := tx.Where("class_id=? AND subject_id=? AND deleted_at IS NULL", class, subject).Order("sort_order,id").Find(&topics).Error; e != nil {
+	q := tx.Where("class_id=? AND subject_id=? AND deleted_at IS NULL", class, subject)
+	q = q.Where("(course_offering_id IS NULL OR EXISTS(SELECT 1 FROM course_enrollments en WHERE en.course_offering_id=class_topics.course_offering_id AND en.student_id=? AND en.status='ACTIVE'))", student)
+	if id := academic.WorkCourseID(tx); id != uuid.Nil {
+		q = q.Where("(course_offering_id=? OR EXISTS(SELECT 1 FROM course_topic_scopes s WHERE s.topic_id=class_topics.id AND s.course_offering_id=?))", id, id)
+	}
+	if e := q.Order("sort_order,id").Find(&topics).Error; e != nil {
 		return out, e
 	}
 	for _, t := range topics {

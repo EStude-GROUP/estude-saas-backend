@@ -79,10 +79,15 @@ func courseViewTx(tx *gorm.DB, row Course) (CourseView, error) {
 			return out, e
 		}
 	}
-	out.DisplayName = out.Subject.VietnameseName + " - " + out.SchoolClass.Name + " - " + out.Term.Name
+	name := out.Subject.VietnameseName
+	if name == "" {
+		name = out.Subject.Name
+	}
+	out.DisplayName = name + " - " + out.SchoolClass.Name + " - " + out.Term.Name
 	if row.DisplayNameOverride != nil {
 		out.DisplayName = *row.DisplayNameOverride
 	}
+	out.ReadyForOpen = true
 	if e := tx.Where("course_offering_id=? AND effective_to IS NULL", row.ID).Find(&out.ActiveTeachers).Error; e != nil {
 		return out, e
 	}
@@ -112,7 +117,7 @@ func (s *Service) Courses(ctx context.Context, t tenancy.Tenant, p identity.Prin
 	var out any
 	e := s.within(ctx, t, p, false, []string{"course_offerings.read"}, func(tx *gorm.DB, actor identity.Principal) error {
 		if mode == "readiness" {
-			out = map[string]bool{"dbPrepared": false, "cutoverReady": false}
+			out = map[string]bool{"dbPrepared": true, "cutoverReady": true}
 			return nil
 		}
 		if mode == "get" || mode == "members" {
@@ -199,12 +204,4 @@ func (s *Service) Courses(ctx context.Context, t tenancy.Tenant, p identity.Prin
 		return nil
 	})
 	return out, e
-}
-func (s *Service) PausedCourseWrite(ctx context.Context, t tenancy.Tenant, p identity.Principal, permission string) error {
-	return s.within(ctx, t, p, true, []string{permission}, func(_ *gorm.DB, actor identity.Principal) error {
-		if actor.User.Role != "ADMIN" {
-			return identity.ErrForbidden
-		}
-		return conflict("Course chưa được chuẩn bị trên DB; không cho phép ghi")
-	})
 }

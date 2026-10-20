@@ -87,6 +87,7 @@ func decodeQuestions(raw json.RawMessage) ([]Question, error) {
 }
 
 type Exam struct {
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	TeacherID             uuid.UUID       `json:"teacherId"`
 	ClassID               uuid.UUID       `json:"classId"`
@@ -252,6 +253,9 @@ func (s *Service) teacher(tx *gorm.DB, p identity.Principal, v Exam, mode string
 	}
 	if v.DeletedAt != nil {
 		return out, gorm.ErrRecordNotFound
+	}
+	if e := academic.CourseSourceTx(tx, p, v.CourseOfferingID, mode); e != nil {
+		return out, e
 	}
 	if e := academic.AssignmentHistoryTeacherTx(tx, p, v.ClassID, v.SubjectID); e != nil {
 		return out, e

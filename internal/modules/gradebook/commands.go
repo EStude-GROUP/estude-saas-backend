@@ -78,7 +78,7 @@ func (s *Service) CreateManual(ctx context.Context, t tenancy.Tenant, p identity
 		if !validPurpose(in.AssessmentPurpose) {
 			return invalid("Mục đích không hợp lệ")
 		}
-		out = Item{Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + uuid.NewString(), Title: in.Title, MaxScore: Quantize(in.MaxScore), AssessmentPurpose: in.AssessmentPurpose, Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
+		out = Item{CourseOfferingID: b.CourseOfferingID, Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + uuid.NewString(), Title: in.Title, MaxScore: Quantize(in.MaxScore), AssessmentPurpose: in.AssessmentPurpose, Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
 		if e = tx.Create(&out).Error; e != nil {
 			return e
 		}
@@ -314,7 +314,7 @@ func (s *Service) SaveRecords(ctx context.Context, t tenancy.Tenant, p identity.
 			if e != nil {
 				return e
 			}
-			i := Item{Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + id.String() + ":" + key, Title: key, MaxScore: 10, AssessmentPurpose: "REGULAR", Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
+			i := Item{CourseOfferingID: b.CourseOfferingID, Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + id.String() + ":" + key, Title: key, MaxScore: 10, AssessmentPurpose: "REGULAR", Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
 			if e = tx.Create(&i).Error; e != nil {
 				return e
 			}

@@ -38,6 +38,18 @@ func AssignmentContextTx(tx *gorm.DB, class, subject, term uuid.UUID, mode strin
 	if out.Term.AcademicYearID != out.Year.ID {
 		return out, invalid("Học kỳ không thuộc năm học của lớp")
 	}
+	if courseID := WorkCourseID(tx); courseID != uuid.Nil {
+		var course Course
+		if e = tx.Where("id=?", courseID).Take(&course).Error; e != nil {
+			return out, e
+		}
+		if course.TermID != term || course.PrimaryClassID != class || course.SubjectID != subject {
+			return out, invalid("Nội dung không thuộc lớp môn học đã chọn")
+		}
+		if mode != "READ" && (course.Status == "ARCHIVED" || mode != "GRADE" && course.Status == "CLOSED" || mode == "LEARN" && course.Status != "OPEN") {
+			return out, conflict("Lớp môn học không còn cho phép thao tác này")
+		}
+	}
 	if mode == "READ" {
 		return out, nil
 	}
@@ -66,6 +78,11 @@ func AssignmentRosterTx(tx *gorm.DB, class uuid.UUID, at time.Time) ([]Enrollmen
 	e := tx.Where("class_id=? AND joined_at<=? AND (left_at IS NULL OR left_at>?)", class, at, at).Order("student_id").Find(&rows).Error
 	if e != nil {
 		return nil, nil, e
+	}
+	var filterErr error
+	rows, filterErr = CourseRosterTx(tx, rows)
+	if filterErr != nil {
+		return nil, nil, filterErr
 	}
 	ids := []uuid.UUID{}
 	for _, r := range rows {

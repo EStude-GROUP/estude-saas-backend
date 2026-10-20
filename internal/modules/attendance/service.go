@@ -142,6 +142,10 @@ func (s *Service) Create(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		}
 		now := time.Now().UTC().Truncate(time.Millisecond)
 		out = Session{ID: uuid.New(), ClassID: class, SubjectID: in.SubjectID, TermID: candidates[0].ID, SessionDate: time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC), SlotKey: key, StartTime: in.StartTime, EndTime: in.EndTime, Period: in.Period, Label: in.Label, Status: in.Status, CreatedBy: p.User.ID, CreatedAt: now, UpdatedAt: now}
+		out.CourseOfferingID, e = academic.BindCourseTx(tx, p, class, in.SubjectID, out.TermID, in.CourseOfferingID, "PLAN")
+		if e != nil {
+			return e
+		}
 		if e = writable(tx, out, "PLAN"); e != nil {
 			return e
 		}
@@ -184,6 +188,9 @@ func load(tx *gorm.DB, p identity.Principal, id uuid.UUID, lock bool) (Session, 
 		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	if e := q.Take(&row, "id=?", id).Error; e != nil {
+		return row, e
+	}
+	if e := academic.CourseSourceTx(tx, p, row.CourseOfferingID, "READ"); e != nil {
 		return row, e
 	}
 	return row, scope(tx, p, row.ClassID, row.SubjectID)

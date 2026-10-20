@@ -109,6 +109,39 @@ func (s *Service) Roster(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			}
 		}
 		out, e = rosterTx(tx, id, nowUTC())
+		if e == nil && teacher {
+			courseID := tenancy.CourseID(ctx)
+			var broad int64
+			if e = tx.Raw(`SELECT (SELECT count(*) FROM class_teacher_assignments WHERE class_id=? AND teacher_id=? AND ended_at IS NULL)+(SELECT count(*) FROM subject_teacher_assignments WHERE class_id=? AND teacher_id=? AND effective_to IS NULL)`, id, actor.User.ID, id, actor.User.ID).Scan(&broad).Error; e != nil {
+				return e
+			}
+			if courseID != uuid.Nil || broad == 0 {
+				q := tx.Model(&CourseEnrollment{}).Joins("JOIN course_offerings c ON c.id=course_enrollments.course_offering_id").Where("c.primary_class_id=? AND course_enrollments.status='ACTIVE'", id)
+				if courseID != uuid.Nil {
+					if e = CourseSourceTx(tx, actor, &courseID, "READ"); e != nil {
+						return e
+					}
+					q = q.Where("course_offering_id=?", courseID)
+				} else {
+					q = q.Where("EXISTS(SELECT 1 FROM course_teacher_assignments a WHERE a.course_offering_id=c.id AND a.teacher_id=? AND a.effective_to IS NULL)", actor.User.ID)
+				}
+				var ids []uuid.UUID
+				if e = q.Pluck("student_id", &ids).Error; e != nil {
+					return e
+				}
+				allowed := map[uuid.UUID]bool{}
+				for _, student := range ids {
+					allowed[student] = true
+				}
+				students := []Member{}
+				for _, m := range out.Students {
+					if allowed[m.ID] {
+						students = append(students, m)
+					}
+				}
+				out.Students = students
+			}
+		}
 		return e
 	})
 	return out, e
@@ -242,6 +275,9 @@ func (s *Service) ClassMember(ctx context.Context, t tenancy.Tenant, p identity.
 			return audit(tx, actor, classID, "class.member.changed")
 		}
 		row := out.(Enrollment)
+		if e := syncCourseRosterTx(tx, actor, row); e != nil {
+			return e
+		}
 		revision := 1
 		if row.LeftAt != nil {
 			revision = 2
@@ -259,9 +295,12 @@ type AssignmentInput struct {
 }
 type AssignmentView struct {
 	Assignment
-	Teacher     UserSummary `json:"teacher" gorm:"-"`
-	Subject     Subject     `json:"subject" gorm:"-"`
-	SchoolClass Class       `json:"schoolClass" gorm:"-"`
+	CourseOfferingID *uuid.UUID  `json:"courseOfferingId,omitempty" gorm:"-"`
+	Term             *Term       `json:"term,omitempty" gorm:"-"`
+	CourseStatus     string      `json:"courseStatus,omitempty" gorm:"-"`
+	Teacher          UserSummary `json:"teacher" gorm:"-"`
+	Subject          Subject     `json:"subject" gorm:"-"`
+	SchoolClass      Class       `json:"schoolClass" gorm:"-"`
 }
 
 func assignmentViewTx(tx *gorm.DB, row Assignment) (AssignmentView, error) {
@@ -436,6 +475,16 @@ func RequireTeacherTx(tx *gorm.DB, teacherID, classID, subjectID uuid.UUID, at t
 	if n > 0 {
 		return nil
 	}
+	native := tx.Model(&CourseTeacher{}).Joins("JOIN course_offerings c ON c.id=course_teacher_assignments.course_offering_id").Where("teacher_id=? AND c.primary_class_id=? AND effective_from<=? AND (effective_to IS NULL OR effective_to>?)", teacherID, classID, at, at)
+	if subjectID != uuid.Nil {
+		native = native.Where("c.subject_id=?", subjectID)
+	}
+	if e := native.Count(&n).Error; e != nil {
+		return e
+	}
+	if n > 0 {
+		return nil
+	}
 	if subjectID == uuid.Nil {
 		if e := tx.Model(&Homeroom{}).Where("teacher_id=? AND class_id=? AND assigned_at<=? AND (ended_at IS NULL OR ended_at>?)", teacherID, classID, at, at).Count(&n).Error; e != nil {
 			return e
@@ -518,15 +567,17 @@ func RequireCurrentTeacherTx(tx *gorm.DB, teacherID, classID, subjectID uuid.UUI
 
 type TeacherClass struct {
 	Class
-	IsHomeroomTeacher bool      `json:"isHomeroomTeacher"`
-	Subjects          []Subject `json:"subjects"`
-	StudentCount      int64     `json:"studentCount"`
+	CourseOfferingID  *uuid.UUID `json:"courseOfferingId,omitempty"`
+	CourseTermID      *uuid.UUID `json:"courseTermId,omitempty"`
+	IsHomeroomTeacher bool       `json:"isHomeroomTeacher"`
+	Subjects          []Subject  `json:"subjects"`
+	StudentCount      int64      `json:"studentCount"`
 }
 
 func teacherClassesTx(tx *gorm.DB, teacherID uuid.UUID) ([]TeacherClass, error) {
 	out := []TeacherClass{}
 	var classes []Class
-	if e := tx.Where(`is_active AND deleted_at IS NULL AND (EXISTS(SELECT 1 FROM class_teacher_assignments a WHERE a.class_id=school_classes.id AND a.teacher_id=? AND a.ended_at IS NULL) OR EXISTS(SELECT 1 FROM subject_teacher_assignments a JOIN subjects s ON s.id=a.subject_id AND s.is_active AND s.deleted_at IS NULL WHERE a.class_id=school_classes.id AND a.teacher_id=? AND a.effective_to IS NULL))`, teacherID, teacherID).Order("code,id").Find(&classes).Error; e != nil {
+	if e := tx.Where(`is_active AND deleted_at IS NULL AND (EXISTS(SELECT 1 FROM class_teacher_assignments a WHERE a.class_id=school_classes.id AND a.teacher_id=? AND a.ended_at IS NULL) OR EXISTS(SELECT 1 FROM subject_teacher_assignments a JOIN subjects s ON s.id=a.subject_id AND s.is_active AND s.deleted_at IS NULL WHERE a.class_id=school_classes.id AND a.teacher_id=? AND a.effective_to IS NULL) OR EXISTS(SELECT 1 FROM course_teacher_assignments a JOIN course_offerings c ON c.id=a.course_offering_id WHERE c.primary_class_id=school_classes.id AND c.status<>'ARCHIVED' AND a.teacher_id=? AND a.effective_to IS NULL))`, teacherID, teacherID, teacherID).Order("code,id").Find(&classes).Error; e != nil {
 		return out, e
 	}
 	for _, c := range classes {
@@ -539,7 +590,7 @@ func teacherClassesTx(tx *gorm.DB, teacherID uuid.UUID) ([]TeacherClass, error) 
 		if e := tx.Model(&Enrollment{}).Where("class_id=? AND left_at IS NULL", c.ID).Count(&v.StudentCount).Error; e != nil {
 			return out, e
 		}
-		if e := tx.Where(`is_active AND deleted_at IS NULL AND EXISTS(SELECT 1 FROM subject_teacher_assignments a WHERE a.subject_id=subjects.id AND a.class_id=? AND a.teacher_id=? AND a.effective_to IS NULL)`, c.ID, teacherID).Order("name,id").Find(&v.Subjects).Error; e != nil {
+		if e := tx.Where(`is_active AND deleted_at IS NULL AND EXISTS(SELECT 1 FROM subject_teacher_assignments a WHERE a.subject_id=subjects.id AND a.class_id=? AND a.teacher_id=? AND a.effective_to IS NULL) OR is_active AND deleted_at IS NULL AND EXISTS(SELECT 1 FROM course_teacher_assignments a JOIN course_offerings c ON c.id=a.course_offering_id WHERE c.subject_id=subjects.id AND c.primary_class_id=? AND c.status<>'ARCHIVED' AND a.teacher_id=? AND a.effective_to IS NULL)`, c.ID, teacherID, c.ID, teacherID).Order("name,id").Find(&v.Subjects).Error; e != nil {
 			return out, e
 		}
 		out = append(out, v)
@@ -555,6 +606,35 @@ func (s *Service) TeacherClasses(ctx context.Context, t tenancy.Tenant, p identi
 		rows, e := teacherClassesTx(tx, actor.User.ID)
 		if e != nil {
 			return e
+		}
+		if courseID := tenancy.CourseID(ctx); courseID != uuid.Nil {
+			if e = CourseSourceTx(tx, actor, &courseID, "READ"); e != nil {
+				return e
+			}
+			var c Course
+			if e = tx.Where("id=?", courseID).Take(&c).Error; e != nil {
+				return e
+			}
+			scoped := []TeacherClass{}
+			for _, row := range rows {
+				if row.ID != c.PrimaryClassID {
+					continue
+				}
+				row.CourseOfferingID = &c.ID
+				row.CourseTermID = &c.TermID
+				subjects := []Subject{}
+				for _, sub := range row.Subjects {
+					if sub.ID == c.SubjectID {
+						subjects = append(subjects, sub)
+					}
+				}
+				row.Subjects = subjects
+				if e = tx.Model(&CourseEnrollment{}).Where("course_offering_id=? AND status='ACTIVE'", courseID).Count(&row.StudentCount).Error; e != nil {
+					return e
+				}
+				scoped = append(scoped, row)
+			}
+			rows = scoped
 		}
 		out = rows
 		if id != nil {

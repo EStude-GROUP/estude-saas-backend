@@ -79,7 +79,7 @@ func (s *Service) officialTx(tx *gorm.DB, h academic.StudentHistory, student uui
 	for _, c := range h.Classes {
 		subIDs := map[uuid.UUID]bool{}
 		var books []Book
-		if e := tx.Where("class_id=?", c.ID).Find(&books).Error; e != nil {
+		if e := tx.Where("class_id=? AND (course_offering_id IS NULL OR EXISTS(SELECT 1 FROM course_enrollments e WHERE e.course_offering_id=gradebooks.course_offering_id AND e.student_id=?))", c.ID, student).Order("created_at,id").Find(&books).Error; e != nil {
 			return nil, e
 		}
 		for _, b := range books {

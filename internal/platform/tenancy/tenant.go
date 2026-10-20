@@ -130,6 +130,13 @@ func (s *Store) Within(ctx context.Context, tenant Tenant, fn func(*gorm.DB) err
 		if err := CheckSchema(tx, "tenant", current.SchemaName); err != nil {
 			return err
 		}
+		course := ""
+		if id := CourseID(ctx); id != uuid.Nil {
+			course = id.String()
+		}
+		if err := tx.Exec(`SELECT set_config('estude.request_course', ?, true), set_config('estude.work_course', ?, true), set_config('estude.actor_id','',true), set_config('estude.actor_role','',true)`, course, course).Error; err != nil {
+			return err
+		}
 		return fn(tx)
 	})
 }

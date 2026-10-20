@@ -78,6 +78,9 @@ func (s *Service) Topics(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		}
 		rows := []Topic{}
 		q := tx.Where("class_id=? AND deleted_at IS NULL", classID)
+		if id := academic.WorkCourseID(tx); id != uuid.Nil {
+			q = q.Where("(course_offering_id=? OR EXISTS(SELECT 1 FROM course_topic_scopes s WHERE s.topic_id=class_topics.id AND s.course_offering_id=?))", id, id)
+		}
 		if subjectID != uuid.Nil {
 			q = q.Where("subject_id=?", subjectID)
 		}
@@ -85,6 +88,11 @@ func (s *Service) Topics(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			return e
 		}
 		for _, r := range rows {
+			if e := academic.CourseSourceTx(tx, a, r.CourseOfferingID, "READ"); e == gorm.ErrRecordNotFound {
+				continue
+			} else if e != nil {
+				return e
+			}
 			_, e := academic.ContentContextTx(tx, a, r.ClassID, r.SubjectID, student)
 			if e == gorm.ErrRecordNotFound {
 				continue
@@ -158,7 +166,11 @@ func (s *Service) Courses(ctx context.Context, t tenancy.Tenant, p identity.Prin
 		}
 		topics := []TopicView{}
 		rows := []Topic{}
-		if e = tx.Where("class_id=? AND subject_id=? AND deleted_at IS NULL", class, subject).Order("sort_order,id").Find(&rows).Error; e != nil {
+		q := tx.Where("class_id=? AND subject_id=? AND deleted_at IS NULL", class, subject)
+		if id := academic.WorkCourseID(tx); id != uuid.Nil {
+			q = q.Where("(course_offering_id=? OR EXISTS(SELECT 1 FROM course_topic_scopes s WHERE s.topic_id=class_topics.id AND s.course_offering_id=?))", id, id)
+		}
+		if e = q.Order("sort_order,id").Find(&rows).Error; e != nil {
 			return e
 		}
 		for _, r := range rows {

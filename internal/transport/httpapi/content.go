@@ -179,7 +179,7 @@ func (s *Server) contentMutation(kind, action string) gin.HandlerFunc {
 			if kind == "topic" {
 				fields += " name"
 				if action == "create" {
-					fields += " subjectId"
+					fields += " subjectId courseOfferingId"
 				}
 			} else {
 				fields += " title requiredForCompletion"

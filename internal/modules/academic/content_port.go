@@ -9,6 +9,21 @@ import (
 // ContentContextTx checks current scope in the caller's transaction.
 func ContentContextTx(tx *gorm.DB, p identity.Principal, classID, subjectID uuid.UUID, student bool) (AssignmentView, error) {
 	var out AssignmentView
+	var native *uuid.UUID
+	if id := WorkCourseID(tx); id != uuid.Nil {
+		native = &id
+	}
+	bound, bindErr := BindCourseTx(tx, p, classID, subjectID, uuid.Nil, native, "READ")
+	if bindErr != nil {
+		return out, bindErr
+	}
+	if bound != nil {
+		var c Course
+		if e := tx.Where("id=?", *bound).Take(&c).Error; e != nil {
+			return out, e
+		}
+		return courseAssignmentViewTx(tx, p, c, student)
+	}
 	c, e := requireClass(tx, classID)
 	if e != nil {
 		return out, e
@@ -47,11 +62,41 @@ func ContentContextTx(tx *gorm.DB, p identity.Principal, classID, subjectID uuid
 }
 func ContentCoursesTx(tx *gorm.DB, p identity.Principal, student bool) ([]AssignmentView, error) {
 	out := []AssignmentView{}
+	var native []Course
+	q := tx.Model(&Course{})
+	if student {
+		q = q.Where("status='OPEN' AND EXISTS(SELECT 1 FROM course_enrollments e WHERE e.course_offering_id=course_offerings.id AND e.student_id=? AND e.status='ACTIVE')", p.User.ID)
+	} else if p.User.Role == "TEACHER" {
+		q = q.Where("status<>'ARCHIVED' AND EXISTS(SELECT 1 FROM course_teacher_assignments a WHERE a.course_offering_id=course_offerings.id AND a.teacher_id=? AND a.effective_to IS NULL)", p.User.ID)
+	}
+	if e := q.Order("created_at DESC,id").Find(&native).Error; e != nil {
+		return out, e
+	}
+	for _, c := range native {
+		v, e := courseAssignmentViewTx(tx, p, c, student)
+		if e == gorm.ErrRecordNotFound {
+			continue
+		}
+		if e != nil {
+			return out, e
+		}
+		out = append(out, v)
+	}
+	if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+		return out, e
+	}
 	var rows []Assignment
 	if e := tx.Where("effective_from<=? AND (effective_to IS NULL OR effective_to>?)", nowUTC(), nowUTC()).Order("class_id,subject_id").Find(&rows).Error; e != nil {
 		return out, e
 	}
 	for _, r := range rows {
+		var n int64
+		if e := tx.Model(&Course{}).Where("primary_class_id=? AND subject_id=?", r.ClassID, r.SubjectID).Count(&n).Error; e != nil {
+			return out, e
+		}
+		if n > 0 {
+			continue
+		}
 		v, e := ContentContextTx(tx, p, r.ClassID, r.SubjectID, student)
 		if e == nil {
 			out = append(out, v)
@@ -88,6 +133,9 @@ func ContentSubjectTx(tx *gorm.DB, id uuid.UUID) (Subject, error) {
 
 func ContentEnrollmentTx(tx *gorm.DB, student, class uuid.UUID) (Enrollment, error) {
 	var v Enrollment
+	if e := CourseStudentTx(tx, student); e != nil {
+		return v, e
+	}
 	e := tx.Where("student_id=? AND class_id=? AND joined_at<=? AND (left_at IS NULL OR left_at>?)", student, class, nowUTC(), nowUTC()).Take(&v).Error
 	return v, e
 }

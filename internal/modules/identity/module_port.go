@@ -15,6 +15,9 @@ func AuthorizeTx(tx *gorm.DB, p Principal, anyOf ...string) (Principal, error) {
 	if err != nil {
 		return p, err
 	}
+	if err = tx.Exec(`SELECT set_config('estude.actor_id',?,true),set_config('estude.actor_role',?,true)`, live.User.ID.String(), live.User.Role).Error; err != nil {
+		return p, err
+	}
 	if len(anyOf) == 0 {
 		return live, nil
 	}

@@ -192,6 +192,12 @@ func (s *Service) Save(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		if e != nil {
 			return e
 		}
+		if action == "create" {
+			out.CourseOfferingID, e = academic.BindCourseTx(tx, a, top.ClassID, top.SubjectID, out.TermID, top.CourseOfferingID, "PLAN")
+			if e != nil {
+				return e
+			}
+		}
 		if action == "create" || action == "lifecycle" && in.Status == "PUBLISHED" {
 			if l.Status == "ARCHIVED" || top.Status == "ARCHIVED" {
 				return conflict("Khôi phục nội dung cha trước khi công bố")
