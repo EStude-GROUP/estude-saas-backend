@@ -427,7 +427,7 @@ func (s *Server) authenticate() gin.HandlerFunc {
 		}
 		c.Set("principal", p)
 		if p.User.RequiresFirstLoginSetup {
-			allowed := map[string]bool{"/api/v1/auth/me": true, "/api/v1/auth/sessions": true, "/api/v1/auth/:portal/logout": true, "/api/v1/auth/:portal/logout-all": true, "/api/v1/auth/:portal/sessions/:sessionId": true, "/api/v1/auth/student/first-login/request-otp": true, "/api/v1/auth/student/first-login/complete": true}
+			allowed := map[string]bool{"/api/v1/auth/me": true, "/api/v1/auth/sessions": true, "/api/v1/auth/:portal/logout": true, "/api/v1/auth/:portal/logout-all": true, "/api/v1/auth/:portal/sessions/:sessionId": true, "/api/v1/auth/:portal/first-login/request-otp": true, "/api/v1/auth/:portal/first-login/complete": true}
 			if !allowed[c.FullPath()] {
 				Fail(c, 403, "Cần hoàn tất xác thực email và đổi mật khẩu lần đầu")
 				return

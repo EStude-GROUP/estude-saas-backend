@@ -100,10 +100,8 @@ func TestG03Academic(t *testing.T) {
 			if e != nil {
 				return e
 			}
-			if role == "STUDENT" {
-				if e = tx.Model(&user).Update("must_change_password", false).Error; e != nil {
-					return e
-				}
+			if e = tx.Model(&user).Update("must_change_password", false).Error; e != nil {
+				return e
 			}
 			users[name] = user
 		}

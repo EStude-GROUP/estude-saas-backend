@@ -34,6 +34,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
+	"github.com/EStude-IUH/estude-backend/migrations"
 	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
@@ -136,6 +137,10 @@ func TestG02Identity(t *testing.T) {
 	account := func(role, name string) identity.User {
 		u, e := service.CreateAccount(ctx, a, admin, identity.CreateInput{FullName: "Test " + name, AccountName: name, Role: role})
 		must(t, e)
+		// These fixtures exercise post-setup account operations.
+		if role != "STUDENT" {
+			must(t, owner.Exec(`UPDATE "`+a.SchemaName+`".users SET must_change_password=false WHERE id=?`, u.ID).Error)
+		}
 		return u
 	}
 	setEmail := func(user identity.User, email string) {
@@ -176,7 +181,7 @@ func TestG02Identity(t *testing.T) {
 		if strings.Contains(w.Body.String(), password) || strings.Contains(w.Body.String(), "argon2") {
 			t.Fatal("settings leaked credentials")
 		}
-		w = request("PATCH", "/users/default-password-settings", login.AccessToken, map[string]string{"teacherDefaultPassword": "weak"}, a)
+		w = request("PATCH", "/users/default-password-settings", login.AccessToken, map[string]string{"teacherDefaultPassword": ""}, a)
 		check(t, w, 400)
 		for _, role := range []string{"TEACHER", "STUDENT", "PARENT"} {
 			w = request("POST", "/users", login.AccessToken, map[string]any{"fullName": "Test " + role, "accountName": strings.ToLower(role) + ".main", "role": role}, a)
@@ -186,10 +191,12 @@ func TestG02Identity(t *testing.T) {
 			switch role {
 			case "TEACHER":
 				teacher = u
+				must(t, owner.Exec(`UPDATE "`+a.SchemaName+`".users SET must_change_password=false WHERE id=?`, u.ID).Error)
 			case "STUDENT":
 				student = u
 			case "PARENT":
 				parent = u
+				must(t, owner.Exec(`UPDATE "`+a.SchemaName+`".users SET must_change_password=false WHERE id=?`, u.ID).Error)
 			}
 		}
 		w = request("POST", "/auth/student/register", "", map[string]string{}, a)
@@ -860,6 +867,140 @@ func TestG02Identity(t *testing.T) {
 			t.Fatal("export interpreted user text as formula", v, f)
 		}
 	})
+	t.Run("simple_defaults_require_strong_first_login_for_all_roles", func(t *testing.T) {
+		tenant := provision(t, owner, "g02-setup-"+uuid.NewString()[:8], "First login")
+		adminLogin, e := service.Login(ctx, tenant, "admin", "admin", password, "setup", "127.0.0.1")
+		must(t, e)
+		w := request("PATCH", "/users/default-password-settings", adminLogin.AccessToken, map[string]string{
+			"teacherDefaultPassword": "111111", "studentDefaultPassword": "111111", "parentDefaultPassword": "111111",
+		}, tenant)
+		check(t, w, 200)
+		if strings.Contains(w.Body.String(), "111111") || strings.Contains(w.Body.String(), "argon2") {
+			t.Fatal("settings leaked temporary credentials")
+		}
+		for _, role := range []string{"teacher", "student", "parent"} {
+			t.Run(role, func(t *testing.T) {
+				w := request("POST", "/users", adminLogin.AccessToken, map[string]string{
+					"fullName": "Setup " + role, "accountName": "setup." + role, "role": strings.ToUpper(role),
+				}, tenant)
+				check(t, w, 201)
+				initial, err := service.Login(ctx, tenant, role, "setup."+role, "111111", "setup", "127.0.0.1")
+				must(t, err)
+				if !initial.User.RequiresFirstLoginSetup {
+					t.Fatal("initial login bypassed mandatory setup")
+				}
+				rotated, err := service.Refresh(ctx, tenant, role, initial.RefreshToken)
+				must(t, err)
+				if !rotated.User.RequiresFirstLoginSetup {
+					t.Fatal("refresh bypassed mandatory setup")
+				}
+				p, err := service.Authenticate(ctx, tenant, rotated.AccessToken)
+				must(t, err)
+				check(t, request("GET", "/auth/me", rotated.AccessToken, nil, tenant), 200)
+				check(t, request("GET", "/permissions/me", rotated.AccessToken, nil, tenant), 403)
+				check(t, request("PATCH", "/auth/profile", rotated.AccessToken, map[string]string{"fullName": "Bypass"}, tenant), 403)
+				check(t, request("PATCH", "/auth/"+role+"/change-password", rotated.AccessToken, map[string]string{
+					"currentPassword": "111111", "newPassword": "NewPassword123!", "confirmNewPassword": "NewPassword123!",
+				}, tenant), 403)
+				other := "parent"
+				if role == other {
+					other = "teacher"
+				}
+				email := role + "@setup.example.test"
+				if _, err := service.RequestOTP(ctx, tenant, other, "", email, &p); !errors.Is(err, identity.ErrForbidden) {
+					t.Fatal("accepted cross-portal OTP request", err)
+				}
+				w = request("POST", "/auth/"+role+"/first-login/request-otp", rotated.AccessToken, map[string]string{"email": email}, tenant)
+				check(t, w, 200)
+				var challenge identity.OTPRequested
+				decode(w, &challenge)
+				var delivery mailer.Delivery
+				must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+					return tx.Where("recipient=? AND status='PENDING'", email).Take(&delivery).Error
+				}))
+				must(t, mails.Deliver(ctx, tenant, delivery.ID))
+				mailMu.Lock()
+				code := strings.Split(messages[email], ": ")[1]
+				mailMu.Unlock()
+				input := identity.ConfirmOTPInput{ChallengeID: challenge.ChallengeID, Code: code, Email: email, NewPassword: "111111", ConfirmNewPassword: "111111"}
+				if err := service.ConfirmOTP(ctx, tenant, role, input, &p); !errors.Is(err, identity.ErrInvalid) {
+					t.Fatal("accepted weak chosen password", err)
+				}
+				input.NewPassword, input.ConfirmNewPassword = "ChosenPassword123!", "ChosenPassword123!"
+				if err := service.ConfirmOTP(ctx, tenant, other, input, &p); !errors.Is(err, identity.ErrInvalid) {
+					t.Fatal("accepted cross-portal setup", err)
+				}
+				w = request("POST", "/auth/"+role+"/first-login/complete", rotated.AccessToken, input, tenant)
+				check(t, w, 200)
+				if !strings.Contains(w.Header().Get("Set-Cookie"), "Max-Age=0") {
+					t.Fatal("setup did not clear the portal session cookie")
+				}
+				check(t, request("GET", "/auth/me", rotated.AccessToken, nil, tenant), 401)
+				if _, err := service.Login(ctx, tenant, role, "setup."+role, "111111", "setup", "127.0.0.1"); !errors.Is(err, identity.ErrCredentials) {
+					t.Fatal("default credential remained usable", err)
+				}
+				fresh, err := service.Login(ctx, tenant, role, "setup."+role, input.NewPassword, "setup", "127.0.0.1")
+				must(t, err)
+				if fresh.User.RequiresFirstLoginSetup || fresh.User.EmailVerifiedAt == nil {
+					t.Fatal("setup state was not persisted")
+				}
+				check(t, request("GET", "/permissions/me", fresh.AccessToken, nil, tenant), 200)
+				check(t, request("PATCH", "/auth/"+role+"/change-password", fresh.AccessToken, map[string]string{
+					"currentPassword": input.NewPassword, "newPassword": "111111", "confirmNewPassword": "111111",
+				}, tenant), 400)
+			})
+		}
+		t.Run("migration_preserves_changed_passwords", func(t *testing.T) {
+			script, err := migrations.Files.ReadFile("tenant/016_first_login_all_roles.sql")
+			must(t, err)
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				var defaults identity.DefaultSettings
+				if err := tx.Take(&defaults).Error; err != nil {
+					return err
+				}
+				now := time.Now().UTC()
+				for _, role := range []string{"TEACHER", "PARENT"} {
+					for _, scenario := range []string{"never", "default", "changed", "completed"} {
+						u, err := identity.CreateUser(tx, "Legacy "+scenario, strings.ToLower(role)+".legacy."+scenario, password, role)
+						if err != nil {
+							return err
+						}
+						changes := map[string]any{"must_change_password": false}
+						if scenario != "never" {
+							changes["last_login_at"] = now
+						}
+						if scenario == "default" || scenario == "completed" {
+							hash := defaults.TeacherDefaultPasswordHash
+							if role == "PARENT" {
+								hash = defaults.ParentDefaultPasswordHash
+							}
+							changes["password_hash"] = *hash
+						}
+						if scenario == "completed" {
+							changes["first_login_completed_at"] = now
+						}
+						if err := tx.Model(&u).Updates(changes).Error; err != nil {
+							return err
+						}
+					}
+				}
+				return tx.Exec(string(script)).Error
+			}))
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				var users []identity.User
+				if err := tx.Where("account_name LIKE '%legacy%' OR role='ADMIN'").Find(&users).Error; err != nil {
+					return err
+				}
+				for _, u := range users {
+					expected := strings.HasSuffix(u.AccountName, ".never") || strings.HasSuffix(u.AccountName, ".default")
+					if u.RequiresFirstLoginSetup != expected {
+						t.Errorf("unexpected migrated setup state for %s", u.AccountName)
+					}
+				}
+				return nil
+			}))
+		})
+	})
 	if os.Getenv("ESTUDE_G02_BROWSER") == "1" {
 		t.Run("chrome_four_portals_and_cross_tab_ui", func(t *testing.T) {
 			uiTenant := provision(t, owner, "g02-ui-"+uuid.NewString()[:8], "G02 Browser")
@@ -867,7 +1008,7 @@ func TestG02Identity(t *testing.T) {
 			must(t, e)
 			uiAdmin, e := service.Authenticate(ctx, uiTenant, uiLogin.AccessToken)
 			must(t, e)
-			_, e = service.DefaultSettings(ctx, uiTenant, uiAdmin, map[string]string{"teacherDefaultPassword": password, "studentDefaultPassword": password, "parentDefaultPassword": password})
+			_, e = service.DefaultSettings(ctx, uiTenant, uiAdmin, map[string]string{"teacherDefaultPassword": "111111", "studentDefaultPassword": "111111", "parentDefaultPassword": "111111"})
 			must(t, e)
 			for _, role := range []string{"TEACHER", "PARENT", "STUDENT"} {
 				u, err := service.CreateAccount(ctx, uiTenant, uiAdmin, identity.CreateInput{FullName: "Browser " + role, AccountName: "browser." + strings.ToLower(role), Role: role})
@@ -922,7 +1063,7 @@ func TestG02Identity(t *testing.T) {
 				if recipient == "" {
 					recipient = "browser.student@example.test"
 				}
-				if !containsString([]string{"browser.student@example.test", "browser.parent@example.test"}, recipient) {
+				if !containsString([]string{"browser.student@example.test", "browser.teacher@example.test", "browser.parent@example.test"}, recipient) {
 					w.WriteHeader(400)
 					return
 				}

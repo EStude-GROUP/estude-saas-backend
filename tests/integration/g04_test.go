@@ -454,8 +454,11 @@ func TestG04Content(t *testing.T) {
 			t.Fatal("duplicate event side effect", revision)
 		}
 		must(t, store.Within(ctx, b, func(tx *gorm.DB) error {
-			_, e := identity.CreateUser(tx, "B Teacher", "b.teacher", password, "TEACHER")
-			return e
+			u, e := identity.CreateUser(tx, "B Teacher", "b.teacher", password, "TEACHER")
+			if e != nil {
+				return e
+			}
+			return tx.Model(&u).Update("must_change_password", false).Error
 		}))
 		bLogin, e := auth.Login(ctx, b, "teacher", "b.teacher", password, "g04", "127.0.0.1")
 		must(t, e)

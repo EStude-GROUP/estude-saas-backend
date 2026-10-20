@@ -36,6 +36,22 @@ func HashPassword(value string) (string, error) {
 	if !ValidPassword(value) {
 		return "", fmt.Errorf("password must have 8–128 bytes, uppercase, lowercase, digit and special character")
 	}
+	return hashPassword(value)
+}
+
+// Default passwords are temporary credentials, replaced during first-login setup.
+func ValidDefaultPassword(value string) bool {
+	return strings.TrimSpace(value) != "" && len(value) <= 128
+}
+
+func HashDefaultPassword(value string) (string, error) {
+	if !ValidDefaultPassword(value) {
+		return "", fmt.Errorf("default password must be nonblank and at most 128 bytes")
+	}
+	return hashPassword(value)
+}
+
+func hashPassword(value string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err

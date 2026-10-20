@@ -72,10 +72,10 @@ func (s *Service) DefaultSettings(ctx context.Context, t tenancy.Tenant, p Princ
 	changes := map[string]any{}
 	for k, v := range patch {
 		column, ok := map[string]string{"teacherDefaultPassword": "teacher_default_password_hash", "studentDefaultPassword": "student_default_password_hash", "parentDefaultPassword": "parent_default_password_hash"}[k]
-		if !ok || !security.ValidPassword(v) {
+		if !ok || !security.ValidDefaultPassword(v) {
 			return out, ErrInvalid
 		}
-		hash, err := security.HashPassword(v)
+		hash, err := security.HashDefaultPassword(v)
 		if err != nil {
 			return out, err
 		}
@@ -128,7 +128,7 @@ func preparedUser(in CreateInput, hash string) (User, error) {
 	if len([]rune(in.FullName)) < 2 || len([]rune(in.FullName)) > 150 || !accountPattern.MatchString(in.AccountName) || !createRole(in.Role) || !validStatus(in.Status) {
 		return User{}, ErrInvalid
 	}
-	return User{ID: uuid.New(), FullName: in.FullName, AccountName: in.AccountName, Role: in.Role, Status: in.Status, PasswordHash: hash, MustChangePassword: in.Role == "STUDENT", RequiresFirstLoginSetup: in.Role == "STUDENT", AssignedClasses: []any{}, Keyword: searchKeyword(in.FullName, in.AccountName)}, nil
+	return User{ID: uuid.New(), FullName: in.FullName, AccountName: in.AccountName, Role: in.Role, Status: in.Status, PasswordHash: hash, MustChangePassword: true, RequiresFirstLoginSetup: true, AssignedClasses: []any{}, Keyword: searchKeyword(in.FullName, in.AccountName)}, nil
 }
 func defaultHash(tx *gorm.DB, role string) (string, error) {
 	x, err := settings(tx)

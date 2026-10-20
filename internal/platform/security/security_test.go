@@ -29,6 +29,23 @@ func TestPasswordHashAndVerify(t *testing.T) {
 	}
 }
 
+func TestDefaultPasswordPolicyIsSeparate(t *testing.T) {
+	for _, value := range []string{"111111", "a", strings.Repeat("1", 128)} {
+		hash, err := HashDefaultPassword(value)
+		if err != nil || !VerifyPassword(hash, value) || VerifyPassword(hash, value+"x") {
+			t.Fatalf("default password did not round-trip: %v", err)
+		}
+		if _, err := HashPassword(value); err == nil {
+			t.Fatal("default password policy weakened user-chosen passwords")
+		}
+	}
+	for _, value := range []string{"", " \t\n", strings.Repeat("1", 129)} {
+		if _, err := HashDefaultPassword(value); err == nil {
+			t.Fatal("accepted blank or oversized default password")
+		}
+	}
+}
+
 func TestJWTRejectsCrossTenantAndUntrustedClaims(t *testing.T) {
 	cfg := config.Config{JWTSecret: strings.Repeat("s", 32), JWTIssuer: "test", JWTAudience: "web", AccessTTL: time.Minute}
 	tokens := Tokens{Config: cfg}

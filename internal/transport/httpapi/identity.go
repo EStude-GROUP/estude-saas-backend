@@ -20,8 +20,8 @@ func (s *Server) identityRoutes(api, protected *gin.RouterGroup) {
 	api.POST("/auth/:portal/password-reset/request", s.rateLimit(10, "otp-request"), s.requestOTP)
 	api.POST("/auth/:portal/password-reset/confirm", s.rateLimit(10, "otp-confirm"), s.confirmOTP)
 	api.GET("/auth/avatars/:userId", s.avatar)
-	protected.POST("/auth/student/first-login/request-otp", s.rateLimit(5, "first-login-otp"), s.firstLoginRequest)
-	protected.POST("/auth/student/first-login/complete", s.rateLimit(10, "first-login-confirm"), s.firstLoginComplete)
+	protected.POST("/auth/:portal/first-login/request-otp", s.rateLimit(5, "first-login-otp"), s.firstLoginRequest)
+	protected.POST("/auth/:portal/first-login/complete", s.rateLimit(10, "first-login-confirm"), s.firstLoginComplete)
 	protected.PATCH("/auth/:portal/change-password", s.changePassword)
 	protected.PATCH("/auth/profile", s.updateProfile)
 	protected.POST("/auth/profile/avatar", s.updateAvatar)
@@ -93,6 +93,9 @@ func (s *Server) confirmOTP(c *gin.Context) {
 	replyResult(c, 200, gin.H{}, err)
 }
 func (s *Server) firstLoginRequest(c *gin.Context) {
+	if !s.validPortal(c) {
+		return
+	}
 	var in struct {
 		Email string `json:"email"`
 	}
@@ -100,18 +103,20 @@ func (s *Server) firstLoginRequest(c *gin.Context) {
 		return
 	}
 	p := principal(c)
-	out, err := s.Identity.RequestOTP(c.Request.Context(), resolved(c).Tenant, "student", "", in.Email, &p)
+	out, err := s.Identity.RequestOTP(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), "", in.Email, &p)
 	replyResult(c, 200, out, err)
 }
 func (s *Server) firstLoginComplete(c *gin.Context) {
+	if !s.validPortal(c) {
+		return
+	}
 	var in identity.ConfirmOTPInput
 	if !Decode(c, &in) {
 		return
 	}
 	p := principal(c)
-	err := s.Identity.ConfirmOTP(c.Request.Context(), resolved(c).Tenant, "student", in, &p)
+	err := s.Identity.ConfirmOTP(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), in, &p)
 	if err == nil {
-		c.Params = append(c.Params, gin.Param{Key: "portal", Value: "student"})
 		s.clearCookie(c)
 	}
 	replyResult(c, 200, gin.H{}, err)

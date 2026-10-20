@@ -66,7 +66,7 @@ func (s *Service) RequestOTP(ctx context.Context, t tenancy.Tenant, portal, acco
 	purpose := "RESET_PASSWORD"
 	scope := strings.ToLower(strings.TrimSpace(account))
 	if p != nil {
-		if portal != "student" || p.User.Role != "STUDENT" {
+		if !createRole(p.User.Role) || PortalRole(portal) != p.User.Role {
 			return result, ErrForbidden
 		}
 		var valid bool
@@ -204,7 +204,7 @@ func (s *Service) ConfirmOTP(ctx context.Context, t tenancy.Tenant, portal strin
 	if p != nil {
 		var valid bool
 		email, valid = normalizedEmail(in.Email)
-		if !valid || portal != "student" {
+		if !valid || !createRole(p.User.Role) || PortalRole(portal) != p.User.Role {
 			return ErrInvalid
 		}
 		purpose = "FIRST_LOGIN"

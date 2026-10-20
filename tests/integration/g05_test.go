@@ -718,8 +718,11 @@ func TestG05Assignments(t *testing.T) {
 			t.Fatal("recipient history deletable")
 		}
 		must(t, store.Within(ctx, b, func(tx *gorm.DB) error {
-			_, e := identity.CreateUser(tx, "Foreign teacher", "foreign.teacher", password, "TEACHER")
-			return e
+			u, e := identity.CreateUser(tx, "Foreign teacher", "foreign.teacher", password, "TEACHER")
+			if e != nil {
+				return e
+			}
+			return tx.Model(&u).Update("must_change_password", false).Error
 		}))
 		login, e := auth.Login(ctx, b, "teacher", "foreign.teacher", password, "g05", "127.0.0.1")
 		must(t, e)
