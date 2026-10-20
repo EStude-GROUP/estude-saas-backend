@@ -68,6 +68,8 @@ Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn
 
 SaaS admin hỗ trợ sửa tên trường, subdomain và tên miền gốc tại **Quản lý → Thông tin trường** qua `GET/PUT /api/platform/v1/tenants/:tenantId/profile`. Cần migration control `008_tenant_profiles`; sau khi migrate, chạy các service Go cùng phiên bản. Thay đổi có revision, audit trước/sau và cập nhật bốn địa chỉ portal trong một transaction, giữ nguyên UUID/schema và dữ liệu học tập. Địa chỉ cũ ngừng truy cập sau khi lưu; DNS/HTTPS và domain frontend được cấu hình riêng trước khi chuyển.
 
+SaaS Admin tự refresh access token 15 phút trong phiên 7 ngày. Cần migration control `009_operator_refresh` và cập nhật backend/frontend admin; phiên cũ cần đăng nhập lại một lần để nhận refresh cookie. Xem [luồng phiên quản trị](docs/saas-console/README.md).
+
 Popup quản lý trường dùng một nút **Lưu thay đổi** ở chân popup. Frontend gửi các nhóm đã sửa qua `PUT /api/platform/v1/tenants/:tenantId` (`profile`, `settings`, `subscription`, `status`, `renewal` tùy chọn). Backend kiểm tra phiên và revision, áp dụng các quy tắc quota/lifecycle/gia hạn hiện có và commit mọi nhóm cùng audit trong một transaction; lỗi ở bất kỳ nhóm nào rollback toàn bộ. Endpoint này dùng migration hiện có, không cần migration mới.
 
 Các target chạy trực tiếp trên host (`make run-api`, `make run-worker`, `make run-control`, ...) và migration (`make migrate`) cần export các biến môi trường như hướng dẫn dưới. Makefile không tự nạp secret vào biến Make. Kết nối PostgreSQL dùng các trường riêng:

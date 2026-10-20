@@ -20,6 +20,9 @@ import (
 
 var ErrAuth = errors.New("invalid platform session")
 
+const AccessTTL = 15 * time.Minute
+const SessionTTL = 7 * 24 * time.Hour
+
 type Service struct {
 	DB                *gorm.DB
 	Inspector         jobs.Inspector
@@ -40,6 +43,7 @@ type Session struct {
 	OperatorID uuid.UUID
 	ExpiresAt  time.Time
 	RevokedAt  *time.Time
+	TokenHash  *string
 }
 
 func (Session) TableName() string { return "platform.operator_sessions" }
@@ -54,8 +58,25 @@ type Principal struct {
 	Session  Session
 }
 
-func (s *Service) Login(ctx context.Context, account, password string) (string, error) {
-	var result string
+type LoginResult struct {
+	AccessToken      string
+	RefreshToken     string
+	RefreshExpiresAt time.Time
+}
+
+func (s *Service) issueSession(p Principal, refresh string) (LoginResult, error) {
+	now := time.Now()
+	expires := now.Add(AccessTTL)
+	if p.Session.ExpiresAt.Before(expires) {
+		expires = p.Session.ExpiresAt
+	}
+	claims := Claims{SessionID: p.Session.ID, Kind: "platform_access", RegisteredClaims: jwt.RegisteredClaims{Subject: p.Operator.ID.String(), Issuer: s.Issuer, Audience: jwt.ClaimStrings{"estude-platform"}, ID: uuid.NewString(), IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(expires)}}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.Secret))
+	return LoginResult{AccessToken: token, RefreshToken: refresh, RefreshExpiresAt: p.Session.ExpiresAt}, err
+}
+
+func (s *Service) Login(ctx context.Context, account, password string) (LoginResult, error) {
+	var result LoginResult
 	if len(account) > 50 || len(password) > 128 {
 		return result, ErrAuth
 	}
@@ -68,18 +89,80 @@ func (s *Service) Login(ctx context.Context, account, password string) (string, 
 		if !security.VerifyPassword(op.PasswordHash, password) {
 			return ErrAuth
 		}
-		session := Session{ID: uuid.New(), OperatorID: op.ID, ExpiresAt: time.Now().Add(15 * time.Minute)}
+		// Bounded cleanup keeps rotation history only while reuse can matter.
+		if err := tx.Exec(`DELETE FROM platform.retired_operator_refresh_tokens WHERE token_hash IN (SELECT token_hash FROM platform.retired_operator_refresh_tokens WHERE expires_at<now() LIMIT 500)`).Error; err != nil {
+			return err
+		}
+		refresh, err := security.RandomToken()
+		if err != nil {
+			return err
+		}
+		hash := security.TokenHash(refresh)
+		session := Session{ID: uuid.New(), OperatorID: op.ID, ExpiresAt: time.Now().Add(SessionTTL), TokenHash: &hash}
 		if err := tx.Create(&session).Error; err != nil {
 			return err
 		}
-		claims := Claims{SessionID: session.ID, Kind: "platform_access", RegisteredClaims: jwt.RegisteredClaims{Subject: op.ID.String(), Issuer: s.Issuer, Audience: jwt.ClaimStrings{"estude-platform"}, ID: uuid.NewString(), IssuedAt: jwt.NewNumericDate(time.Now()), ExpiresAt: jwt.NewNumericDate(session.ExpiresAt)}}
-		var err error
-		result, err = jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.Secret))
+		result, err = s.issueSession(Principal{Operator: op, Session: session}, refresh)
 		if err != nil {
 			return err
 		}
 		return audit(tx, op.ID, uuid.Nil, "LOGIN")
 	})
+	return result, err
+}
+
+// Refresh rotates an opaque cookie, retaining the original seven-day deadline.
+// Reusing a retired token revokes its session; commit that revocation before
+// returning ErrAuth so a denied request cannot roll it back.
+func (s *Service) Refresh(ctx context.Context, token string) (LoginResult, error) {
+	var result LoginResult
+	if len(token) != 43 {
+		return result, ErrAuth
+	}
+	refused := false
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		hash := security.TokenHash(token)
+		if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended(?,0))`, "platform-refresh:"+hash).Error; err != nil {
+			return err
+		}
+		var sessions []Session
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("token_hash=?", hash).Find(&sessions).Error; err != nil {
+			return err
+		}
+		if len(sessions) == 0 {
+			if err := tx.Exec(`UPDATE platform.operator_sessions SET revoked_at=now() WHERE revoked_at IS NULL AND id IN (SELECT session_id FROM platform.retired_operator_refresh_tokens WHERE token_hash=? AND expires_at>now())`, hash).Error; err != nil {
+				return err
+			}
+			refused = true
+			return nil
+		}
+		session := sessions[0]
+		if session.RevokedAt != nil || !session.ExpiresAt.After(time.Now()) {
+			return ErrAuth
+		}
+		var op Operator
+		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Where("id=? AND active", session.OperatorID).Take(&op).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrAuth
+			}
+			return err
+		}
+		refresh, err := security.RandomToken()
+		if err != nil {
+			return err
+		}
+		if err := tx.Exec(`INSERT INTO platform.retired_operator_refresh_tokens(token_hash,session_id,expires_at) VALUES(?,?,?)`, hash, session.ID, session.ExpiresAt).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&session).Update("token_hash", security.TokenHash(refresh)).Error; err != nil {
+			return err
+		}
+		result, err = s.issueSession(Principal{Operator: op, Session: session}, refresh)
+		return err
+	})
+	if err == nil && refused {
+		err = ErrAuth
+	}
 	return result, err
 }
 func (s *Service) Authenticate(ctx context.Context, token string) (Principal, error) {

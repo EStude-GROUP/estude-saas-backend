@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,6 +16,24 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+func (s *Server) setPlatformCookies(c *gin.Context, result control.LoginResult) {
+	for _, cookie := range []struct {
+		name, value string
+		ttl         time.Duration
+	}{
+		{"estude_platform_session", result.AccessToken, control.AccessTTL},
+		{"estude_platform_refresh", result.RefreshToken, time.Until(result.RefreshExpiresAt)},
+	} {
+		http.SetCookie(c.Writer, &http.Cookie{Name: cookie.name, Value: cookie.value, Path: "/api/platform/v1", HttpOnly: true, Secure: s.Config.CookieSecure, SameSite: http.SameSiteStrictMode, MaxAge: int(cookie.ttl.Seconds())})
+	}
+}
+
+func (s *Server) clearPlatformCookies(c *gin.Context) {
+	for _, name := range []string{"estude_platform_session", "estude_platform_refresh"} {
+		http.SetCookie(c.Writer, &http.Cookie{Name: name, Path: "/api/platform/v1", HttpOnly: true, Secure: s.Config.CookieSecure, SameSite: http.SameSiteStrictMode, MaxAge: -1, Expires: time.Unix(1, 0)})
+	}
+}
 
 func (s *Server) platformRoutes(r *gin.Engine) {
 	group := r.Group("/api/platform/v1", func(c *gin.Context) {
@@ -48,13 +67,32 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		if !Decode(c, &input) {
 			return
 		}
-		token, err := s.Control.Login(c.Request.Context(), input.AccountName, input.Password)
+		result, err := s.Control.Login(c.Request.Context(), input.AccountName, input.Password)
 		if err != nil {
 			HandleError(c, err)
 			return
 		}
-		http.SetCookie(c.Writer, &http.Cookie{Name: "estude_platform_session", Value: token, Path: "/api/platform/v1", HttpOnly: true, Secure: s.Config.CookieSecure, SameSite: http.SameSiteStrictMode, MaxAge: 900})
-		Reply(c, 200, gin.H{"accessToken": token, "expiresIn": 900})
+		s.setPlatformCookies(c, result)
+		Reply(c, 200, gin.H{"accessToken": result.AccessToken, "expiresIn": int(control.AccessTTL.Seconds())})
+	})
+	group.POST("/refresh-token", func(c *gin.Context) {
+		// Refresh is cookie-only and always requires a same-origin browser write,
+		// even when an Authorization header was supplied.
+		if c.GetHeader("Origin") == "" {
+			Fail(c, 403, "Origin bắt buộc cho phiên trình duyệt")
+			return
+		}
+		token, _ := c.Cookie("estude_platform_refresh")
+		result, err := s.Control.Refresh(c.Request.Context(), token)
+		if err != nil {
+			if errors.Is(err, control.ErrAuth) {
+				s.clearPlatformCookies(c)
+			}
+			HandleError(c, err)
+			return
+		}
+		s.setPlatformCookies(c, result)
+		Reply(c, 200, gin.H{"accessToken": result.AccessToken, "expiresIn": int(control.AccessTTL.Seconds())})
 	})
 	protected := group.Group("", func(c *gin.Context) {
 		header := c.GetHeader("Authorization")
@@ -86,7 +124,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 			HandleError(c, err)
 			return
 		}
-		http.SetCookie(c.Writer, &http.Cookie{Name: "estude_platform_session", Value: "", Path: "/api/platform/v1", HttpOnly: true, Secure: s.Config.CookieSecure, SameSite: http.SameSiteStrictMode, MaxAge: -1})
+		s.clearPlatformCookies(c)
 		Reply(c, 200, gin.H{})
 	})
 

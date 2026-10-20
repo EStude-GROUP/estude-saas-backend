@@ -29,7 +29,7 @@ unset BOOTSTRAP_OPERATOR_PASSWORD PLATFORM_JWT_SECRET PLATFORM_ADMIN_ACCOUNT
 make start
 ```
 
-Khi bổ sung migration vào một local đã có dữ liệu, chạy migration bằng provisioner và cập nhật tất cả image runtime vì kiểm tra schema so khớp toàn bộ manifest; không tạo lại tài khoản.
+Khi bổ sung migration vào một local đã có dữ liệu, chạy migration bằng provisioner và cập nhật tất cả image runtime vì kiểm tra schema so khớp toàn bộ manifest; không tạo lại tài khoản. Luồng refresh SaaS cần migration control `009_operator_refresh`. Phiên 15 phút tạo trước khi cập nhật vẫn giữ hạn cũ; đăng nhập lại một lần để nhận refresh cookie và phiên 7 ngày.
 
 Source admin nằm ở [estude-saas-admin](../../../estude-saas-admin/README.md), có package/lockfile/build/config/Dockerfile riêng. Giao diện SaaS và API client đã được gỡ khỏi `estude-frontend`. Chạy độc lập:
 
@@ -53,7 +53,7 @@ FE trường học và proxy local riêng vẫn dùng port 8091. Nginx edge tùy
 
 ## Chức năng
 
-- Đăng nhập/đăng xuất SaaS độc lập; cookie HttpOnly, host-only, SameSite Strict, hết hạn 15 phút. Tải lại trang khôi phục qua `/me`; không lưu JWT trong localStorage/sessionStorage. API vẫn giữ Bearer contract cho công cụ vận hành. Ghi cookie yêu cầu Origin hợp lệ, không chấp nhận origin của trường.
+- Đăng nhập/đăng xuất SaaS độc lập; hai cookie HttpOnly, host-only, SameSite Strict: access token 15 phút và refresh token có hạn tuyệt đối 7 ngày từ lúc đăng nhập. Khi API trả 401, frontend tự gọi `/refresh-token` rồi thử lại yêu cầu một lần; tải lại trang cũng khôi phục phiên theo luồng này qua `/me`. Refresh token xoay vòng mỗi lần dùng, DB chỉ lưu hash; tái sử dụng token cũ thu hồi cả phiên. Web Locks tuần tự hóa refresh/login/logout giữa các tab. Lỗi mạng/5xx khi refresh không tự xóa phiên. Đăng xuất thu hồi session và xóa cả hai cookie; không lưu JWT trong localStorage/sessionStorage. API vẫn giữ Bearer contract cho công cụ vận hành. Ghi cookie yêu cầu Origin hợp lệ, không chấp nhận origin của trường.
 - Tổng số trường, đang hoạt động, tạm khóa và yêu cầu chờ tạo. Danh sách tìm kiếm, lọc trạng thái, phân trang 20 trường; tổng lấy từ PostgreSQL.
 - Tạo trường với slug và tài khoản admin ban đầu. Control API chỉ ghi yêu cầu vào PostgreSQL; worker provisioner xử lý bằng row lock/SKIP LOCKED. Schema, migration, permission groups, admin, domain, subscription dùng thử và audit commit nguyên tử. API hash mật khẩu trước khi lưu yêu cầu; không ghi plaintext. Role control không được SELECT hash; hash được xóa khi tác vụ kết thúc. Pending bền vững qua crash và chỉ tiếp tục khi provisioner hoạt động.
 - Theo dõi 100 yêu cầu tạo trường gần nhất, tự cập nhật khi còn pending. Lỗi rollback toàn bộ provisioning, ghi FAILED với mã lỗi tổng quát, cho gửi lại yêu cầu mới; không tự retry mật khẩu đã xóa.
@@ -70,7 +70,8 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 
 | Method | Route | Mục đích |
 | --- | --- | --- |
-| POST | /login, /logout | Phiên quản trị |
+| POST | /login, /logout | Tạo/thu hồi phiên quản trị |
+| POST | /refresh-token | Xoay vòng refresh cookie, cấp access token mới; bắt buộc Origin cùng host |
 | GET | /me | Khôi phục phiên |
 | GET | /overview | Tổng hợp trạng thái |
 | GET | /tenants?q=&status=&limit=20&offset=0 | Danh sách array, header X-Total-Count |
