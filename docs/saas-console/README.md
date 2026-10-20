@@ -78,6 +78,8 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | POST | /tenants | 202 và yêu cầu tạo trường |
 | GET | /provision-requests | Trạng thái 100 yêu cầu gần nhất |
 | GET | /tenants/:id | Metadata/domain |
+| GET | /tenants/:id/admin-accounts | Tài khoản ADMIN chưa xóa của trường; không trả hash |
+| POST | /tenants/:id/admin-accounts/:userId/password | Đổi mật khẩu admin trường, thu hồi mọi phiên cũ |
 | PUT | /tenants/:id/status | status + expectedStatus |
 | GET/POST | /plans | Gói, limits, features / tạo gói |
 | GET/PUT | /tenants/:id/settings | Branding và revision |
@@ -89,6 +91,10 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | POST | /tenants/:id/jobs/:eventId/replay | expectedDeadLetterAt + reason 10–500 ký tự, chỉ DEAD chưa ack |
 
 POST /tenants nhận `slug`, `name`, `adminAccount`, `adminPassword`. Slug 3–50 ký tự, không dùng reserved slug. Password theo policy hiện tại (8–128 byte, hoa/thường/số/đặc biệt, không khoảng trắng). Không nhận schema, DB role, tenant ID hay password hash do trình duyệt gửi.
+
+Đặt lại mật khẩu quản trị trường tại cửa sổ quản lý trường, mục **Tài khoản quản trị trường**. Body gồm `newPassword` và `confirmNewPassword`, không cần mật khẩu cũ. Chỉ phiên SaaS operator đang hoạt động được phép đặt lại; API kiểm tra user thuộc đúng trường, có role ADMIN và chưa xóa. Tài khoản/trường đang khóa vẫn đặt lại được mật khẩu, trạng thái khóa được giữ nguyên. Admin trường tự đổi mật khẩu tại **Cài đặt → Bảo mật & phiên đăng nhập**, bắt buộc mật khẩu hiện tại qua `PATCH /api/v1/auth/admin/change-password`. OTP reset của ADMIN trường trả 403 và hướng dẫn liên hệ SaaS; giáo viên, học sinh, phụ huynh giữ luồng hiện tại.
+
+Cần migration control `010_tenant_admin_password` trước khi chạy bản backend mới. Hàm SECURITY DEFINER chỉ cấp cho `estude_control`, không mở quyền đọc/ghi trực tiếp bảng users. Hash Argon2id được tạo trong backend; đổi mật khẩu, thu hồi access/refresh session, hủy OTP cũ và ghi audit (operator, trường, user) cùng một transaction. Không lưu mật khẩu hoặc hash vào audit.
 
 ## Kiểm chứng
 

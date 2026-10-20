@@ -143,7 +143,7 @@ func HandleError(c *gin.Context, err error) {
 		}
 	case errors.Is(err, identity.ErrSession), errors.Is(err, identity.ErrCredentials):
 		Fail(c, 401, err.Error())
-	case errors.Is(err, identity.ErrForbidden):
+	case errors.Is(err, identity.ErrForbidden), errors.Is(err, identity.ErrAdminPasswordReset):
 		Fail(c, 403, err.Error())
 	case errors.Is(err, identity.ErrMailUnavailable), errors.Is(err, identity.ErrStorageUnavailable):
 		Fail(c, 503, err.Error())

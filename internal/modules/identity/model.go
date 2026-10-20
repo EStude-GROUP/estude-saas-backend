@@ -16,6 +16,7 @@ var (
 	ErrCredentials        = errors.New("Tên tài khoản hoặc mật khẩu không chính xác")
 	ErrSession            = errors.New("Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi")
 	ErrForbidden          = errors.New("Bạn chưa được cấp quyền thực hiện thao tác này")
+	ErrAdminPasswordReset = errors.New("Để đặt lại mật khẩu quản trị trường, vui lòng liên hệ quản trị viên SaaS")
 	ErrInvalid            = errors.New("Dữ liệu không hợp lệ")
 	ErrDefaultPassword    = errors.New("Cần cấu hình mật khẩu mặc định cho loại tài khoản này")
 	ErrOTP                = errors.New("Mã xác thực không hợp lệ hoặc đã hết hạn")

@@ -51,6 +51,9 @@ func (s *Service) mac(parts ...string) string {
 // an eligible account creates an encrypted mail intent in this transaction.
 func (s *Service) RequestOTP(ctx context.Context, t tenancy.Tenant, portal, account, email string, p *Principal) (OTPRequested, error) {
 	var result OTPRequested
+	if portal == "admin" {
+		return result, ErrAdminPasswordReset
+	}
 	if PortalRole(portal) == "" || len(account) > 50 {
 		return result, ErrInvalid
 	}
@@ -178,6 +181,9 @@ type ConfirmOTPInput struct {
 }
 
 func (s *Service) ConfirmOTP(ctx context.Context, t tenancy.Tenant, portal string, in ConfirmOTPInput, p *Principal) error {
+	if portal == "admin" {
+		return ErrAdminPasswordReset
+	}
 	if PortalRole(portal) == "" || in.ChallengeID == uuid.Nil || len(in.Code) != 6 || in.NewPassword != in.ConfirmNewPassword || !security.ValidPassword(in.NewPassword) {
 		return ErrInvalid
 	}

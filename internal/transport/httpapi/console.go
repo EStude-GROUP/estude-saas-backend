@@ -14,6 +14,31 @@ import (
 )
 
 func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.GET("/tenants/:tenantId/admin-accounts", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		v, err := s.Control.TenantAdminAccounts(c.Request.Context(), c.MustGet("operator").(control.Principal), id)
+		replyResult(c, 200, v, err)
+	})
+	g.POST("/tenants/:tenantId/admin-accounts/:userId/password", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		user, err := uuid.Parse(c.Param("userId"))
+		if err != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		var in control.ResetTenantAdminPasswordInput
+		if !Decode(c, &in) {
+			return
+		}
+		err = s.Control.ResetTenantAdminPassword(c.Request.Context(), c.MustGet("operator").(control.Principal), id, user, in)
+		replyResult(c, 200, gin.H{}, err)
+	})
 	g.PUT("/tenants/:tenantId", func(c *gin.Context) {
 		id, ok := consoleID(c)
 		if !ok {

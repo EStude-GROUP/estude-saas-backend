@@ -13,4 +13,4 @@ trap cleanup EXIT
  npm run lint
  NEXT_DIST_DIR=.next-console-test npm run build
 )
-ESTUDE_TEST_RUN=TestSaaSConsole bash scripts/test-g01.sh
+ESTUDE_TEST_RUN='TestSaaS(Console|TenantAdminPasswords)' bash scripts/test-g01.sh
