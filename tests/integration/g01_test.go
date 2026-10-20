@@ -84,8 +84,9 @@ func TestG01Platform(t *testing.T) {
 	must(t, err)
 	must(t, owner.Transaction(func(tx *gorm.DB) error { return control.CreateOperator(tx, "operator.demo", password) }))
 	controlService := &control.Service{DB: ctl, Secret: strings.Repeat("platform-secret-", 3), Issuer: "g01"}
-	operatorToken, err := controlService.Login(ctx, "operator.demo", password)
+	operatorLogin, err := controlService.Login(ctx, "operator.demo", password)
 	must(t, err)
+	operatorToken := operatorLogin.AccessToken
 	operator, err := controlService.Authenticate(ctx, operatorToken)
 	must(t, err)
 	app := &httpapi.Server{Config: cfg, DB: api, Redis: cache, Tenants: store, Identity: identityService}

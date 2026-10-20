@@ -541,8 +541,9 @@ func TestG12ControlJobs(t *testing.T) {
 	account := "g12." + uuid.NewString()[:8]
 	must(t, owner.Transaction(func(tx *gorm.DB) error { return control.CreateOperator(tx, account, password) }))
 	svc := &control.Service{DB: ctl, Secret: strings.Repeat("g12-control-secret-", 3), Issuer: "g12", Inspector: inspector}
-	token, e := svc.Login(ctx, account, password)
+	operatorLogin, e := svc.Login(ctx, account, password)
 	must(t, e)
+	token := operatorLogin.AccessToken
 	op, e := svc.Authenticate(ctx, token)
 	must(t, e)
 	router := (&httpapi.Server{DB: ctl, Redis: cache, Config: config.Config{Environment: "development", PlatformHost: "platform.localhost"}, Control: svc}).Router()

@@ -82,24 +82,70 @@ func TestSaaSConsole(t *testing.T) {
 	}
 	origin := "http://platform.localhost"
 	var cookie *http.Cookie
+	var refreshCookie *http.Cookie
 	var request control.ProvisionRequest
 	slug := "console-" + uuid.NewString()[:8]
 	t.Run("operator_cookie_origin_host_and_auth_boundary", func(t *testing.T) {
 		rec := call("POST", "/login", map[string]string{"accountName": account, "password": password}, nil, origin, "platform.localhost")
 		check(rec, 200)
 		cookies := rec.Result().Cookies()
-		if len(cookies) != 1 {
-			t.Fatal("missing independent cookie")
+		if len(cookies) != 2 {
+			t.Fatal("missing independent access/refresh cookies")
 		}
-		cookie = cookies[0]
-		if !cookie.HttpOnly || cookie.Domain != "" || cookie.Path != "/api/platform/v1" || cookie.SameSite != http.SameSiteStrictMode {
-			t.Fatal("unsafe platform cookie")
+		for _, item := range cookies {
+			if !item.HttpOnly || item.Domain != "" || item.Path != "/api/platform/v1" || item.SameSite != http.SameSiteStrictMode {
+				t.Fatal("unsafe platform cookie")
+			}
+			switch item.Name {
+			case "estude_platform_session":
+				cookie = item
+			case "estude_platform_refresh":
+				refreshCookie = item
+			}
+		}
+		if cookie == nil || cookie.MaxAge != int(control.AccessTTL.Seconds()) || refreshCookie == nil || refreshCookie.MaxAge < int(control.SessionTTL.Seconds())-5 {
+			t.Fatal("incorrect platform cookie lifetimes")
 		}
 		check(call("GET", "/me", nil, cookie, "", "platform.localhost"), 200)
 		check(call("GET", "/me", nil, nil, "", "platform.localhost"), 401)
 		check(call("GET", "/me", nil, cookie, "", "admin.demo-school.localhost"), 404)
 		check(call("POST", "/logout", nil, cookie, "", "platform.localhost"), 403)
 		check(call("POST", "/logout", nil, cookie, "http://admin.demo-school.localhost", "platform.localhost"), 403)
+	})
+	t.Run("refresh_route_rotation_and_reuse_revocation", func(t *testing.T) {
+		check(call("POST", "/refresh-token", nil, nil, origin, "platform.localhost"), 401)
+		login, err := svc.Login(ctx, account, password)
+		must(t, err)
+		original, err := svc.Authenticate(ctx, login.AccessToken)
+		must(t, err)
+		refresh := &http.Cookie{Name: "estude_platform_refresh", Value: login.RefreshToken}
+		check(call("POST", "/refresh-token", nil, refresh, "", "platform.localhost"), 403)
+		rec := call("POST", "/refresh-token", nil, refresh, origin, "platform.localhost")
+		check(rec, 200)
+		var envelope struct {
+			Data struct {
+				AccessToken string `json:"accessToken"`
+				ExpiresIn   int    `json:"expiresIn"`
+			}
+		}
+		must(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
+		current, err := svc.Authenticate(ctx, envelope.Data.AccessToken)
+		must(t, err)
+		if current.Session.ID != original.Session.ID || !current.Session.ExpiresAt.Equal(original.Session.ExpiresAt) || envelope.Data.ExpiresIn != int(control.AccessTTL.Seconds()) {
+			t.Fatal("refresh changed the session or its absolute deadline")
+		}
+		var rotated *http.Cookie
+		for _, item := range rec.Result().Cookies() {
+			if item.Name == refresh.Name {
+				rotated = item
+			}
+		}
+		if rotated == nil || rotated.Value == refresh.Value || strings.Contains(rec.Body.String(), rotated.Value) {
+			t.Fatal("refresh must rotate in an HttpOnly cookie without exposing it in JSON")
+		}
+		check(call("POST", "/refresh-token", nil, refresh, origin, "platform.localhost"), 401)
+		check(call("POST", "/refresh-token", nil, rotated, origin, "platform.localhost"), 401)
+		check(call("GET", "/me", nil, &http.Cookie{Name: "estude_platform_session", Value: envelope.Data.AccessToken}, "", "platform.localhost"), 401)
 	})
 	t.Run("onboarding_validation_queue_privacy_and_atomic_worker", func(t *testing.T) {
 		check(call("POST", "/tenants", control.ProvisionInput{Slug: "platform", Name: "Invalid", AdminAccount: "admin", AdminPassword: password}, cookie, origin, "platform.localhost"), 400)
@@ -516,8 +562,14 @@ func TestSaaSConsole(t *testing.T) {
 		must(t, err)
 	})
 	t.Run("logout_revokes_cookie_session", func(t *testing.T) {
-		check(call("POST", "/logout", nil, cookie, origin, "platform.localhost"), 200)
+		rec := call("POST", "/logout", nil, cookie, origin, "platform.localhost")
+		check(rec, 200)
+		cookies := rec.Result().Cookies()
+		if len(cookies) != 2 || cookies[0].MaxAge != -1 || cookies[1].MaxAge != -1 {
+			t.Fatal("logout must clear both platform cookies")
+		}
 		check(call("GET", "/me", nil, cookie, "", "platform.localhost"), 401)
+		check(call("POST", "/refresh-token", nil, refreshCookie, origin, "platform.localhost"), 401)
 	})
 	if !t.Failed() {
 		fmt.Println("PASS: SaaS console host/cookie/CSRF, onboarding isolation, concurrent provisioner, rollback, lifecycle, plans and audits")
