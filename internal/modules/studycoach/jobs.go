@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
@@ -16,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"gorm.io/gorm"
+	"log/slog"
 	"strconv"
 	"time"
 )
@@ -30,7 +30,7 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	if event.EventType != Processing || json.Unmarshal(event.Payload, &ref) != nil || ref.JobID != event.AggregateID {
 		return asynq.SkipRetry
 	}
-	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	var job Job
 	var material Material
@@ -75,7 +75,7 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 		if source.Hash != job.SourceHash {
 			return conflict("Tài liệu đã thay đổi")
 		}
-		lease := time.Now().UTC().Add(3 * time.Minute)
+		lease := time.Now().UTC().Add(studyLeaseDuration)
 		job.LeaseToken = &token
 		job.LeaseUntil = &lease
 		job.Attempts++
@@ -128,9 +128,8 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	if e != nil {
 		return e
 	}
-	encoded, _ := json.Marshal(chunks)
-	prompt := fmt.Sprintf("Tạo bộ học tập bằng tiếng Việt từ nguồn JSON. Quy mô theo lượng kiến thức: 1-4 chủ đề, 2-10 khái niệm, 4-12 flashcard, 4-12 câu hỏi; tài liệu ngắn có thể ít hơn. Không bịa kiến thức. Mỗi mục phải có trích dẫn nguyên văn và pageNumber/chunkIndex chính xác. stableKey chữ thường a-z, số, dấu gạch nối; quan hệ tham chiếu stableKey. TRUE_FALSE có options [Đúng,Sai]. FILL_BLANK chứa đúng một ___, options là các đáp án văn bản chấp nhận và tất cả được đánh dấu đúng. Nguồn: %s", encoded)
-	budget := int64(len(prompt) + ai.MaxOutputTokens)
+	prompt := generationPrompt(chunks)
+	budget := int64(len(prompt) + studyMaxOutputTokens)
 	e = s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
 		if e := tx.Where("id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, token).Take(&Job{}).Error; e != nil {
 			return conflict("Tác vụ mất quyền xử lý")
@@ -155,7 +154,7 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	if e != nil {
 		return e
 	}
-	raw, usage, e := s.Provider.Generate(ctx, prompt, bundleSchema())
+	raw, usage, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, bundleSchema(), ai.GenerationOptions{Timeout: 2 * time.Minute, MaxOutputTokens: studyMaxOutputTokens})
 	if e != nil {
 		return e
 	}
@@ -238,11 +237,8 @@ func (s *Service) finishFailure(ctx context.Context, t tenancy.Tenant, job Job, 
 				return e
 			}
 		}
-		code := "STUDY_PROCESSING_FAILED"
-		var ae *ai.Error
-		if errors.As(cause, &ae) {
-			code = ae.Code
-		}
+		code := studyFailureCode(cause)
+		slog.Warn("study coach processing failed", "job_id", current.ID, "material_id", current.MaterialID, "attempt", current.Attempts, "code", code, "retryable", retry)
 		status := "FAILED"
 		if retry {
 			status = "PENDING"

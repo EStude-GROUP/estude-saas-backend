@@ -3,10 +3,12 @@ package studycoach
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
 	"github.com/google/uuid"
 	"io"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -76,23 +78,35 @@ func obj(properties map[string]any) map[string]any {
 	for key := range properties {
 		required = append(required, key)
 	}
+	sort.Strings(required)
 	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
 }
-func str() any            { return map[string]any{"type": "string"} }
-func nullableString() any { return map[string]any{"type": []string{"string", "null"}} }
+func str() any                         { return map[string]any{"type": "string"} }
+func enumeration(values ...string) any { return map[string]any{"type": "string", "enum": values} }
+func nullableString() any              { return map[string]any{"type": []string{"string", "null"}} }
 func array(item any, min, max int) any {
 	return map[string]any{"type": "array", "items": item, "minItems": min, "maxItems": max}
 }
-func bundleSchema() any {
+
+// Keep provider decoding simple; all size limits remain enforced after generation.
+func bundleSchema() any           { return bundleSchemaWithBounds(false) }
+func bundleValidationSchema() any { return bundleSchemaWithBounds(true) }
+func bundleSchemaWithBounds(bounded bool) any {
+	list := func(item any, min, max int) any {
+		if bounded {
+			return array(item, min, max)
+		}
+		return map[string]any{"type": "array", "items": item}
+	}
 	ref := obj(map[string]any{"pageNumber": map[string]string{"type": "integer"}, "chunkIndex": map[string]string{"type": "integer"}, "section": nullableString(), "excerpt": str()})
-	refs := array(ref, 1, 3)
+	refs := list(ref, 1, maxSourceReferences)
 	return obj(map[string]any{
 		"knowledgeMap": obj(map[string]any{"title": str(), "summary": str()}),
-		"topics":       array(obj(map[string]any{"stableKey": str(), "parentTopicStableKey": nullableString(), "title": str(), "description": str(), "order": map[string]string{"type": "integer"}, "sourceReferences": refs}), 1, 12),
-		"concepts":     array(obj(map[string]any{"stableKey": str(), "topicStableKey": str(), "title": str(), "explanation": str(), "importance": str(), "sourceReferences": refs}), 1, 30),
-		"relations":    array(obj(map[string]any{"fromConceptStableKey": str(), "toConceptStableKey": str(), "type": str(), "sourceReferences": array(ref, 0, 1)}), 0, 50),
-		"flashcards":   array(obj(map[string]any{"conceptStableKey": str(), "front": str(), "back": str(), "difficulty": str(), "sourceReferences": refs}), 1, 40),
-		"questions":    array(obj(map[string]any{"type": str(), "stem": str(), "options": array(str(), 1, 6), "correctOptionIndexes": array(map[string]string{"type": "integer"}, 1, 6), "explanation": str(), "difficulty": str(), "conceptStableKeys": array(str(), 1, 8), "misconceptionTag": nullableString(), "sourceReferences": refs}), 1, 30),
+		"topics":       list(obj(map[string]any{"stableKey": str(), "parentTopicStableKey": nullableString(), "title": str(), "description": str(), "order": map[string]string{"type": "integer"}, "sourceReferences": refs}), 1, maxTopics),
+		"concepts":     list(obj(map[string]any{"stableKey": str(), "topicStableKey": str(), "title": str(), "explanation": str(), "importance": enumeration("CORE", "SUPPORTING"), "sourceReferences": refs}), 1, maxConcepts),
+		"relations":    list(obj(map[string]any{"fromConceptStableKey": str(), "toConceptStableKey": str(), "type": enumeration("PREREQUISITE", "PART_OF", "RELATED_TO", "CAUSES", "CONTRASTS"), "sourceReferences": list(ref, 0, 1)}), 0, maxRelations),
+		"flashcards":   list(obj(map[string]any{"conceptStableKey": str(), "front": str(), "back": str(), "difficulty": enumeration("EASY", "MEDIUM", "HARD"), "sourceReferences": refs}), 1, maxFlashcards),
+		"questions":    list(obj(map[string]any{"type": enumeration("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "FILL_BLANK"), "stem": str(), "options": list(str(), 1, 6), "correctOptionIndexes": list(map[string]string{"type": "integer"}, 1, 6), "explanation": str(), "difficulty": enumeration("EASY", "MEDIUM", "HARD"), "conceptStableKeys": list(str(), 1, 8), "misconceptionTag": nullableString(), "sourceReferences": refs}), 1, maxQuestions),
 	})
 }
 
@@ -105,7 +119,7 @@ func text(s string, min, max int) bool {
 func difficulty(s string) bool { return s == "EASY" || s == "MEDIUM" || s == "HARD" }
 func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	var b Bundle
-	if ai.ValidateShape(raw, bundleSchema()) != nil {
+	if ai.ValidateShape(raw, bundleValidationSchema()) != nil {
 		return b, ai.ErrOutput
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -113,7 +127,10 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	if len(raw) > 512<<10 || dec.Decode(&b) != nil || dec.Decode(&struct{}{}) != io.EOF {
 		return b, ai.ErrOutput
 	}
-	if !text(b.KnowledgeMap.Title, 2, 300) || !text(b.KnowledgeMap.Summary, 8, 4000) || len(b.Topics) < 1 || len(b.Topics) > 12 || len(b.Concepts) < 1 || len(b.Concepts) > 30 || len(b.Relations) > 50 || len(b.Flashcards) < 1 || len(b.Flashcards) > 40 || len(b.Questions) < 1 || len(b.Questions) > 30 {
+	if e := anchorBundleReferences(&b, chunks); e != nil {
+		return b, e
+	}
+	if !text(b.KnowledgeMap.Title, 2, 300) || !text(b.KnowledgeMap.Summary, 8, 4000) || len(b.Topics) < 1 || len(b.Topics) > maxTopics || len(b.Concepts) < 1 || len(b.Concepts) > maxConcepts || len(b.Relations) > maxRelations || len(b.Flashcards) < 1 || len(b.Flashcards) > maxFlashcards || len(b.Questions) < 1 || len(b.Questions) > maxQuestions {
 		return b, ai.ErrOutput
 	}
 	source := map[int]ai.Chunk{}
@@ -121,7 +138,7 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 		source[c.Index] = c
 	}
 	refs := func(rs []Reference, required bool) bool {
-		if required && len(rs) == 0 || len(rs) > 3 {
+		if required && len(rs) == 0 || len(rs) > maxSourceReferences {
 			return false
 		}
 		for _, r := range rs {
@@ -224,4 +241,77 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 		}
 	}
 	return b, nil
+}
+
+// Match quotes to actual extracted text before resolving their location, as the
+// legacy flow does. Correct a misplaced page/index only when the quote exists;
+// unsupported quotes never become evidence.
+func anchorBundleReferences(b *Bundle, chunks []ai.Chunk) error {
+	normalize := func(rows *[]Reference, required bool) error {
+		out := []Reference{}
+		seen := map[string]bool{}
+		for _, row := range *rows {
+			quote := ai.Normalize(row.Excerpt)
+			if !text(quote, 8, 1200) {
+				continue
+			}
+			best, score := -1, -1
+			for i, chunk := range chunks {
+				if !strings.Contains(ai.Normalize(chunk.Text), quote) {
+					continue
+				}
+				rank := 0
+				if chunk.Page == row.PageNumber {
+					rank++
+				}
+				if chunk.Index == row.ChunkIndex {
+					rank += 2
+				}
+				if rank > score {
+					best, score = i, rank
+				}
+			}
+			if best < 0 {
+				continue
+			}
+			chunk := chunks[best]
+			key := fmt.Sprintf("%d:%s", chunk.Index, quote)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, Reference{PageNumber: chunk.Page, ChunkIndex: chunk.Index, Excerpt: quote})
+		}
+		if required && len(out) == 0 {
+			return ai.ErrOutput
+		}
+		*rows = out
+		return nil
+	}
+	for i := range b.Topics {
+		if err := normalize(&b.Topics[i].SourceReferences, true); err != nil {
+			return err
+		}
+	}
+	for i := range b.Concepts {
+		if err := normalize(&b.Concepts[i].SourceReferences, true); err != nil {
+			return err
+		}
+	}
+	for i := range b.Flashcards {
+		if err := normalize(&b.Flashcards[i].SourceReferences, true); err != nil {
+			return err
+		}
+	}
+	for i := range b.Questions {
+		if err := normalize(&b.Questions[i].SourceReferences, true); err != nil {
+			return err
+		}
+	}
+	for i := range b.Relations {
+		if err := normalize(&b.Relations[i].SourceReferences, false); err != nil {
+			return err
+		}
+	}
+	return nil
 }

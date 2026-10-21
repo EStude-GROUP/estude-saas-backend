@@ -27,63 +27,156 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Browser script syntax
+        run: |
+          for suite in g02 g03 g04 g05 g06 g07 g08 g09 g10 g11 g12; do
+            node --check "scripts/$suite/browser.cjs"
+          done
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
           cache: npm
           cache-dependency-path: scripts/g01/tooling/package-lock.json
       - run: npm ci --prefix scripts/g01/tooling --ignore-scripts --no-audit --no-fund
       - name: PDF extraction runtime
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils util-linux
-      - run: docker compose -f compose.test.yml build postgres
-      - run: bash scripts/test-g01.sh
-      - run: node --check scripts/g02/browser.cjs
-      - run: node --check scripts/g03/browser.cjs
-      - run: node --check scripts/g04/browser.cjs
-      - run: node --check scripts/g12/browser.cjs
-      - run: node --check scripts/g11/browser.cjs
-      - run: node --check scripts/g10/browser.cjs
-      - run: node --check scripts/g09/browser.cjs
-      - run: node --check scripts/g08/browser.cjs
-      - run: node --check scripts/g07/browser.cjs
-      - run: node --check scripts/g06/browser.cjs
-      - run: node --check scripts/g05/browser.cjs
-      - run: docker build -t estude-go:local .
-      - run: bash scripts/smoke-container.sh
-      - run: bash scripts/g10/smoke-pdf.sh
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: PostgreSQL test image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: deploy/postgres
+          load: true
+          tags: estude-postgres-vector:17-0.8.2
+          cache-from: type=gha,scope=saas-postgres
+          cache-to: type=gha,mode=max,scope=saas-postgres
+      - name: Full integration suite
+        run: bash scripts/test-g01.sh
+
+  image:
+    runs-on: ubuntu-latest
+    outputs:
+      image_id: ${{ steps.identity.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      # A new key per revision also saves newly compiled packages, rather than
+      # keeping only the first cache written for an unchanged go.sum.
+      - name: Release Go cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-${{ runner.arch }}-go-release-v1-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-release-v1-${{ hashFiles('go.mod', 'go.sum') }}-
+            ${{ runner.os }}-${{ runner.arch }}-go-release-v1-
+      - name: Compile release binaries
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          mkdir -p "$RUNNER_TEMP/saas-binaries"
+          go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/saas-binaries/" ./cmd/...
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build release image once
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: ci
+          build-contexts: binaries=${{ runner.temp }}/saas-binaries
+          platforms: linux/amd64
+          load: true
+          tags: estude-go:local
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=saas-runtime
+          cache-to: type=gha,mode=max,scope=saas-runtime
+      - name: PostgreSQL test image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: deploy/postgres
+          load: true
+          tags: estude-postgres-vector:17-0.8.2
+          cache-from: type=gha,scope=saas-postgres
+          cache-to: type=gha,mode=max,scope=saas-postgres
+      - name: Container smoke tests
+        run: bash scripts/smoke-container.sh
+      - name: PDF extraction smoke test
+        run: bash scripts/g10/smoke-pdf.sh
+      - name: Tested image identity
+        id: identity
+        run: echo "id=$(docker image inspect estude-go:local --format '{{.Id}}')" >> "$GITHUB_OUTPUT"
+      - name: Export tested image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save --output "$RUNNER_TEMP/saas-image.tar" estude-go:local
+      - name: Upload tested image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: saas-image-${{ github.sha }}
+          path: ${{ runner.temp }}/saas-image.tar
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
 
   publish:
-    needs: verify
+    needs: [verify, integration, image]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+      image: ${{ steps.publish.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Image name
-        id: image
+      - name: Download tested image
+        uses: actions/download-artifact@v4
+        with:
+          name: saas-image-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Verify tested image identity
         env:
-          OWNER: ${{ github.repository_owner }}
-        run: echo "name=ghcr.io/${OWNER,,}/estude-saas-backend" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+          EXPECTED_ID: ${{ needs.image.outputs.image_id }}
+        run: |
+          docker load --input "$RUNNER_TEMP/saas-image.tar"
+          actual="$(docker image inspect estude-go:local --format '{{.Id}}')"
+          [[ "$actual" == "$EXPECTED_ID" ]]
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish SaaS image
-        id: build
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=saas-backend
-          cache-to: type=gha,mode=max,scope=saas-backend
+      - name: Publish tested image without rebuilding
+        id: publish
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          repository="ghcr.io/${OWNER,,}/estude-saas-backend"
+          tag="$repository:sha-$RELEASE_SHA"
+          docker tag estude-go:local "$tag"
+          docker push "$tag"
+          image="$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')"
+          [[ "$image" == "$repository"@sha256:* ]]
+          [[ "${image##*@sha256:}" =~ ^[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: publish

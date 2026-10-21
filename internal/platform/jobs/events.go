@@ -74,7 +74,11 @@ func Queue(e Event) string {
 	return "events"
 }
 func TaskTimeout(e Event) time.Duration {
-	if e.Consumer == "study-coach.v1" || e.Consumer == "assessment.class-analysis.v1" {
+	if e.Consumer == "study-coach.v1" {
+		// Allow PDF extraction and publication around the two-minute AI call.
+		return 3 * time.Minute
+	}
+	if e.Consumer == "assessment.class-analysis.v1" {
 		return 120 * time.Second
 	}
 	return 30 * time.Second

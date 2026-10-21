@@ -140,12 +140,24 @@ Vercel cho các portal. Wildcard một cấp không bao phủ hostname portal ha
 
 ### CI/CD GitHub Actions
 
-Workflow `.github/workflows/ci.yml` chạy kiểm tra trên mọi push/pull request.
+Workflow `.github/workflows/ci-cd.yml` chạy kiểm tra trên mọi push/pull request.
 Khi push **`main`**, chỉ sau khi CI thành công mới publish và deploy. Có thể chạy
 lại từ **Actions → Go SaaS backend CI/CD → Run workflow**, chọn `main`.
 Workflow không deploy pull request/nhánh khác và bỏ qua commit đã bị `main`
 mới hơn thay thế. Các lần chạy cùng nhánh được tuần tự hóa, không hủy deploy
 đang chạy; server còn có `flock` chống chạy trùng với deploy thủ công.
+
+Ba job `verify`, `integration` và `image` chạy song song. Job `image` biên dịch
+bảy binary trong một lệnh Go trên runner, lưu module/package cache theo revision
+và đóng gói bằng target `ci` của Dockerfile. Runtime và PostgreSQL fixture dùng
+cache BuildKit riêng. Lệnh `docker build .` thông thường vẫn biên dịch từ source.
+
+Sau container/PDF smoke test, image được chuyển qua artifact có thời hạn một ngày.
+Job `publish` chỉ chạy khi cả ba job thành công: kiểm tra image ID sau khi tải
+artifact, tag và push đúng image đã kiểm thử; không build lại. Job `deploy` tiếp tục
+nhận image theo digest từ GHCR. Không đổi các bước backup, migration và readiness.
+Lần chạy đầu tiên cần tạo cache; thời gian tiết kiệm phải đo trên các lần chạy
+GitHub Actions sau khi áp dụng, không suy ra trực tiếp từ tốc độ build local.
 
 Trong repository **SaaS-Estude/estude-backend**, vào **Settings → Secrets and
 variables → Actions → New repository secret**, thêm:

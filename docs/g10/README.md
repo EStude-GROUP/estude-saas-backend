@@ -135,3 +135,13 @@ make test-g10          # API hồi quy + production build + Chrome
 Log test ở `/tmp/estude-g10-evidence`, không đưa vào Git. Chrome dùng tenant, PostgreSQL/Redis/S3 riêng; không sửa dữ liệu trường đang chạy. Live Gemini, production load, TLS và backup/restore cutover tiếp tục ở G13.
 
 Tham chiếu adapter: [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [Gemini embeddings](https://ai.google.dev/gemini-api/docs/embeddings), [pgvector](https://github.com/pgvector/pgvector). Dù provider bật JSON Schema, backend vẫn kiểm required fields, semantic answer và trích dẫn trước publication. Exact cosine được chọn do giới hạn nhỏ mỗi tài liệu; không cần HNSW toàn tenant ở quy mô G10.
+
+## Study Coach: tương thích luồng tạo nội dung cũ
+
+Schema gửi Gemini không áp giới hạn đếm phần tử lên các mảng. Backend vẫn kiểm schema, tối đa 12 chủ đề, 40 khái niệm, 40 quan hệ, 30 flashcard, 30 câu hỏi và 2 trích dẫn/mục trước khi lưu nguyên tử. Số lượng gợi ý theo số trang giống luồng cũ, tránh tạo nội dung dài hoặc lặp từ tài liệu ngắn. Các trích dẫn được neo lại vào đoạn văn thực tế khi model ghi sai trang/chunk; không chấp nhận trích dẫn không có trong nguồn.
+
+Study Coach dùng ngân sách riêng 32.768 output tokens và 120 giây cho Gemini; các chức năng AI khác tiếp tục dùng giới hạn hiện tại. Worker có deadline tổng 3 phút, lease 5 phút và heartbeat theo dõi hủy tác vụ/thu hồi phiên. Quota reservation dùng cùng ngân sách mới và được giải phóng khi thất bại; retry tối đa ba lần cho lỗi tạm thời.
+
+Tài liệu `UPLOAD_PENDING` có thể xác nhận lại nếu byte đã tải xong nhưng bước xác nhận bị gián đoạn. Nếu byte chưa tải lên, người dùng có thể xóa mục đang chờ và tải lại; không gọi AI trước khi xác nhận thành công. Lỗi thao tác không làm ẩn danh sách tài liệu. Mã lỗi cũ `AI_HTTP_400`, PDF và network được hiển thị bằng thông báo sản phẩm; lỗi mới lưu mã công khai phù hợp. Không ghi prompt, nội dung PDF hoặc API key vào log.
+
+Kiểm chứng: unit/race của `internal/platform/ai` và `internal/modules/studycoach`, bộ `TestG10Learning` (upload → confirm → process → worker → knowledge map → flashcards/quiz/mastery, retry/cancel/quota/ownership), cùng các bài kiểm tra giao diện Study Coach. Một phép thử live bằng đoạn ADN tổng hợp đã trả HTTP 200/STOP và vượt qua chính validator backend; không dùng PDF hoặc dữ liệu học sinh. Phép thử này không thay thế kiểm chứng trên tài liệu thực tế sau triển khai.

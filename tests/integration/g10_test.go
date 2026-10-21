@@ -57,6 +57,13 @@ func (p *g10Provider) Embed(ctx context.Context, texts []string, query bool) ([]
 	}
 	return out, nil
 }
+func (p *g10Provider) GenerateWithOptions(ctx context.Context, prompt string, schema any, options ai.GenerationOptions) (json.RawMessage, ai.Usage, error) {
+	encoded, _ := json.Marshal(schema)
+	if strings.Contains(string(encoded), "maxItems") || strings.Contains(string(encoded), "minItems") || options.MaxOutputTokens != 32768 || options.Timeout != 2*time.Minute {
+		return nil, ai.Usage{}, &ai.Error{Code: "AI_HTTP_400"}
+	}
+	return p.Generate(ctx, prompt, schema)
+}
 func (p *g10Provider) Generate(ctx context.Context, prompt string, schema any) (json.RawMessage, ai.Usage, error) {
 	p.mu.Lock()
 	p.calls++
@@ -519,6 +526,25 @@ func TestG10Learning(t *testing.T) {
 	}
 	var studyJob studycoach.Job
 	var cardID, conceptID, quizID, attemptID uuid.UUID
+	t.Run("interrupted_upload_can_be_confirmed_again_or_removed", func(t *testing.T) {
+		m := uploadStudy(t)
+		// Storage seal succeeded but the following material update was interrupted.
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Model(&studycoach.Material{}).Where("id=?", m.ID).Update("upload_status", "PENDING").Error
+		}))
+		call(t, "POST", "/study-coach/materials/"+m.ID.String()+"/process", "student", nil, 409, nil)
+		call(t, "POST", "/study-coach/materials/"+m.ID.String()+"/confirm", "student", nil, 201, &m)
+		if m.UploadStatus != "READY" {
+			t.Fatal("confirmation did not recover upload", m)
+		}
+		call(t, "POST", "/study-coach/materials/"+m.ID.String()+"/confirm", "student", nil, 201, nil)
+		call(t, "DELETE", "/study-coach/materials/"+m.ID.String(), "student", nil, 200, nil)
+		var pending struct{ Material studycoach.Material }
+		call(t, "POST", "/study-coach/materials/upload-url", "student", studycoach.UploadInput{FileName: "interrupted.pdf", ContentType: "application/pdf", FileSize: int64(len(pdf)), SubjectID: sub.ID}, 201, &pending)
+		call(t, "POST", "/study-coach/materials/"+pending.Material.ID.String()+"/process", "student", nil, 409, nil)
+		call(t, "DELETE", "/study-coach/materials/"+pending.Material.ID.String(), "student", nil, 200, nil)
+		call(t, "GET", "/study-coach/materials/"+pending.Material.ID.String(), "student", nil, 404, nil)
+	})
 	t.Run("study_upload_private_purpose_capabilities_and_process_outbox", func(t *testing.T) {
 		setMode("bundle", nil)
 		call(t, "GET", "/study-coach/capabilities", "student", nil, 200, nil)

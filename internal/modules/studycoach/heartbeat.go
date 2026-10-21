@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// The lease exceeds the hard 90-second operation deadline. Heartbeats also
+// The lease exceeds the hard three-minute operation deadline. Heartbeats also
 // observe cancellation/session revocation while IO is in flight; an expired
 // lease is never resurrected. stop waits for the goroutine before returning.
 func (s *Service) heartbeat(parent context.Context, t tenancy.Tenant, job Job, token uuid.UUID) (context.Context, func()) {
@@ -26,7 +26,7 @@ func (s *Service) heartbeat(parent context.Context, t tenancy.Tenant, job Job, t
 			case <-ticker.C:
 				tick, finish := context.WithTimeout(ctx, 3*time.Second)
 				e := s.within(tick, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
-					r := tx.Model(&Job{}).Where("id=? AND owner_id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, p.User.ID, token).Update("lease_until", time.Now().UTC().Add(3*time.Minute))
+					r := tx.Model(&Job{}).Where("id=? AND owner_id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, p.User.ID, token).Update("lease_until", time.Now().UTC().Add(studyLeaseDuration))
 					if r.Error != nil {
 						return r.Error
 					}

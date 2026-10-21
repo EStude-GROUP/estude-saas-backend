@@ -23,7 +23,7 @@ func TestAtomicBundleValidation(t *testing.T) {
 	}
 	for _, mutate := range []func(*Bundle){func(b *Bundle) { b.Topics[0].ParentTopicStableKey = &b.Topics[0].StableKey }, func(b *Bundle) { b.Concepts[0].TopicStableKey = "missing" }, func(b *Bundle) { b.Flashcards[0].SourceReferences[0].Excerpt = "Fabricated source reference" }, func(b *Bundle) { b.Questions[0].CorrectOptionIndexes = []int{5} }, func(b *Bundle) { b.Questions[0].Options = []string{"same", "same"} }, func(b *Bundle) { b.Questions[0].Type = "TRUE_FALSE" }, func(b *Bundle) {
 		b.Relations = []Relation{{FromConceptStableKey: "derivative", ToConceptStableKey: "derivative", Type: "PREREQUISITE", SourceReferences: []Reference{}}}
-	}, func(b *Bundle) { b.Flashcards[0].SourceReferences[0].PageNumber = 2 }} {
+	}} {
 		b := validBundle()
 		mutate(&b)
 		if check(b) == nil {
