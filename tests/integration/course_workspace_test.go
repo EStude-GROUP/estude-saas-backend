@@ -232,6 +232,25 @@ func TestCourseWorkspace(t *testing.T) {
 		if aBook.ID == bBook.ID {
 			t.Fatal("groups share a gradebook")
 		}
+		// The teacher must read the same configured book through both the
+		// explicit workspace header and the unique class/subject/term route.
+		bookURL := fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s", cl.ID, sub.ID, term.ID)
+		for _, scope := range []struct {
+			path   string
+			course uuid.UUID
+		}{
+			{bookURL, first.ID},
+			{bookURL + "&courseOfferingId=" + first.ID.String(), uuid.Nil},
+			{bookURL, uuid.Nil},
+		} {
+			var view struct {
+				Book *gradebook.Book `json:"book"`
+			}
+			request("GET", scope.path, "teacher1", scope.course, nil, 200, &view)
+			if view.Book == nil || view.Book.ID != aBook.ID || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != first.ID {
+				t.Fatalf("teacher cannot see admin-configured book: %+v", view.Book)
+			}
+		}
 		var session attendance.Session
 		request("POST", "/attendance/classes/"+cl.ID.String()+"/sessions", "teacher1", first.ID, attendance.Create{SubjectID: sub.ID, TermID: term.ID, Date: date(now)}, 201, &session)
 		if session.RecipientCount != 1 || session.CourseOfferingID == nil || *session.CourseOfferingID != first.ID {

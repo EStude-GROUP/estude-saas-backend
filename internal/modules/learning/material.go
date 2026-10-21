@@ -219,7 +219,7 @@ func (s *Service) PrepareMaterial(ctx context.Context, t tenancy.Tenant, p ident
 		return prompt + "\nNguồn:\n" + ailearning.RAGJSON(chunks)
 	})
 	var generated generatedStudy
-	_, e = s.AI.JSONPrepared(ctx, t, p, "exams.submissions", "TEACHER", "MATERIAL_STUDY", "material:"+id.String(), prompt, studySchema(), guard, func(b json.RawMessage) error {
+	_, e = s.AI.JSONPrepared(ctx, t, p, "exams.submissions", "TEACHER", "MATERIAL_STUDY", "material:"+id.String(), prompt, studyGenerationSchema(), guard, func(b json.RawMessage) error {
 		var e error
 		generated, e = validateStudyOutput(b, areas, selected, exam.SubjectID)
 		return e

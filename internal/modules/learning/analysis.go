@@ -413,7 +413,7 @@ func (s *Service) Analyze(ctx context.Context, t tenancy.Tenant, p identity.Prin
 			selected = chunks
 			return promptBase + "\nNguồn:\n" + ailearning.RAGJSON(chunks)
 		})
-		_, e = s.AI.JSONPrepared(ctx, t, p, permission, p.User.Role, "EXAM_STUDY", "study:"+row.ID.String()+":"+uuid.NewString(), promptBase, studySchema(), guard, func(b json.RawMessage) error {
+		_, e = s.AI.JSONPrepared(ctx, t, p, permission, p.User.Role, "EXAM_STUDY", "study:"+row.ID.String()+":"+uuid.NewString(), promptBase, studyGenerationSchema(), guard, func(b json.RawMessage) error {
 			g, e := validateStudyOutput(b, report.WeakAreas, selected, source.Exam.SubjectID)
 			if e != nil {
 				return e
@@ -509,11 +509,28 @@ func arr(item any, min, max int) any {
 	return map[string]any{"type": "array", "items": item, "minItems": min, "maxItems": max}
 }
 func studySchema() any {
+	return studyOutputSchema(true)
+}
+
+// Nested bounded arrays exceed Gemini's structured-output complexity limit.
+// Guide generation with descriptions, then enforce all bounds in
+// validateStudyOutput before any report or practice questions are published.
+func studyGenerationSchema() any {
+	return studyOutputSchema(false)
+}
+
+func studyOutputSchema(enforceBounds bool) any {
+	array := func(item any, min, max int) any {
+		if enforceBounds {
+			return arr(item, min, max)
+		}
+		return map[string]any{"type": "array", "items": item, "description": fmt.Sprintf("Return %d to %d items. The server validates this limit.", min, max)}
+	}
 	ref := object(map[string]any{"materialId": str(), "chunkIndex": map[string]any{"type": "integer"}, "excerpt": str()})
 	option := object(map[string]any{"id": str(), "label": str(), "text": str()})
-	q := object(map[string]any{"content": str(), "options": arr(option, 4, 4), "correctOptionIds": arr(str(), 1, 1), "explanation": str()})
-	area := object(map[string]any{"id": str(), "diagnosis": str(), "reviewSummary": str(), "keyPoints": arr(str(), 1, 8), "sourceReferences": arr(ref, 1, 4), "questions": arr(q, 1, 3)})
-	return object(map[string]any{"summary": str(), "areas": arr(area, 1, 20)})
+	q := object(map[string]any{"content": str(), "options": array(option, 4, 4), "correctOptionIds": array(str(), 1, 1), "explanation": str()})
+	area := object(map[string]any{"id": str(), "diagnosis": str(), "reviewSummary": str(), "keyPoints": array(str(), 1, 8), "sourceReferences": array(ref, 1, 4), "questions": array(q, 1, 3)})
+	return object(map[string]any{"summary": str(), "areas": array(area, 1, 20)})
 }
 
 type generatedQuestion struct {

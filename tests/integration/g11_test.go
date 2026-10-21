@@ -874,6 +874,16 @@ func (p *g11Provider) Generate(ctx context.Context, prompt string, schema any) (
 		b, e := json.Marshal(map[string]any{"suggestions": suggestions})
 		return b, ai.Usage{Input: 30, Output: 40}, e
 	}
+	// Reproduce the live Gemini rejection of the nested bounded study schema.
+	// Report/practice publication must use a compatible generation schema,
+	// while the service still validates the strict domain schema afterwards.
+	encodedSchema, err := json.Marshal(schema)
+	if err != nil {
+		return nil, ai.Usage{}, err
+	}
+	if strings.Contains(string(encodedSchema), `"maxItems"`) || strings.Contains(string(encodedSchema), `"minItems"`) {
+		return nil, ai.Usage{}, &ai.Error{Code: "AI_HTTP_400"}
+	}
 	var areas []struct {
 		ID uuid.UUID `json:"id"`
 	}
