@@ -298,6 +298,8 @@ type AssignmentView struct {
 	CourseOfferingID *uuid.UUID  `json:"courseOfferingId,omitempty" gorm:"-"`
 	Term             *Term       `json:"term,omitempty" gorm:"-"`
 	CourseStatus     string      `json:"courseStatus,omitempty" gorm:"-"`
+	SectionKey       string      `json:"sectionKey,omitempty" gorm:"-"`
+	DisplayName      string      `json:"displayName,omitempty" gorm:"-"`
 	Teacher          UserSummary `json:"teacher" gorm:"-"`
 	Subject          Subject     `json:"subject" gorm:"-"`
 	SchoolClass      Class       `json:"schoolClass" gorm:"-"`

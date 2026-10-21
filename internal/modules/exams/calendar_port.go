@@ -18,6 +18,9 @@ func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Ti
 		return out, e
 	}
 	for _, v := range rows {
+		if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+			return out, e
+		}
 		if v.DeletedAt != nil || v.ArchivedAt != nil {
 			continue
 		}
@@ -102,6 +105,9 @@ func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Ti
 func calendarMembership(tx *gorm.DB, p identity.Principal, v Exam, r Recipient) error {
 	if !v.Published || v.ArchivedAt != nil || v.DeletedAt != nil || r.ID == uuid.Nil {
 		return gorm.ErrRecordNotFound
+	}
+	if e := academic.CourseSourceTx(tx, p, v.CourseOfferingID, "READ"); e != nil {
+		return e
 	}
 	en, e := academic.ContentEnrollmentTx(tx, p.User.ID, v.ClassID)
 	if e != nil {

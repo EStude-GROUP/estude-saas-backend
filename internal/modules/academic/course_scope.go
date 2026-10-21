@@ -134,6 +134,7 @@ func courseAssignmentViewTx(tx *gorm.DB, p identity.Principal, c Course, student
 		return out, gorm.ErrRecordNotFound
 	}
 	out = AssignmentView{Assignment: Assignment{Record: c.Record, ClassID: c.PrimaryClassID, SubjectID: c.SubjectID, TeacherID: primary.TeacherID, EffectiveFrom: primary.EffectiveFrom, IsActive: c.Status == "OPEN"}, Teacher: summary(u), SchoolClass: v.SchoolClass, Subject: v.Subject, CourseOfferingID: &c.ID, Term: &v.Term, CourseStatus: c.Status}
+	out.SectionKey, out.DisplayName = c.SectionKey, v.DisplayName
 	return out, nil
 }
 

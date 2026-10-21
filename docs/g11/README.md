@@ -28,6 +28,10 @@ Chuẩn bị material plan lấy lượt nộp gần nhất đã được phép 
 
 `GET subject-support` kiểm tra quyền và tính input version hiện tại trước khi dùng cache. Policy dùng lựa chọn lượt đã chấm của Exams (HIGHEST_FINALIZED), thống nhất báo cáo lớp/sổ điểm Go. Bài chưa nộp được đếm quá hạn, không đổi thành điểm 0. Một bài có điểm đầy đủ dưới 50% là tín hiệu hỗ trợ hiện tại; xu hướng cần ít nhất ba bài. Thiếu dữ liệu được ghi rõ. Theo dõi nhiều môn không suy ra xếp loại chính thức.
 
+`GET /exams/support/overview` trả một scope cho từng `courseOfferingId`, kèm `term`, `sectionKey` và `displayName`; cùng lớp/môn ở hai học kỳ hoặc nhóm không bị gộp. Bài neo phải đã mở và nằm trong khoảng ngày chọn. Báo cáo chi tiết lấy phạm vi từ bài neo; danh sách học sinh, đề, PDF và input version của cache đều theo lớp môn học đó. Link chi tiết giữ `courseOfferingId`; `GET /learning-plans/teacher/scopes/:classId/:subjectId` gửi header `X-Course-Offering-ID` để đọc đúng lộ trình. Link cũ thiếu ID khi có nhiều scope yêu cầu chọn lại từ danh sách.
+
+Worker làm mới cache khôi phục `courseOfferingId` từ báo cáo đã lưu trước khi tìm đề; cache cũ chưa có phạm vi nhưng đã có lớp môn học được loại bỏ để tính lại theo yêu cầu, không tự chọn học kỳ/nhóm. Link mở tài liệu trong nhiệm vụ và trang luyện tập giữ ID từ bài nguồn; bản xem nhiệm vụ cũ cũng được dựng lại link có phạm vi khi đọc.
+
 Nhận xét bài thi có draft và published comment riêng. Lưu draft không làm mất nhận xét học sinh đang thấy và không tự công bố điểm. Review AI giữ original/effective/version/history; sửa câu luyện không viết lại snapshot đã tạo. Nhận xét cải thiện dùng số liệu server đã tính, ghi nguồn FALLBACK và không suy luận quan hệ nhân quả.
 
 Các job chỉ gửi notification nội bộ. Scheduler bù trong cùng ngày sau 18:00; job của ngày cũ được bỏ qua, không gửi dồn. Claim delivery và notification cùng transaction; retry/concurrency không phát sinh trùng. Khóa lease cache được kiểm lại trước commit; cache không vượt qua kiểm tra quyền mới. Raw test logs ở `/tmp/estude-g11-evidence`, không đưa vào Git. Live provider quality/cost, tải lớn và production cutover thuộc G13.

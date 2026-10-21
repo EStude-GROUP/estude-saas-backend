@@ -85,6 +85,14 @@ func inRange(at time.Time, r DateRange) bool {
 	return (r.From == nil || !at.Before(*r.From)) && (r.To == nil || !at.After(*r.To))
 }
 func (s *Service) subjectReportTx(tx *gorm.DB, p identity.Principal, exam exams.Exam, r DateRange) (map[string]any, error) {
+	// An exam identifies its workspace exactly. Do not inherit the workspace of
+	// the preceding overview row or resolve an ambiguous class/subject pair.
+	if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+		return nil, e
+	}
+	if e := academic.CourseSourceTx(tx, p, exam.CourseOfferingID, "READ"); e != nil {
+		return nil, e
+	}
 	enrollments, users, e := academic.LearningRosterTx(tx, p, exam.ClassID, exam.SubjectID, s.now())
 	if e != nil {
 		return nil, e
@@ -234,8 +242,8 @@ func (s *Service) subjectReportTx(tx *gorm.DB, p identity.Principal, exam exams.
 	}
 	policy := "Các bài đã công bố và đã mở, cùng lớp/môn, mỗi bài dùng quy tắc chọn lượt đã chấm của Exams. Bài chưa nộp không tính điểm 0. Một bài đầy đủ dưới 50% cần ưu tiên hỗ trợ; cần ít nhất hai bài để đánh giá mức ổn định và ba bài để tính xu hướng. Chỉ báo hỗ trợ không phải xếp loại học lực."
 	materialContext := map[string]any{"available": len(materials) > 0, "readyMaterialCount": len(materials)}
-	version := digest([]any{3, exam.ClassID, exam.SubjectID, students, materialContext})
-	return map[string]any{"classId": exam.ClassID, "className": exam.ClassName, "subjectId": exam.SubjectID, "subjectName": exam.SubjectName, "version": version, "generatedAt": s.now(), "examCount": len(sources), "students": students, "riskSummary": map[string]any{"basis": "EXAM_RESULTS_ONLY", "atRiskStudentCount": risk, "evaluatedStudentCount": evaluated, "atRiskPercentage": rate}, "materialContext": materialContext, "levelCounts": levels, "policy": policy}, nil
+	version := digest([]any{4, exam.CourseOfferingID, exam.TermID, exam.ClassID, exam.SubjectID, students, materialContext})
+	return map[string]any{"courseOfferingId": exam.CourseOfferingID, "termId": exam.TermID, "classId": exam.ClassID, "className": exam.ClassName, "subjectId": exam.SubjectID, "subjectName": exam.SubjectName, "version": version, "generatedAt": s.now(), "examCount": len(sources), "students": students, "riskSummary": map[string]any{"basis": "EXAM_RESULTS_ONLY", "atRiskStudentCount": risk, "evaluatedStudentCount": evaluated, "atRiskPercentage": rate}, "materialContext": materialContext, "levelCounts": levels, "policy": policy}, nil
 }
 func average(xs []float64) *float64 {
 	if len(xs) == 0 {
@@ -285,7 +293,7 @@ func (s *Service) SubjectSupport(ctx context.Context, t tenancy.Tenant, p identi
 func (s *Service) SupportOverview(ctx context.Context, t tenancy.Tenant, p identity.Principal, r DateRange) (map[string]any, error) {
 	var out map[string]any
 	e := s.within(ctx, t, p, "exams.submissions", func(tx *gorm.DB, p identity.Principal) error {
-		scopes, e := academic.LearningScopesTx(tx, p.User.ID, s.now())
+		scopes, e := academic.ContentCoursesTx(tx, p, false)
 		if e != nil {
 			return e
 		}
@@ -294,21 +302,35 @@ func (s *Service) SupportOverview(ctx context.Context, t tenancy.Tenant, p ident
 		students, risk, missing, evaluated := 0, 0, 0, 0
 		classes := map[uuid.UUID]bool{}
 		for _, scope := range scopes {
-			classes[scope.ClassID] = true
 			key := scopeLabel(scope.ClassID, scope.SubjectID)
+			if scope.CourseOfferingID != nil {
+				key = scope.CourseOfferingID.String()
+			}
 			if seen[key] {
 				continue
 			}
 			seen[key] = true
-			academicContext, e := academic.ContentContextTx(tx, p, scope.ClassID, scope.SubjectID, false)
-			if e != nil {
+			if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+				return e
+			}
+			if e := academic.CourseSourceTx(tx, p, scope.CourseOfferingID, "READ"); e != nil {
 				return e
 			}
 			exs, e := s.Exams.LearningExamsTx(tx, p, scope.ClassID, scope.SubjectID)
 			if e != nil {
 				return e
 			}
-			v := map[string]any{"classId": scope.ClassID, "classCode": academicContext.SchoolClass.Code, "className": academicContext.SchoolClass.Name, "subjectId": scope.SubjectID, "subjectCode": academicContext.Subject.Code, "subjectName": academicContext.Subject.Name, "anchorExamId": nil, "error": nil, "examCount": 0, "generatedAt": nil, "riskSummary": nil, "materialContext": nil, "levelCounts": map[string]int{"HIGH": 0, "WATCH": 0, "STABLE": 0, "INSUFFICIENT": 0}, "studentCount": 0}
+			opened := exs[:0]
+			for _, exam := range exs {
+				if !exam.Settings.StartsAt.After(s.now()) && inRange(exam.Settings.StartsAt, r) {
+					opened = append(opened, exam)
+				}
+			}
+			exs = opened
+			if len(exs) == 0 && (r.From != nil || r.To != nil) {
+				continue
+			}
+			v := map[string]any{"courseOfferingId": scope.CourseOfferingID, "term": scope.Term, "sectionKey": scope.SectionKey, "displayName": scope.DisplayName, "classId": scope.ClassID, "classCode": scope.SchoolClass.Code, "className": scope.SchoolClass.Name, "subjectId": scope.SubjectID, "subjectCode": scope.Subject.Code, "subjectName": scope.Subject.Name, "anchorExamId": nil, "error": nil, "examCount": 0, "generatedAt": nil, "riskSummary": nil, "materialContext": nil, "levelCounts": map[string]int{"HIGH": 0, "WATCH": 0, "STABLE": 0, "INSUFFICIENT": 0}, "studentCount": 0}
 			if len(exs) > 0 {
 				anchor := exs[len(exs)-1]
 				report, e := s.subjectReportTx(tx, p, anchor, r)
@@ -345,6 +367,7 @@ func (s *Service) SupportOverview(ctx context.Context, t tenancy.Tenant, p ident
 				}
 			}
 
+			classes[scope.ClassID] = true
 			items = append(items, v)
 		}
 		out = map[string]any{"scopes": items, "generatedAt": s.now(), "totals": map[string]int{"scopeCount": len(items), "classCount": len(classes), "studentCount": students, "evaluatedStudentCount": evaluated, "atRiskStudentCount": risk, "missingMaterialScopeCount": missing}}

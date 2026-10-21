@@ -32,6 +32,9 @@ func (s *Service) LearningExamTx(tx *gorm.DB, p identity.Principal, id, student 
 			return v, identity.ErrForbidden
 		}
 		if write {
+			if e = academic.CourseSourceTx(tx, p, v.CourseOfferingID, "PLAN"); e != nil {
+				return v, e
+			}
 			if e = academic.RequireCurrentTeacherTx(tx, p.User.ID, v.ClassID, v.SubjectID); e != nil {
 				return v, e
 			}
@@ -130,7 +133,7 @@ func (s *Service) LearningQuestionsTx(tx *gorm.DB, p identity.Principal, id uuid
 }
 func (s *Service) LearningExamsTx(tx *gorm.DB, p identity.Principal, class, subject uuid.UUID) ([]Exam, error) {
 	rows := []Exam{}
-	e := tx.Where("teacher_id=? AND class_id=? AND subject_id=? AND published AND deleted_at IS NULL", p.User.ID, class, subject).Order("published_at,id").Limit(1000).Find(&rows).Error
+	e := academic.CourseRows(tx, "course_offering_id").Where("teacher_id=? AND class_id=? AND subject_id=? AND published AND deleted_at IS NULL", p.User.ID, class, subject).Order("published_at,id").Limit(1000).Find(&rows).Error
 	return rows, e
 }
 

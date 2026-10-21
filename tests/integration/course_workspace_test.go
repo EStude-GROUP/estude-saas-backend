@@ -22,6 +22,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
@@ -120,7 +121,8 @@ func TestCourseWorkspace(t *testing.T) {
 	ats := &attendance.Service{Store: store}
 	prs := &progress.Service{Store: store}
 	qs := &questionbank.Service{Store: store}
-	router := (&httpapi.Server{Config: cfg, DB: runtime, Redis: cache, Tenants: store, Identity: auth, Academic: ac, Content: cs, Assignments: as, Exams: es, Gradebook: gs, Attendance: ats, Progress: prs, QuestionBank: qs}).Router()
+	ls := &learning.Service{Store: store, Exams: es}
+	router := (&httpapi.Server{Config: cfg, DB: runtime, Redis: cache, Tenants: store, Identity: auth, Academic: ac, Content: cs, Assignments: as, Exams: es, Gradebook: gs, Attendance: ats, Progress: prs, QuestionBank: qs, Learning: ls}).Router()
 	seq := 0
 	request := func(method, path, actor string, workspace uuid.UUID, body any, want int, out any) {
 		t.Helper()
@@ -259,12 +261,12 @@ func TestCourseWorkspace(t *testing.T) {
 		request("GET", "/attendance/sessions/"+session.ID.String(), "teacher2", uuid.Nil, nil, 404, nil)
 		request("GET", "/teacher/assigned-classes/"+cl.ID.String()+"/subjects/"+sub.ID.String()+"/progress", "teacher1", first.ID, nil, 200, nil)
 	})
+	var exam exams.Exam
 	t.Run("exam_publish_and_attempts_keep_group_recipients", func(t *testing.T) {
 		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
 		correct := []string{"a"}
 		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: g03ptr("Một cộng không bằng bao nhiêu?"), Type: g03ptr("SINGLE_CHOICE"), Difficulty: g03ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
 		must(t, err)
-		var exam exams.Exam
 		request("POST", "/exams", "teacher1", first.ID, exams.Input{CourseOfferingID: &first.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm A", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &exam)
 		request("POST", "/exams/"+exam.ID.String()+"/publish", "teacher1", first.ID, map[string]any{}, 201, &exam)
 		if exam.CourseOfferingID == nil || *exam.CourseOfferingID != first.ID {
@@ -274,6 +276,163 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", "/exams/"+exam.ID.String()+"/attempts", "student1", uuid.Nil, map[string]any{}, 201, nil)
 		request("POST", "/exams/"+exam.ID.String()+"/attempts", "student2", uuid.Nil, map[string]any{}, 404, nil)
 	})
+	t.Run("learning_support_separates_parallel_groups_and_terms", func(t *testing.T) {
+		sibling := create("SUPPORT_GROUP", "MANUAL")
+		path := "/course-offerings/" + sibling.ID.String()
+		request("POST", path+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", path+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student2"].ID}, 200, nil)
+		request("POST", path+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		var upcoming academic.CourseView
+		request("POST", "/course-offerings", "admin", uuid.Nil, academic.CourseInput{TermID: terms[1].ID, PrimaryClassID: cl.ID, SubjectID: sub.ID, SectionKey: "SUPPORT_NEXT", EnrollmentMode: "MANUAL"}, 201, &upcoming)
+		request("POST", "/course-offerings/"+upcoming.ID.String()+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+
+		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
+		correct := []string{"a"}
+		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: g03ptr("Câu hỏi nhóm theo dõi"), Type: g03ptr("SINGLE_CHOICE"), Difficulty: g03ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+		must(t, err)
+		var siblingExam exams.Exam
+		request("POST", "/exams", "teacher1", sibling.ID, exams.Input{CourseOfferingID: &sibling.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm theo dõi", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &siblingExam)
+		request("POST", "/exams/"+siblingExam.ID.String()+"/publish", "teacher1", sibling.ID, map[string]any{}, 201, &siblingExam)
+		// A newer published exam that has not opened must not become the anchor.
+		var future exams.Exam
+		request("POST", "/exams", "teacher1", sibling.ID, exams.Input{CourseOfferingID: &sibling.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề chưa mở", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(24 * time.Hour), EndsAt: now.Add(25 * time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &future)
+		request("POST", "/exams/"+future.ID.String()+"/publish", "teacher1", sibling.ID, map[string]any{}, 201, nil)
+		var overview struct {
+			Scopes []struct {
+				CourseOfferingID uuid.UUID
+				Term             academic.Term
+				SectionKey       string
+				AnchorExamID     *uuid.UUID
+				StudentCount     int
+				ExamCount        int
+			}
+			Totals struct{ ScopeCount, ClassCount int }
+		}
+		request("GET", "/exams/support/overview", "teacher1", uuid.Nil, nil, 200, &overview)
+		if len(overview.Scopes) != 3 || overview.Totals.ScopeCount != 3 || overview.Totals.ClassCount != 1 {
+			t.Fatalf("support lost term/group scopes: %+v", overview)
+		}
+		for _, scope := range overview.Scopes {
+			if scope.CourseOfferingID == upcoming.ID {
+				if scope.Term.ID != terms[1].ID || scope.AnchorExamID != nil || scope.ExamCount != 0 || scope.StudentCount != 0 {
+					t.Fatalf("upcoming term inherited another course: %+v", scope)
+				}
+			} else if scope.ExamCount != 1 || scope.StudentCount != 1 || scope.Term.ID != term.ID || scope.SectionKey == "" {
+				t.Fatalf("support mixed group data: %+v", scope)
+			}
+			if scope.CourseOfferingID == sibling.ID && (scope.AnchorExamID == nil || *scope.AnchorExamID != siblingExam.ID) {
+				t.Fatalf("support anchored an unopened exam: %+v", scope)
+			}
+		}
+		versions := map[uuid.UUID]string{}
+		for _, source := range []struct{ exam, course, student uuid.UUID }{{exam.ID, first.ID, users["student1"].ID}, {siblingExam.ID, sibling.ID, users["student2"].ID}, {exam.ID, first.ID, users["student1"].ID}} {
+			var report struct {
+				CourseOfferingID uuid.UUID
+				Version          string
+				ExamCount        int
+				Students         []struct{ ID uuid.UUID }
+			}
+			request("GET", "/exams/"+source.exam.String()+"/subject-support", "teacher1", uuid.Nil, nil, 200, &report)
+			if report.CourseOfferingID != source.course || report.ExamCount != 1 || len(report.Students) != 1 || report.Students[0].ID != source.student {
+				t.Fatalf("support detail/cache crossed group: %+v", report)
+			}
+			versions[source.course] = report.Version
+		}
+		if versions[first.ID] == versions[sibling.ID] {
+			t.Fatal("support cache version omits workspace")
+		}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			return tx.Model(&learning.SupportCache{}).Where("teacher_id=? AND class_id=? AND subject_id=?", users["teacher1"].ID, cl.ID, sub.ID).Update("expires_at", now.Add(-time.Minute)).Error
+		}))
+		must(t, ls.RefreshReports(ctx, tenant))
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var row learning.SupportCache
+			if err := tx.Where("teacher_id=? AND class_id=? AND subject_id=?", users["teacher1"].ID, cl.ID, sub.ID).Take(&row).Error; err != nil {
+				return err
+			}
+			var report struct{ CourseOfferingID uuid.UUID }
+			if err := json.Unmarshal(row.Result, &report); err != nil {
+				return err
+			}
+			if row.Status != "READY" || row.LeaseToken != nil || report.CourseOfferingID != first.ID {
+				return fmt.Errorf("cache refresh lost its workspace: %+v %+v", row, report)
+			}
+			return nil
+		}))
+		request("GET", "/exams/support/overview?from=2035-01-01&to=2035-01-02", "teacher1", uuid.Nil, nil, 200, &overview)
+		if len(overview.Scopes) != 0 || overview.Totals.ScopeCount != 0 || overview.Totals.ClassCount != 0 {
+			t.Fatalf("date filter counted classes without matching exams: %+v", overview)
+		}
+		request("GET", "/learning-plans/teacher/scopes/"+cl.ID.String()+"/"+sub.ID.String(), "teacher1", first.ID, nil, 200, nil)
+		request("GET", "/learning-plans/teacher/exams/"+exam.ID.String()+"/objectives", "teacher1", uuid.Nil, nil, 200, nil)
+		request("GET", "/learning-plans/teacher/exams/"+siblingExam.ID.String()+"/objectives", "teacher1", uuid.Nil, nil, 200, nil)
+		request("GET", "/learning-plans/teacher/scopes/"+cl.ID.String()+"/"+sub.ID.String(), "teacher2", first.ID, nil, 404, nil)
+		request("GET", "/exams/support/overview", "teacher2", uuid.Nil, nil, 200, &overview)
+		if len(overview.Scopes) != 1 || overview.Scopes[0].CourseOfferingID != second.ID {
+			t.Fatalf("overview crossed teacher assignment: %+v", overview)
+		}
+	})
+	var calendarCourseID uuid.UUID
+	t.Run("calendar_notification_and_attendance_keep_exact_workspace", func(t *testing.T) {
+		extra := create("CALENDAR_GROUP", "MANUAL")
+		calendarCourseID = extra.ID
+		path := "/course-offerings/" + extra.ID.String()
+		request("POST", path+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", path+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student1"].ID}, 200, nil)
+		request("POST", path+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		var top content.Topic
+		var currentLesson content.Lesson
+		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", extra.ID, content.Input{SubjectID: sub.ID, Name: g03ptr("Lịch nhóm riêng")}, 201, &top)
+		request("POST", "/teacher/class-topics/"+top.ID.String()+"/lessons", "teacher1", extra.ID, map[string]any{"title": "Bài lịch nhóm riêng", "availableFrom": now.Add(-time.Minute)}, 201, &currentLesson)
+		for _, source := range []string{"class-topics/" + top.ID.String(), "lessons/" + currentLesson.ID.String()} {
+			request("PATCH", "/teacher/"+source+"/lifecycle", "teacher1", extra.ID, map[string]any{"status": "PUBLISHED"}, 200, nil)
+		}
+		request("PATCH", "/teacher/lessons/"+lesson.ID.String(), "teacher1", first.ID, map[string]any{"availableFrom": now.Add(-time.Minute)}, 200, nil)
+		var session attendance.Session
+		// Body scope must work even without an X-Course-Offering-ID header.
+		request("POST", "/attendance/classes/"+cl.ID.String()+"/sessions", "teacher1", uuid.Nil, attendance.Create{CourseOfferingID: &extra.ID, SubjectID: sub.ID, TermID: term.ID, Date: date(now)}, 201, &session)
+		if session.CourseOfferingID == nil || *session.CourseOfferingID != extra.ID || session.RecipientCount != 1 {
+			t.Fatal("attendance body workspace was ignored", session)
+		}
+		var sessions []attendance.Session
+		request("GET", "/attendance/classes/"+cl.ID.String()+"/sessions?subjectId="+sub.ID.String()+"&date="+date(now), "teacher1", extra.ID, nil, 200, &sessions)
+		if len(sessions) != 1 || sessions[0].ID != session.ID {
+			t.Fatal("attendance list mixed workspaces", sessions)
+		}
+		var sent struct{ RecipientCount int }
+		request("POST", "/notifications/class", "teacher1", extra.ID, map[string]any{"classId": cl.ID, "subjectId": sub.ID, "audience": "STUDENTS", "title": "Nhóm lịch riêng", "message": "Tin nhắn fixture"}, 201, &sent)
+		if sent.RecipientCount != 1 {
+			t.Fatal("notification audience crossed group", sent)
+		}
+		day := now.In(time.FixedZone("school", 7*3600)).Format("2006-01-02")
+		var view struct{ Events []academic.CalendarEvent }
+		request("GET", "/student/calendar?from="+day+"&to="+day, "student1", uuid.Nil, nil, 200, &view)
+		found := map[uuid.UUID]bool{}
+		for _, event := range view.Events {
+			if event.Type == "LESSON_AVAILABLE" && (event.SourceID == lesson.ID || event.SourceID == currentLesson.ID) {
+				expected := first.ID
+				if event.SourceID == currentLesson.ID {
+					expected = extra.ID
+				}
+				if !strings.Contains(event.SourceURL, "courseOfferingId="+expected.String()) {
+					t.Fatal("calendar lesson lost workspace", event)
+				}
+				found[event.SourceID] = true
+			}
+			if event.SourceID == exam.ID {
+				found[event.SourceID] = true
+				if event.HistoryOnly || !event.CanResume {
+					t.Fatal("calendar inherited another lesson workspace", event)
+				}
+			}
+		}
+		if !found[lesson.ID] || !found[currentLesson.ID] || !found[exam.ID] {
+			t.Fatal("calendar omitted a group source", view)
+		}
+		request("POST", path+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID}, 200, nil)
+		request("POST", path+"/close", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", path+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)
+	})
 	t.Run("primary_replacement_and_closed_course_revoke_new_learning", func(t *testing.T) {
 		request("POST", firstPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID}, 200, nil)
 		request("GET", "/teacher/class-topics/"+topic.ID.String()+"/preview", "teacher1", uuid.Nil, nil, 404, nil)
@@ -282,7 +441,7 @@ func TestCourseWorkspace(t *testing.T) {
 		request("GET", "/student/lessons/"+lesson.ID.String(), "student1", uuid.Nil, nil, 404, nil)
 		var history []academic.CourseView
 		request("GET", "/course-offerings/my-history", "student1", uuid.Nil, nil, 200, &history)
-		if len(history) != 1 || history[0].ID != first.ID {
+		if len(history) != 2 || (history[0].ID != first.ID && history[1].ID != first.ID) || (history[0].ID != calendarCourseID && history[1].ID != calendarCourseID) {
 			t.Fatal(history)
 		}
 		request("POST", firstPath+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)

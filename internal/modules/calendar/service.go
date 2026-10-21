@@ -59,6 +59,9 @@ func (s *Service) Student(ctx context.Context, t tenancy.Tenant, p identity.Prin
 			return e
 		}
 		for _, src := range s.Sources {
+			if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+				return e
+			}
 			v, e := src(tx, p, a, b)
 			if e != nil {
 				return e

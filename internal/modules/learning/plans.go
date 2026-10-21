@@ -136,6 +136,11 @@ func (s *Service) planContextTx(ctx context.Context, tx *gorm.DB, t tenancy.Tena
 }
 func (s *Service) planViewTx(tx *gorm.DB, plan Plan) (map[string]any, error) {
 	out := obj(plan)
+	var source exams.Exam
+	if e := tx.Select("id", "course_offering_id").Where("id=?", plan.ExamID).Take(&source).Error; e != nil {
+		return nil, e
+	}
+	out["courseOfferingId"] = source.CourseOfferingID
 	var o Objective
 	if e := tx.Where("id=?", plan.ObjectiveID).Take(&o).Error; e != nil {
 		return nil, e
@@ -148,6 +153,9 @@ func (s *Service) planViewTx(tx *gorm.DB, plan Plan) (map[string]any, error) {
 	views := []any{}
 	for _, task := range tasks {
 		m := obj(task)
+		if task.Kind == "MATERIAL" && task.MaterialID != nil && task.ActionURL != nil {
+			m["actionUrl"] = materialCourseURL(plan.ClassID, plan.SubjectID, *task.MaterialID, source.CourseOfferingID)
+		}
 		m["progress"] = nil
 		var progress Progress
 		e := tx.Where("task_id=? AND student_id=?", task.ID, plan.StudentID).Take(&progress).Error
@@ -211,6 +219,13 @@ func (s *Service) planViewTx(tx *gorm.DB, plan Plan) (map[string]any, error) {
 		out["materialStudy"] = study
 	}
 	return out, nil
+}
+func materialCourseURL(class, subject, material uuid.UUID, course *uuid.UUID) string {
+	link := "/student/courses/" + class.String() + "/" + subject.String() + "?materialId=" + material.String()
+	if course != nil {
+		link += "&courseOfferingId=" + course.String()
+	}
+	return link
 }
 func (s *Service) savePlanTx(tx *gorm.DB, p identity.Principal, plan *Plan, reason string) error {
 	plan.Version++
@@ -474,6 +489,11 @@ func (s *Service) Plans(ctx context.Context, t tenancy.Tenant, p identity.Princi
 					return e
 				}
 				q = q.Where("class_id=? AND subject_id=?", class, subject)
+				if course := academic.WorkCourseID(tx); course != uuid.Nil {
+					q = q.Where("exam_id IN (SELECT id FROM exams WHERE course_offering_id=?)", course)
+				} else {
+					q = q.Where("exam_id IN (SELECT id FROM exams WHERE course_offering_id IS NULL)")
+				}
 			}
 		} else {
 			q = q.Where("student_id=? AND status<>'DRAFT'", p.User.ID)
@@ -583,7 +603,7 @@ func (s *Service) PublishPlan(ctx context.Context, t tenancy.Tenant, p identity.
 				if !found {
 					return invalid("Tài liệu không còn sẵn sàng")
 				}
-				task.ActionURL = ptr("/student/courses/" + plan.ClassID.String() + "/" + plan.SubjectID.String() + "?materialId=" + task.MaterialID.String())
+				task.ActionURL = ptr(materialCourseURL(plan.ClassID, plan.SubjectID, *task.MaterialID, exam.CourseOfferingID))
 			} else {
 				set, a, e := s.practiceForTx(tx, plan, task.PracticeSetID)
 				if e != nil {

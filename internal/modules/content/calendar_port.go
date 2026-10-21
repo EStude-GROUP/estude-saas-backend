@@ -1,7 +1,6 @@
 package content
 
 import (
-	"errors"
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"gorm.io/gorm"
@@ -17,18 +16,24 @@ func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Ti
 		return out, e
 	}
 	for _, l := range rows {
-		_, top, e := AuthorizeStudentLessonTx(tx, p, l.ID)
+		var top Topic
+		if e := tx.Where("id=? AND deleted_at IS NULL", l.TopicID).Take(&top).Error; e != nil {
+			return out, e
+		}
+		if !Visible(l.State, time.Now()) || !Visible(top.State, time.Now()) {
+			continue
+		}
+		contexts, e := topicContextsTx(tx, p, top, true)
 		if e != nil {
-			if errors.Is(e, gorm.ErrRecordNotFound) || errors.Is(e, identity.ErrForbidden) {
-				continue
+			return out, e
+		}
+		for _, c := range contexts {
+			link := "/student/courses/" + top.ClassID.String() + "/" + top.SubjectID.String()
+			if c.CourseOfferingID != nil {
+				link += "?courseOfferingId=" + c.CourseOfferingID.String()
 			}
-			return out, e
+			out = append(out, academic.CalendarEvent{Type: "LESSON_AVAILABLE", SourceID: l.ID, Title: l.Title, StartAt: *l.AvailableFrom, AvailableFrom: l.AvailableFrom, Status: "OPEN", Subject: map[string]any{"id": c.Subject.ID, "name": c.Subject.Name}, SchoolClass: map[string]any{"id": c.SchoolClass.ID, "name": c.SchoolClass.Name, "code": c.SchoolClass.Code}, SourceURL: link})
 		}
-		c, e := academic.ContentContextTx(tx, p, top.ClassID, top.SubjectID, true)
-		if e != nil {
-			return out, e
-		}
-		out = append(out, academic.CalendarEvent{Type: "LESSON_AVAILABLE", SourceID: l.ID, Title: l.Title, StartAt: *l.AvailableFrom, AvailableFrom: l.AvailableFrom, Status: "OPEN", Subject: map[string]any{"id": c.Subject.ID, "name": c.Subject.Name}, SchoolClass: map[string]any{"id": c.SchoolClass.ID, "name": c.SchoolClass.Name, "code": c.SchoolClass.Code}, SourceURL: "/student/courses/" + top.ClassID.String() + "/" + top.SubjectID.String()})
 	}
 	return out, nil
 }

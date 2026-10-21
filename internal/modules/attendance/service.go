@@ -124,6 +124,9 @@ func (s *Service) Create(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		return out, invalid("Trạng thái không hợp lệ")
 	}
 	e = s.within(ctx, t, p, "attendance.update", func(tx *gorm.DB, p identity.Principal) error {
+		if e := academic.CourseSourceTx(tx, p, in.CourseOfferingID, "PLAN"); e != nil {
+			return e
+		}
 		if e := scope(tx, p, class, in.SubjectID); e != nil {
 			return e
 		}
@@ -209,7 +212,7 @@ func (s *Service) List(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		if e := scope(tx, p, class, sub); e != nil {
 			return e
 		}
-		q := tx.Where("class_id=? AND subject_id=?", class, sub)
+		q := academic.CourseRows(tx, "course_offering_id").Where("class_id=? AND subject_id=?", class, sub)
 		if date != "" {
 			q = q.Where("session_date=?", date)
 		}

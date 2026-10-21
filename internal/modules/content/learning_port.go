@@ -15,7 +15,13 @@ func LearningMaterialsTx(tx *gorm.DB, p identity.Principal, class, subject, teac
 		return nil, e
 	}
 	topics := []Topic{}
-	if e := tx.Where("class_id=? AND subject_id=? AND teacher_id=? AND deleted_at IS NULL", class, subject, teacher).Order("id").Find(&topics).Error; e != nil {
+	q := tx.Where("class_id=? AND subject_id=? AND teacher_id=? AND deleted_at IS NULL", class, subject, teacher)
+	if course := academic.WorkCourseID(tx); course != uuid.Nil {
+		q = q.Where("course_offering_id=? OR (course_offering_id IS NULL AND EXISTS(SELECT 1 FROM course_topic_scopes s WHERE s.topic_id=class_topics.id AND s.course_offering_id=?))", course, course)
+	} else {
+		q = q.Where("course_offering_id IS NULL")
+	}
+	if e := q.Order("id").Find(&topics).Error; e != nil {
 		return nil, e
 	}
 	ids := map[uuid.UUID]bool{}

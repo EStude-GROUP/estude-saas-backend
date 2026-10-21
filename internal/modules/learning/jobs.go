@@ -110,6 +110,28 @@ func (s *Service) RefreshReports(ctx context.Context, t tenancy.Tenant) error {
 			} else if e != nil {
 				return e
 			}
+			var scope struct {
+				CourseOfferingID *uuid.UUID `json:"courseOfferingId"`
+			}
+			if e = json.Unmarshal(row.Result, &scope); e != nil {
+				return e
+			}
+			if scope.CourseOfferingID == nil {
+				// Old unscoped caches must be rebuilt by a scoped request rather
+				// than choosing a term/group in a background job.
+				var native int64
+				if e = tx.Model(&academic.Course{}).Where("primary_class_id=? AND subject_id=?", row.ClassID, row.SubjectID).Count(&native).Error; e != nil {
+					return e
+				}
+				if native > 0 {
+					return tx.Where("id=? AND input_hash=?", row.ID, row.InputHash).Delete(&SupportCache{}).Error
+				}
+			}
+			if e = academic.CourseSourceTx(tx, p, scope.CourseOfferingID, "READ"); errors.Is(e, gorm.ErrRecordNotFound) || errors.Is(e, identity.ErrForbidden) {
+				return nil
+			} else if e != nil {
+				return e
+			}
 			lease := uuid.New()
 			result := tx.Model(&SupportCache{}).Where("id=? AND input_hash=? AND (lease_until IS NULL OR lease_until<?)", row.ID, row.InputHash, s.now()).Updates(map[string]any{"lease_token": lease, "lease_until": s.now().Add(time.Minute), "status": "RUNNING"})
 			if result.Error != nil {
