@@ -6,6 +6,8 @@
 
 Thông báo giữ riêng trạng thái đọc của từng người nhận. Hạn riêng, cửa sổ thi, mốc mở bài học đã được chia sẻ và điểm danh được tổng hợp theo ngày Việt Nam. Chat Go dùng JSON WebSocket; client Next, proxy local và cấu hình Nginx được cập nhật cùng giao thức. Lịch sử tin nhắn là nguồn bền vững để đồng bộ lại khi mất kết nối.
 
+Chat tải 40 tin gần nhất qua HTTP song song với kết nối WebSocket, không chờ join để hiển thị. Client giữ tối đa 40 tin của 8 phòng trong RAM trong 2 phút, tách theo trường/tài khoản/lớp và xóa khi đăng xuất; không lưu nội dung vào localStorage. Luôn kiểm tra quyền lại qua HTTP; mất quyền xóa lịch sử đang hiển thị. Cuộn gần đầu danh sách mới tải thêm 40 tin cũ bằng cursor `(createdAt,id)`, giữ vị trí đọc khi thêm tin phía trên. Sau khi join/reconnect, tải các tin mới bị lỡ theo cursor, gộp theo ID để không trùng; gửi tin chỉ mở khi phòng đã đồng bộ. Backend đọc tệp đính kèm theo cả trang trong một truy vấn.
+
 <a id="api"></a>
 
 ## Hợp đồng G09

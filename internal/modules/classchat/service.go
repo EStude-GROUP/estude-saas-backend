@@ -87,26 +87,42 @@ func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Princ
 	})
 }
 func hydrate(tx *gorm.DB, rows []Message) error {
+	if len(rows) == 0 {
+		return nil
+	}
 	ids := []uuid.UUID{}
+	messageIDs := make([]uuid.UUID, 0, len(rows))
 	for _, r := range rows {
 		ids = append(ids, r.SenderID)
+		messageIDs = append(messageIDs, r.ID)
 	}
 	users, e := identity.DirectoryTx(tx, identity.DirectoryQuery{IDs: ids})
 	if e != nil {
 		return e
 	}
+	senders := make(map[uuid.UUID]map[string]any, len(users))
+	for _, u := range users {
+		senders[u.ID] = map[string]any{"id": u.ID, "fullName": u.FullName, "accountName": u.AccountName, "avatarUrl": u.AvatarURL, "role": u.Role}
+	}
+	attachments := []Attachment{}
+	if e = tx.Where("message_id IN ?", messageIDs).Order("message_id,id").Find(&attachments).Error; e != nil {
+		return e
+	}
+	byMessage := make(map[uuid.UUID][]Attachment, len(rows))
+	for _, a := range attachments {
+		if a.MessageID != nil {
+			byMessage[*a.MessageID] = append(byMessage[*a.MessageID], a)
+		}
+	}
 	for i := range rows {
 		r := &rows[i]
 		r.Attachments = []Attachment{}
 		r.Sender = map[string]any{"id": r.SenderID, "fullName": "Tài khoản đã đóng", "accountName": "", "avatarUrl": nil, "role": ""}
-		for _, u := range users {
-			if u.ID == r.SenderID {
-				r.Sender = map[string]any{"id": u.ID, "fullName": u.FullName, "accountName": u.AccountName, "avatarUrl": u.AvatarURL, "role": u.Role}
-				break
-			}
+		if sender, ok := senders[r.SenderID]; ok {
+			r.Sender = sender
 		}
-		if e = tx.Where("message_id=?", r.ID).Order("id").Find(&r.Attachments).Error; e != nil {
-			return e
+		if files := byMessage[r.ID]; len(files) > 0 {
+			r.Attachments = files
 		}
 	}
 	return nil

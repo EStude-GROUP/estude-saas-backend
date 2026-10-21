@@ -378,6 +378,31 @@ func TestG09Engagement(t *testing.T) {
 		if len(m.Attachments) != 1 {
 			t.Fatal(m)
 		}
+		var attachmentQueries atomic.Int64
+		callback := "g09_chat_batch_attachments"
+		must(t, db.Callback().Query().After("gorm:query").Register(callback, func(tx *gorm.DB) {
+			if tx.Statement.Table == "class_chat_attachments" {
+				attachmentQueries.Add(1)
+			}
+		}))
+		var history []classchat.Message
+		call(t, "GET", "/classes/"+cl.ID.String()+"/chat/messages?limit=40", "student", nil, 200, &history)
+		must(t, db.Callback().Query().Remove(callback))
+		if len(history) < 3 || attachmentQueries.Load() != 1 {
+			t.Fatalf("history must hydrate attachments in one query, messages=%d queries=%d", len(history), attachmentQueries.Load())
+		}
+		for _, row := range history {
+			if row.Sender["fullName"] == nil || row.Attachments == nil {
+				t.Fatal("missing message presentation", row.ID)
+			}
+			if row.ID == m.ID {
+				if len(row.Attachments) != 1 || row.Attachments[0].ID != m.Attachments[0].ID {
+					t.Fatal("wrong attachment mapping", row.ID)
+				}
+			} else if len(row.Attachments) != 0 {
+				t.Fatal("attachment leaked to another message", row.ID)
+			}
+		}
 		id := m.Attachments[0].ID.String()
 		var access struct {
 			URL       string
