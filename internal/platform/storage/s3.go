@@ -180,6 +180,9 @@ func (s *S3) AssertPrivate(ctx context.Context, key string) error {
 			return e
 		}
 		response.Body.Close()
+		if response.StatusCode >= 200 && response.StatusCode < 300 {
+			return ErrPublicAccess
+		}
 		if response.StatusCode != 403 && response.StatusCode != 401 {
 			return ErrAccess
 		}

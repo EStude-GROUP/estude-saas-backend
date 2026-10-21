@@ -111,6 +111,8 @@ func HandleError(c *gin.Context, err error) {
 		Fail(c, academicError.Status, academicError.Message)
 	case errors.Is(err, control.ErrAuth):
 		Fail(c, 401, "Phiên quản trị không hợp lệ")
+	case errors.Is(err, storage.ErrPublicAccess):
+		Fail(c, 503, "Kho lưu trữ tài liệu đang cho phép truy cập công khai. Vui lòng liên hệ quản trị viên để cấu hình riêng tư.")
 	case errors.Is(err, storage.ErrAccess), errors.Is(err, gorm.ErrRecordNotFound):
 		Fail(c, 404, "Tài nguyên không khả dụng")
 	case errors.Is(err, tenancy.ErrSchema):

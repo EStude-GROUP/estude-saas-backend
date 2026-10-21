@@ -24,6 +24,7 @@ import (
 )
 
 var ErrAccess = errors.New("private object unavailable")
+var ErrPublicAccess = errors.New("private object allows anonymous reads")
 
 type Object struct {
 	ID               uuid.UUID  `json:"id"`

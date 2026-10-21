@@ -81,6 +81,35 @@ File `nginx-http.conf` dành cho bước cấp chứng chỉ trên server mới,
 `nginx-https.conf` là vhost đang dùng. Chứng chỉ PostgreSQL nội bộ nằm trong
 `tls/`; chứng chỉ server có hạn 825 ngày và cần được xoay trước khi hết hạn.
 
+## Bucket S3 dùng chung
+
+Tài liệu SaaS nằm trong `tenants/<tenant UUID>/staging/` và
+`tenants/<tenant UUID>/sealed/`. Cả hai đường dẫn phải từ chối đọc ẩn danh.
+Nếu dùng chung bucket có quy tắc public-read của EStude cũ, bổ sung statement
+sau vào bucket policy hiện tại (thay `BUCKET_NAME` và `STORAGE_ACCOUNT_ID`
+bằng bucket và AWS account của credentials backend):
+
+```json
+{
+  "Sid": "DenyExternalSaaSTenantObjectReads",
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+  "Resource": "arn:aws:s3:::BUCKET_NAME/tenants/*",
+  "Condition": {
+    "StringNotEquals": { "aws:PrincipalAccount": "STORAGE_ACCOUNT_ID" }
+  }
+}
+```
+
+Giữ các statement hiện có cho những thư mục khác. Theo
+[AWS IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalaccount),
+request ẩn danh có `aws:PrincipalAccount=anonymous`; URL được ký bằng credentials
+backend vẫn truy cập được. Sau khi đổi policy, kiểm tra một object tồn tại:
+đọc ẩn danh trả 403, đọc qua URL ký trả 200/206, và tải tài liệu qua giao diện
+phải xác nhận thành công. Nếu S3 cho đọc ẩn danh, backend từ chối xác nhận;
+lỗi này là cấu hình lưu trữ, không phải thiếu bản ghi tài liệu.
+
 ## Frontend Vercel
 
 Tạo project **riêng** từ source `estude-saas-admin`, framework Next.js, Node 22+.

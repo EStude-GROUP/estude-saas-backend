@@ -11,7 +11,7 @@ import (
 )
 
 func TestContentStorageRejectsAnonymousExposure(t *testing.T) {
-	for _, status := range []int{http.StatusForbidden, http.StatusOK, http.StatusFound} {
+	for _, status := range []int{http.StatusForbidden, http.StatusUnauthorized, http.StatusOK, http.StatusPartialContent, http.StatusFound} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			var checks atomic.Int64
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -37,11 +37,14 @@ func TestContentStorageRejectsAnonymousExposure(t *testing.T) {
 			if checks.Load() != 1 {
 				t.Fatal("anonymous exposure check did not run")
 			}
-			if status == http.StatusForbidden && e != nil {
+			if (status == http.StatusForbidden || status == http.StatusUnauthorized) && e != nil {
 				t.Fatal(e)
 			}
-			if status != http.StatusForbidden && !errors.Is(e, ErrAccess) {
-				t.Fatal("public/redirected bytes were allowed", e)
+			if status >= 200 && status < 300 && !errors.Is(e, ErrPublicAccess) {
+				t.Fatal("anonymous reads must report the storage configuration error", e)
+			}
+			if status == http.StatusFound && !errors.Is(e, ErrAccess) {
+				t.Fatal("redirected bytes were allowed", e)
 			}
 		})
 	}
