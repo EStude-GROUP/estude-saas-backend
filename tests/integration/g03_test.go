@@ -219,20 +219,12 @@ func TestG03Academic(t *testing.T) {
 			t.Fatal("accent search wrong")
 		}
 		call(t, "POST", "/subjects", "admin", map[string]any{"code": "toan-g03", "name": "Duplicate"}, 409, nil)
-		var grades []academic.GradeComponent
-		for _, g := range []map[string]any{{"code": "TX", "name": "Thường xuyên", "requiredColumns": 2, "weight": 1}, {"code": "GK", "name": "Giữa kỳ", "requiredColumns": 1, "weight": 2}, {"code": "CK", "name": "Cuối kỳ", "requiredColumns": 1, "weight": 3}} {
-			g["subjectId"] = subject.ID
-			var result academic.GradeComponent
-			call(t, "POST", "/grade-components", "admin", g, 201, &result)
-			grades = append(grades, result)
+		// Retired coefficient settings cannot be changed by stale frontend clients.
+		legacyID := uuid.NewString()
+		for _, methodPath := range [][2]string{{"POST", "/grade-components"}, {"PATCH", "/grade-components/" + legacyID}, {"DELETE", "/grade-components/" + legacyID}, {"POST", "/grade-components/validate"}} {
+			call(t, methodPath[0], methodPath[1], "admin", map[string]any{"subjectId": subject.ID, "code": "TX", "weight": 1}, 400, nil)
 		}
 		call(t, "GET", "/grade-components?subjectId="+subject.ID.String(), "teacher1", nil, 200, nil)
-		call(t, "POST", "/grade-components/validate", "admin", map[string]any{"subjectId": subject.ID}, 201, nil)
-		call(t, "PATCH", "/grade-components/"+grades[0].ID.String(), "admin", map[string]any{"requiredColumns": 4}, 200, nil)
-		call(t, "PATCH", "/grade-components/"+grades[0].ID.String(), "admin", map[string]any{"teacherCanConfigureCalculation": true}, 400, nil)
-		call(t, "DELETE", "/grade-components/"+grades[2].ID.String(), "admin", nil, 200, nil)
-		call(t, "POST", "/grade-components/validate", "admin", map[string]any{"subjectId": subject.ID}, 400, nil)
-		call(t, "PATCH", "/grade-components/"+grades[1].ID.String(), "admin", map[string]any{"weight": 40}, 400, nil)
 		w := call(t, "GET", "/subjects/import-template", "admin", nil, 200, nil)
 		var upload bytes.Buffer
 		writer := multipart.NewWriter(&upload)

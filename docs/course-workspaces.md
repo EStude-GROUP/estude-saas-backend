@@ -33,6 +33,14 @@ Sổ điểm đã có hoạt động/điểm hoặc thuộc kỳ kết thúc/kh�
 
 ## Đối chiếu backend cũ
 
+Từ 21/10/2026, cấu hình mới chỉ dùng `resultMode=INTERNAL`. Bỏ trường
+`resultMode` cũng mặc định INTERNAL, kể cả khi chỉnh sổ điểm lịch sử.
+API cấu hình từ chối LEGACY; các API ghi `/grade-components` và kiểm tra hệ số
+trả lỗi đã ngừng sử dụng. Giao diện không còn cấu hình TX/GK/CK hoặc lối vào
+bảng hệ số cũ ở trang dữ liệu học vụ, sổ điểm giáo viên và báo cáo học sinh.
+Các bản ghi, điểm và snapshot lịch sử được giữ nguyên; không tự đổi cách tính
+của sổ đã có hoạt động/điểm. Môn chưa có điểm có thể lưu lại bằng cấu hình nội bộ.
+
 Nguồn đối chiếu: `estude-backend/src/modules/courses/course.service.ts`, `course.service.spec.ts`, `course-class-enrollment.spec.ts` và phần đồng bộ trong `academic-data.service.ts`.
 
 | Quy tắc cũ | Xử lý trên Go |

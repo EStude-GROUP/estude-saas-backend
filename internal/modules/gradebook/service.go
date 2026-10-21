@@ -152,6 +152,12 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		if p.User.Role != "ADMIN" {
 			return identity.ErrForbidden
 		}
+		if in.ResultMode == "" {
+			in.ResultMode = "INTERNAL"
+		}
+		if in.ResultMode != "INTERNAL" {
+			return invalid("Chỉ sử dụng kết quả nội bộ theo hoạt động; không còn cấu hình hệ số TX/GK/CK")
+		}
 		if in.AssessmentMode != "NUMERIC" && in.AssessmentMode != "COMMENT" || in.Revision < 0 {
 			return invalid("Cấu hình sổ điểm không hợp lệ")
 		}
@@ -175,29 +181,13 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		if out.Revision != in.Revision {
 			return conflict("Sổ điểm vừa thay đổi")
 		}
-		if in.ResultMode == "" {
-			in.ResultMode = out.ResultMode
-			if in.ResultMode == "" {
-				in.ResultMode = "INTERNAL"
-			}
-		}
-		if in.ResultMode != "INTERNAL" && in.ResultMode != "LEGACY" {
-			return invalid("Chế độ kết quả không hợp lệ")
-		}
+		in.AnnualPeriods = 35
+		in.Specialized = false
 		if out.ID != uuid.Nil && out.Policy == in.Policy {
 			return nil
 		}
 		if _, e := academic.GradebookContextTx(tx, p, in.ClassID, in.SubjectID, in.TermID, "PLAN"); e != nil {
 			return e
-		}
-		var others []Book
-		if e := tx.Where("class_id=? AND subject_id=? AND term_id<>?", in.ClassID, in.SubjectID, in.TermID).Find(&others).Error; e != nil {
-			return e
-		}
-		for _, b := range others {
-			if in.ResultMode == "LEGACY" && (b.AssessmentMode != in.AssessmentMode || b.AnnualPeriods != in.AnnualPeriods) {
-				return invalid("Hai học kỳ cần cùng hình thức và số tiết")
-			}
 		}
 		before := out
 		if out.ID != uuid.Nil {

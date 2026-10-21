@@ -384,7 +384,7 @@ func TestCourseWorkspace(t *testing.T) {
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
 			"sectionKey": "MAIN", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Toán nâng cao",
 			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
-			"gradebook": gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true},
+			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35},
 		}
 		counts := func() map[string]int64 {
 			t.Helper()
@@ -429,7 +429,11 @@ func TestCourseWorkspace(t *testing.T) {
 		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "INVALID", AnnualPeriods: 35}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
 		unchanged()
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
 		input["gradebook"] = gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true}
+		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
+		unchanged()
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
 		gs.BeforeCommit = func(*gorm.DB, string) error { return errors.New("setup commit failure") }
 		t.Cleanup(func() { gs.BeforeCommit = nil })
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 500, nil)
@@ -451,7 +455,7 @@ func TestCourseWorkspace(t *testing.T) {
 			Book *gradebook.Book `json:"book"`
 		}
 		request("GET", fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, created.ID), "admin", uuid.Nil, nil, 200, &view)
-		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "LEGACY" || view.Book.AnnualPeriods != 70 || !view.Book.Specialized {
+		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "INTERNAL" || view.Book.AnnualPeriods != 35 || view.Book.Specialized {
 			t.Fatal(view.Book)
 		}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 409, nil)

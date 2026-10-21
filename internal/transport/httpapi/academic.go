@@ -68,19 +68,10 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.PATCH("/subjects/:id", Require("subjects.update"), s.academicSave("subject"))
 	protected.DELETE("/subjects/:id", Require("subjects.delete"), s.academicSave("subject"))
 	protected.GET("/grade-components", RequireAny("academic.read", "reference.read"), s.academicList("grade"))
-	protected.POST("/grade-components", Require("academic.create"), s.academicSave("grade"))
-	protected.PATCH("/grade-components/:id", Require("academic.update"), s.academicSave("grade"))
-	protected.DELETE("/grade-components/:id", Require("academic.delete"), s.academicSave("grade"))
-	protected.POST("/grade-components/validate", Require("academic.update"), func(c *gin.Context) {
-		var in struct {
-			SubjectID uuid.UUID `json:"subjectId"`
-		}
-		if !Decode(c, &in) {
-			return
-		}
-		out, e := s.Academic.ValidateGrades(c.Request.Context(), resolved(c).Tenant, principal(c), in.SubjectID)
-		replyResult(c, 201, out, e)
-	})
+	protected.POST("/grade-components", Require("academic.create"), retiredGradeComponents)
+	protected.PATCH("/grade-components/:id", Require("academic.update"), retiredGradeComponents)
+	protected.DELETE("/grade-components/:id", Require("academic.delete"), retiredGradeComponents)
+	protected.POST("/grade-components/validate", Require("academic.update"), retiredGradeComponents)
 	protected.GET("/classes", RequireAny("classes.read", "reference.read"), s.academicList("class"))
 	protected.POST("/classes", Require("classes.create"), s.academicSave("class"))
 	protected.PATCH("/classes/:id", Require("classes.update"), s.academicSave("class"))
@@ -131,6 +122,10 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.POST("/course-offerings/:id/close", Require("course_offerings.lifecycle"), s.courseWrite("close", "course_offerings.lifecycle"))
 	protected.POST("/course-offerings/:id/archive", Require("course_offerings.lifecycle"), s.courseWrite("archive", "course_offerings.lifecycle"))
 }
+func retiredGradeComponents(c *gin.Context) {
+	Fail(c, 400, "Cấu hình hệ số TX/GK/CK đã ngừng sử dụng. Hãy cấu hình sổ điểm tại Môn học theo lớp.")
+}
+
 func academicFilter(c *gin.Context) (academic.Filter, bool) {
 	f := academic.Filter{Search: strings.TrimSpace(c.Query("search"))}
 	if len(f.Search) > 400 {

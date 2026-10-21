@@ -164,6 +164,15 @@ func TestG08Gradebook(t *testing.T) {
 		return w
 	}
 
+	// Historical books are fixture data, never created via the retired public
+	// configuration contract. Keep regression coverage for existing grade data.
+	historicalBook := func(tb *testing.T, in gradebook.ConfigureInput) gradebook.Book {
+		tb.Helper()
+		book := gradebook.Book{Record: gradebook.Record{ID: uuid.New()}, Scope: in.Scope, Policy: in.Policy, CourseOfferingID: in.CourseOfferingID, PolicyVersion: 1, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+		must(tb, store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Create(&book).Error }))
+		return book
+	}
+
 	_ = b
 	_ = bank
 	scope := gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}
@@ -174,12 +183,13 @@ func TestG08Gradebook(t *testing.T) {
 		call(t, "GET", path, "teacher", nil, 200, nil)
 		in := gradebook.ConfigureInput{Scope: scope, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}
 		call(t, "POST", "/gradebooks/configure", "teacher", in, 403, nil)
-		call(t, "POST", "/gradebooks/configure", "admin", in, 201, &book)
-		call(t, "POST", "/gradebooks/configure", "admin", in, 201, nil)
+		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
+		book = historicalBook(t, in)
+		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
 		call(t, "GET", path, "other", nil, 404, nil)
 		call(t, "POST", "/gradebooks/"+book.ID.String()+"/items/manual", "teacher", gradebook.ManualInput{Title: "Điểm thủ công", MaxScore: 20}, 201, &manual)
 		in.Policy.AnnualPeriods = 70
-		call(t, "POST", "/gradebooks/configure", "admin", in, 409, nil)
+		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
 	})
 	if book.ID == uuid.Nil {
 		t.Fatal("configuration fixture failed")
@@ -353,15 +363,13 @@ func TestG08Gradebook(t *testing.T) {
 			return tx.Where("academic_year_id=? AND display_order=2", year.ID).Take(&term2).Error
 		}))
 		call(t, "POST", "/gradebooks/configure", "admin", gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "COMMENT", AnnualPeriods: 35}}, 400, nil)
-		var next gradebook.Book
-		call(t, "POST", "/gradebooks/configure", "admin", gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: book.Policy}, 201, &next)
+		next := historicalBook(t, gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: book.Policy})
 		call(t, "POST", "/gradebooks/"+next.ID.String()+"/items/manual", "teacher", gradebook.ManualInput{Title: "HK2 kế hoạch", MaxScore: 10}, 201, nil)
 		commentSub, err := ac.SaveSubject(ctx, a, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("G08-COMMENT"), Name: g03ptr("Nhận xét")}, false)
 		must(t, err)
 		_, err = ac.SaveAssignment(ctx, a, ps["admin"], uuid.Nil, academic.AssignmentInput{ClassID: &cl.ID, SubjectID: &commentSub.ID, TeacherID: g03ptr(users["teacher"].ID)}, false)
 		must(t, err)
-		var cb gradebook.Book
-		call(t, "POST", "/gradebooks/configure", "admin", gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: commentSub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "COMMENT", AnnualPeriods: 35}}, 201, &cb)
+		cb := historicalBook(t, gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: commentSub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "COMMENT", AnnualPeriods: 35}})
 		row := gradebook.RowInput{StudentID: users["student"].ID, Marks: gradebook.Marks{Regular: []any{"PASS", "PASS"}, Midterm: "PASS", Final: "FAIL"}}
 		call(t, "POST", "/gradebooks/"+cb.ID.String()+"/records", "teacher", gradebook.RecordInput{RowInput: row, Revision: cb.Revision}, 201, nil)
 		w := call(t, "GET", "/gradebooks/students/me", "student", nil, 200, nil)
