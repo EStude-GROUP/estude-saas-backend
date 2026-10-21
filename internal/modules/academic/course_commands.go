@@ -332,43 +332,7 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 				err = courseAuditTx(tx, actor, id, "STUDENT_ENROLLED", "", nil, next)
 			}
 		case "open", "close", "archive":
-			expected := map[string]string{"open": "DRAFT", "close": "OPEN", "archive": "CLOSED"}[action]
-			if row.Status != expected {
-				return conflict("Chuyển trạng thái lớp môn học không hợp lệ")
-			}
-			if len([]rune(strings.TrimSpace(in.Reason))) > 500 {
-				return invalid("Lý do tối đa 500 ký tự")
-			}
-			if action == "open" {
-				term, _, _, _, e := courseContextTx(tx, row.TermID, row.PrimaryClassID, row.SubjectID)
-				if e != nil {
-					return e
-				}
-				if term.Status != "ACTIVE" {
-					return conflict("Chỉ mở lớp môn học khi học kỳ đang diễn ra")
-				}
-				var primary CourseTeacher
-				if e = tx.Where("course_offering_id=? AND role='PRIMARY_TEACHER' AND effective_to IS NULL", id).Take(&primary).Error; e != nil {
-					return conflict("Cần phân công giáo viên chính trước khi mở lớp môn học")
-				}
-				if _, e = requireUser(tx, primary.TeacherID, "TEACHER", true); e != nil {
-					return e
-				}
-				if row.EnrollmentMode == "CLASS_ROSTER" {
-					if e = snapshotCourseRosterTx(tx, row, actor, at); e != nil {
-						return e
-					}
-				}
-				row.Status = "OPEN"
-				row.OpenedAt = &at
-			} else if action == "close" {
-				row.Status = "CLOSED"
-				row.ClosedAt = &at
-			} else {
-				row.Status = "ARCHIVED"
-				row.ArchivedAt = &at
-			}
-			err = courseAuditTx(tx, actor, id, "STATUS_"+row.Status, in.Reason, map[string]string{"status": expected}, map[string]string{"status": row.Status})
+			err = transitionCourseTx(tx, actor, &row, action, in.Reason, at)
 		}
 		if err != nil {
 			return err

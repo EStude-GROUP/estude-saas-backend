@@ -121,6 +121,7 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.GET("/course-offerings/:id/members", Require("course_offerings.read"), s.courses("members"))
 	protected.POST("/course-offerings", Require("course_offerings.create"), s.courseWrite("create", "course_offerings.create"))
 	protected.PATCH("/course-offerings/:id", Require("course_offerings.update"), s.courseWrite("update", "course_offerings.update"))
+	protected.PATCH("/course-offerings/:id/configuration", Require("course_offerings.update"), s.courseConfiguration)
 	protected.POST("/course-offerings/:id/teachers", Require("course_offerings.assign"), s.courseWrite("teacher", "course_offerings.assign"))
 	protected.POST("/course-offerings/:id/primary-teacher", Require("course_offerings.assign"), s.courseWrite("primary", "course_offerings.assign"))
 	protected.DELETE("/course-offerings/:id/teachers/:teacherId", Require("course_offerings.assign"), s.courseWrite("endTeacher", "course_offerings.assign"))
@@ -439,6 +440,32 @@ func (s *Server) courses(mode string) gin.HandlerFunc {
 		replyResult(c, 200, out, e)
 	}
 }
+func (s *Server) courseConfiguration(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		academic.CourseConfiguration
+		Gradebook *struct {
+			gradebook.Policy
+			Revision int64 `json:"revision"`
+		} `json:"gradebook,omitempty"`
+	}
+	if !Decode(c, &in) {
+		return
+	}
+	var setup func(*gorm.DB, identity.Principal, academic.CourseView) error
+	if in.Gradebook != nil {
+		setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView) error {
+			_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: in.Gradebook.Policy, Revision: in.Gradebook.Revision})
+			return err
+		}
+	}
+	out, err := s.Academic.ConfigureCourse(c.Request.Context(), resolved(c).Tenant, principal(c), id, in.CourseConfiguration, setup)
+	replyResult(c, 200, out, err)
+}
+
 func (s *Server) courseWrite(kind, permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, member := uuid.Nil, uuid.Nil

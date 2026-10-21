@@ -457,4 +457,142 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 409, nil)
 	})
 
+	t.Run("configuration_is_atomic_and_preserves_assignment_history", func(t *testing.T) {
+		setupClass := cl
+		var c academic.CourseView
+		request("POST", "/course-offerings", "admin", uuid.Nil, map[string]any{
+			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
+			"sectionKey": "EDIT_CONFIGURATION", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Tên cũ",
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
+			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35},
+		}, 201, &c)
+		base := "/course-offerings/" + c.ID.String()
+		endpoint := base + "/configuration"
+		bookURL := fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, c.ID)
+		var view struct {
+			Book *gradebook.Book `json:"book"`
+		}
+		request("GET", bookURL, "admin", uuid.Nil, nil, 200, &view)
+		beforeBook := *view.Book
+		// Snapshot histories and audit/outbox counts to detect partial writes.
+		snapshot := func() string {
+			t.Helper()
+			state := map[string]any{}
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				if _, err := identity.AuthorizeTx(tx, ps["admin"]); err != nil {
+					return err
+				}
+				for _, table := range []string{"course_offerings", "course_teacher_assignments", "course_enrollments", "gradebooks", "course_offering_audits", "outbox_events"} {
+					var rows []map[string]any
+					if err := tx.Table(table).Order("id").Find(&rows).Error; err != nil {
+						return err
+					}
+					state[table] = rows
+				}
+				return nil
+			}))
+			data, err := json.Marshal(state)
+			must(t, err)
+			return string(data)
+		}
+		before := snapshot()
+		unchanged := func() {
+			t.Helper()
+			if snapshot() != before {
+				t.Fatal("failed configuration retained partial changes")
+			}
+		}
+		input := map[string]any{
+			"revision": c.Revision, "displayNameOverride": "Tên mới", "status": "OPEN",
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}},
+			"gradebook": map[string]any{"resultMode": "INTERNAL", "assessmentMode": "COMMENT", "annualPeriods": 35, "specialized": false, "revision": beforeBook.Revision},
+		}
+		request("PATCH", endpoint, "teacher1", uuid.Nil, input, 403, nil)
+		unchanged()
+		input["gradebook"].(map[string]any)["assessmentMode"] = "INVALID"
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 400, nil)
+		unchanged()
+		input["gradebook"].(map[string]any)["assessmentMode"] = "COMMENT"
+		input["gradebook"].(map[string]any)["revision"] = beforeBook.Revision + 1
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
+		unchanged()
+		input["gradebook"].(map[string]any)["revision"] = beforeBook.Revision
+		gs.BeforeCommit = func(*gorm.DB, string) error { return errors.New("configuration commit failure") }
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 500, nil)
+		gs.BeforeCommit = nil
+		unchanged()
+		input["status"] = "CLOSED"
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
+		unchanged()
+		input["status"] = "OPEN"
+		input["teachers"] = []academic.CourseTeacherInput{}
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
+		unchanged()
+		input["teachers"] = []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}}
+		input["subjectId"] = sub.ID
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 400, nil)
+		unchanged()
+		delete(input, "subjectId")
+		input["revision"] = c.Revision + 1
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
+		unchanged()
+		input["revision"] = c.Revision
+		var updated academic.CourseView
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 200, &updated)
+		if updated.Status != "OPEN" || updated.DisplayName != "Tên mới" || updated.Revision != c.Revision+1 || updated.ActiveStudentCount != 2 || len(updated.ActiveTeachers) != 2 {
+			t.Fatal(updated)
+		}
+		var members struct {
+			Teachers []academic.CourseTeacher `json:"teachers"`
+		}
+		request("GET", base+"/members", "admin", uuid.Nil, nil, 200, &members)
+		ended := 0
+		for _, teacher := range members.Teachers {
+			if teacher.EffectiveTo != nil {
+				ended++
+			}
+		}
+		if len(members.Teachers) != 4 || ended != 2 {
+			t.Fatal("teacher replacement lost history", members)
+		}
+		request("GET", bookURL, "admin", uuid.Nil, nil, 200, &view)
+		if view.Book.ID != beforeBook.ID || view.Book.AssessmentMode != "COMMENT" || view.Book.Revision != beforeBook.Revision+1 {
+			t.Fatal(view.Book)
+		}
+		before = snapshot()
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
+		unchanged()
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "teachers": []academic.CourseTeacherInput{}}, 409, nil)
+		unchanged()
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "displayNameOverride": "Không cho sửa tên"}, 409, nil)
+		unchanged()
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "status": "CLOSED"}, 200, &updated)
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "status": "ARCHIVED"}, 200, &updated)
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "teachers": []academic.CourseTeacherInput{}}, 409, nil)
+	})
+
+	t.Run("manual_students_save_with_configuration", func(t *testing.T) {
+		c := create("EDIT_MANUAL", "MANUAL")
+		endpoint := "/course-offerings/" + c.ID.String() + "/configuration"
+		input := map[string]any{"revision": c.Revision, "teachers": []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}}, "studentIds": []uuid.UUID{users["student1"].ID}, "status": "OPEN"}
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 400, nil)
+		input["studentIds"] = []uuid.UUID{users["student2"].ID}
+		var updated academic.CourseView
+		request("PATCH", endpoint, "admin", uuid.Nil, input, 200, &updated)
+		if updated.ActiveStudentCount != 1 || updated.Revision != c.Revision+1 {
+			t.Fatal(updated)
+		}
+		request("PATCH", endpoint, "admin", uuid.Nil, map[string]any{"revision": updated.Revision, "studentIds": []uuid.UUID{}}, 200, &updated)
+		if updated.ActiveStudentCount != 0 {
+			t.Fatal(updated)
+		}
+		var members struct {
+			Enrollments []academic.CourseEnrollment `json:"enrollments"`
+		}
+		request("GET", "/course-offerings/"+c.ID.String()+"/members", "admin", uuid.Nil, nil, 200, &members)
+		if len(members.Enrollments) != 1 || members.Enrollments[0].Status != "WITHDRAWN" || members.Enrollments[0].WithdrawnAt == nil {
+			t.Fatal(members)
+		}
+	})
+
 }

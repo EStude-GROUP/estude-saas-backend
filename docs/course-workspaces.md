@@ -1,10 +1,35 @@
-# Lớp môn học — cập nhật 20/10/2026
+# Lớp môn học — cập nhật 21/10/2026
 
 Lớp môn học được định danh theo học kỳ, lớp, môn và mã nhóm. Giao diện quản trị tại `/admin/course-offerings`; giáo viên mở từng nhóm từ Môn học được phân công. Bài học, bài tập, đề thi, sổ điểm, tiến độ và điểm danh sử dụng `courseOfferingId` thay vì gộp các nhóm theo lớp/môn.
 
 Giao diện trường dùng tên **Môn học theo lớp**, nút **Thêm môn cho lớp**. Theo cấu hình vận hành hiện tại, không chia nhóm: API client cố định `MAIN` + `CLASS_ROSTER`, áp dụng cho cả lớp và chặn thêm trùng cùng lớp/môn/học kỳ. Mã nhóm không hiển thị trên bảng, thẻ môn học hoặc bộ chọn môn. Các trường và hợp đồng nhóm cũ trong backend vẫn phục vụ tính tương thích của dữ liệu.
 
 Popup thêm gồm năm học, học kỳ, lớp, môn, tên hiển thị tùy chọn, giáo viên chính/đồng giảng và chính sách sổ điểm. `POST /course-offerings` nhận thêm `teachers` và `gradebook` (policy, không nhận scope hoặc revision từ client). Môn học, phân công, sổ điểm, audit và outbox cùng transaction; giáo viên không hợp lệ, thiếu quyền hoặc lỗi sổ điểm làm rollback toàn bộ. Quyền `course_offerings.assign` được kiểm tra khi có giáo viên; `academic.update` được kiểm tra khi tạo sổ điểm. API cũ không truyền hai trường này vẫn tạo bản nháp như trước. Form mới tạo sổ điểm mặc định kết quả nội bộ; môn học vẫn là bản nháp cho đến thao tác bắt đầu giảng dạy.
+
+## Chỉnh sửa và phân công thống nhất
+
+Menu **Phân công giáo viên môn học** được gộp vào **Môn học theo lớp**;
+`/admin/subject-assignments` chuyển về `/admin/course-offerings`. Bảng môn học
+hiển thị giáo viên chính/đồng giảng, tìm theo giáo viên và lọc theo lớp.
+Từ trang Lớp học, lối vào sổ điểm mở danh sách môn của lớp qua `?classId=...`.
+
+Popup chỉnh sửa có các trường dữ liệu, chọn giáo viên chính, danh sách chọn
+đồng giảng, cấu hình sổ điểm và chọn trạng thái. Chỉ **Xác nhận** gửi dữ liệu;
+**Hủy**, Escape hoặc đóng popup bỏ thay đổi. Không còn các thao tác ghi riêng
+Lưu tên, Phân công, Tạo sổ điểm và Bắt đầu giảng dạy trong popup.
+
+`PATCH /course-offerings/:id/configuration` nhận `revision` của môn học và
+các trường thay đổi: `displayNameOverride`, `teachers`, `studentIds` (MANUAL),
+`status`, `gradebook` (policy và revision sổ điểm). Các trường bị bỏ qua được
+giữ nguyên; danh sách rỗng kết thúc toàn bộ phân công/ghi danh tương ứng.
+Danh tính lớp, môn và học kỳ không đổi. API kiểm tra quyền riêng cho phân công,
+ghi danh, vòng đời và sổ điểm. Tất cả thay đổi, lịch sử, audit và outbox nằm
+trong một transaction; lỗi hoặc revision cũ rollback toàn bộ.
+
+Trạng thái vẫn theo DRAFT → OPEN → CLOSED → ARCHIVED; mở cần học kỳ ACTIVE
+và giáo viên chính. CLASS_ROSTER chốt học sinh cùng lần xác nhận mở môn học.
+Thay vai trò giáo viên kết thúc interval cũ rồi tạo interval mới, giữ lịch sử.
+Sổ điểm đã có hoạt động/điểm hoặc thuộc kỳ kết thúc/khóa chỉ được xem.
 
 ## Đối chiếu backend cũ
 
