@@ -115,7 +115,13 @@ func (s *Server) firstLoginComplete(c *gin.Context) {
 		return
 	}
 	p := principal(c)
-	err := s.Identity.ConfirmOTP(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), in, &p)
+	var err error
+	if in.ChallengeID == uuid.Nil && in.Code == "" && in.Email == "" {
+		err = s.Identity.CompleteFirstLogin(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), p, in.NewPassword, in.ConfirmNewPassword)
+	} else {
+		// Keep outstanding OTP-based setups usable during frontend rollout.
+		err = s.Identity.ConfirmOTP(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), in, &p)
+	}
 	if err == nil {
 		s.clearCookie(c)
 	}
@@ -277,13 +283,35 @@ func (s *Server) defaultSettings(c *gin.Context) {
 	replyResult(c, 200, out, err)
 }
 func (s *Server) updateDefaultSettings(c *gin.Context) {
-	var patch map[string]string
-	if !Decode(c, &patch) {
+	var input map[string]json.RawMessage
+	if !Decode(c, &input) {
 		return
 	}
-	if patch == nil {
+	if input == nil {
 		HandleError(c, identity.ErrInvalid)
 		return
+	}
+	patch := map[string]string{}
+	for key, raw := range input {
+		if string(raw) == "null" {
+			HandleError(c, identity.ErrInvalid)
+			return
+		}
+		if key == "teacherRequirePasswordChange" || key == "studentRequirePasswordChange" {
+			var value bool
+			if json.Unmarshal(raw, &value) != nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+			patch[key] = strconv.FormatBool(value)
+		} else {
+			var value string
+			if json.Unmarshal(raw, &value) != nil {
+				HandleError(c, identity.ErrInvalid)
+				return
+			}
+			patch[key] = value
+		}
 	}
 	out, err := s.Identity.DefaultSettings(c.Request.Context(), resolved(c).Tenant, principal(c), patch)
 	replyResult(c, 200, out, err)

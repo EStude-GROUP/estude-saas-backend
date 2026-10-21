@@ -66,9 +66,13 @@ type User struct {
 }
 
 func (u *User) AfterFind(*gorm.DB) error {
-	u.RequiresFirstLoginSetup = createRole(u.Role) && u.MustChangePassword
+	u.RequiresFirstLoginSetup = requiresFirstLogin(u.Role, u.MustChangePassword)
 	u.AssignedClasses = []any{}
 	return nil
+}
+
+func requiresFirstLogin(role string, mustChange bool) bool {
+	return (role == "TEACHER" || role == "STUDENT") && mustChange
 }
 func searchKeyword(values ...string) string {
 	value := strings.Map(func(r rune) rune {

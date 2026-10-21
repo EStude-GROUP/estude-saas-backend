@@ -358,7 +358,13 @@ func (s *Service) ImportUsers(ctx context.Context, t tenancy.Tenant, p Principal
 			return nil
 		}
 		now := time.Now().UTC()
+		cfg, err := settings(tx)
+		if err != nil {
+			return err
+		}
 		for i := range users {
+			users[i].MustChangePassword = cfg.requiresPasswordChange(role)
+			users[i].RequiresFirstLoginSetup = users[i].MustChangePassword
 			users[i].PasswordHash = hash
 			users[i].UpdatedByID = &actor.User.ID
 			users[i].UpdatedByAccountName = &actor.User.AccountName

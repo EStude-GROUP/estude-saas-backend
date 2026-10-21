@@ -38,3 +38,7 @@ bash scripts/smoke-container.sh
 Chrome là process test mới, không nối profile trình duyệt đang dùng. PG/Redis/S3/email là fixture cô lập trên loopback, Docker project tạm có cleanup trap. Mật khẩu/email là fixture `.test`; không gửi SMTP thật. Browser test chỉ mở mail-code endpoint trong test Go opt-in, không tồn tại trong API production. Thư mục frontend `.next-g02-test` là output tạm; test khôi phục file cấu hình Next tự sinh sau khi dừng process.
 
 G00/G01 là snapshot lịch sử, không sửa evidence cũ để che source drift. G02 có manifest source và log riêng; verify G01 trên source G02 sẽ báo thay đổi có chủ đích.
+
+## Chính sách đăng nhập lần đầu
+
+Migration `018_optional_first_login.sql` thêm hai lựa chọn đổi mật khẩu lần đầu (giáo viên/học sinh, mặc định tắt) và gỡ cờ bắt buộc cũ cho ba vai trò. Không sửa mật khẩu, email, trạng thái tài khoản, liên kết phụ huynh hoặc phiên hiện hữu. Triển khai migration/backend trước frontend mới. Không cần SMTP để đăng nhập hoặc hoàn tất bước đổi mật khẩu lần đầu; SMTP vẫn cần cho khôi phục mật khẩu bằng email.

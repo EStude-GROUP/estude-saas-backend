@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -48,14 +49,16 @@ func protectRole(tx *gorm.DB, p Principal, role string) error {
 }
 
 type DefaultSettings struct {
-	ID                         string     `json:"-"`
-	TeacherDefaultPasswordHash *string    `json:"-"`
-	StudentDefaultPasswordHash *string    `json:"-"`
-	ParentDefaultPasswordHash  *string    `json:"-"`
-	TeacherConfigured          bool       `json:"teacherConfigured" gorm:"-"`
-	StudentConfigured          bool       `json:"studentConfigured" gorm:"-"`
-	ParentConfigured           bool       `json:"parentConfigured" gorm:"-"`
-	UpdatedAt                  *time.Time `json:"updatedAt"`
+	ID                           string     `json:"-"`
+	TeacherDefaultPasswordHash   *string    `json:"-"`
+	StudentDefaultPasswordHash   *string    `json:"-"`
+	ParentDefaultPasswordHash    *string    `json:"-"`
+	TeacherConfigured            bool       `json:"teacherConfigured" gorm:"-"`
+	StudentConfigured            bool       `json:"studentConfigured" gorm:"-"`
+	ParentConfigured             bool       `json:"parentConfigured" gorm:"-"`
+	TeacherRequirePasswordChange bool       `json:"teacherRequirePasswordChange"`
+	StudentRequirePasswordChange bool       `json:"studentRequirePasswordChange"`
+	UpdatedAt                    *time.Time `json:"updatedAt"`
 }
 
 func (DefaultSettings) TableName() string { return "system_account_settings" }
@@ -71,6 +74,13 @@ func (s *Service) DefaultSettings(ctx context.Context, t tenancy.Tenant, p Princ
 	var out DefaultSettings
 	changes := map[string]any{}
 	for k, v := range patch {
+		if column, ok := map[string]string{"teacherRequirePasswordChange": "teacher_require_password_change", "studentRequirePasswordChange": "student_require_password_change"}[k]; ok {
+			if v != "true" && v != "false" {
+				return out, ErrInvalid
+			}
+			changes[column], _ = strconv.ParseBool(v)
+			continue
+		}
 		column, ok := map[string]string{"teacherDefaultPassword": "teacher_default_password_hash", "studentDefaultPassword": "student_default_password_hash", "parentDefaultPassword": "parent_default_password_hash"}[k]
 		if !ok || !security.ValidDefaultPassword(v) {
 			return out, ErrInvalid
@@ -102,6 +112,15 @@ func (s *Service) DefaultSettings(ctx context.Context, t tenancy.Tenant, p Princ
 			if err := tx.Model(&DefaultSettings{}).Where("id='default'").Updates(changes).Error; err != nil {
 				return err
 			}
+			// Apply the policy to accounts that have not completed their initial
+			// password change. Completed accounts keep their chosen credentials.
+			for column, role := range map[string]string{"teacher_require_password_change": "TEACHER", "student_require_password_change": "STUDENT"} {
+				if required, ok := changes[column]; ok {
+					if err := tx.Model(&User{}).Where("role=? AND first_login_completed_at IS NULL AND deleted_at IS NULL", role).Update("must_change_password", required).Error; err != nil {
+						return err
+					}
+				}
+			}
 			if err := audit(tx, actor.User.ID, actor.User.ID, "DEFAULT_PASSWORD_SETTINGS_UPDATED"); err != nil {
 				return err
 			}
@@ -128,7 +147,21 @@ func preparedUser(in CreateInput, hash string) (User, error) {
 	if len([]rune(in.FullName)) < 2 || len([]rune(in.FullName)) > 150 || !accountPattern.MatchString(in.AccountName) || !createRole(in.Role) || !validStatus(in.Status) {
 		return User{}, ErrInvalid
 	}
-	return User{ID: uuid.New(), FullName: in.FullName, AccountName: in.AccountName, Role: in.Role, Status: in.Status, PasswordHash: hash, MustChangePassword: true, RequiresFirstLoginSetup: true, AssignedClasses: []any{}, Keyword: searchKeyword(in.FullName, in.AccountName)}, nil
+	return User{ID: uuid.New(), FullName: in.FullName, AccountName: in.AccountName, Role: in.Role, Status: in.Status, PasswordHash: hash, AssignedClasses: []any{}, Keyword: searchKeyword(in.FullName, in.AccountName)}, nil
+}
+
+func (x DefaultSettings) requiresPasswordChange(role string) bool {
+	return role == "TEACHER" && x.TeacherRequirePasswordChange || role == "STUDENT" && x.StudentRequirePasswordChange
+}
+
+func initialPasswordPolicy(tx *gorm.DB, u *User) error {
+	x, err := settings(tx)
+	if err != nil {
+		return err
+	}
+	u.MustChangePassword = x.requiresPasswordChange(u.Role)
+	u.RequiresFirstLoginSetup = u.MustChangePassword
+	return nil
 }
 func defaultHash(tx *gorm.DB, role string) (string, error) {
 	x, err := settings(tx)
@@ -150,6 +183,9 @@ func defaultHash(tx *gorm.DB, role string) (string, error) {
 	return *hash, nil
 }
 func insertAccount(tx *gorm.DB, p Principal, u *User) error {
+	if err := initialPasswordPolicy(tx, u); err != nil {
+		return err
+	}
 	u.UpdatedByID = &p.User.ID
 	u.UpdatedByAccountName = &p.User.AccountName
 	u.UpdatedByFullName = &p.User.FullName
@@ -420,8 +456,12 @@ func (s *Service) UpdateAccount(ctx context.Context, t tenancy.Tenant, p Princip
 			if err := protectRole(tx, actor, v.(string)); err != nil {
 				return err
 			}
-			if v == "STUDENT" && out.Role != "STUDENT" {
-				changes["must_change_password"] = true
+			if v != out.Role {
+				cfg, err := settings(tx)
+				if err != nil {
+					return err
+				}
+				changes["must_change_password"] = cfg.requiresPasswordChange(v.(string))
 				changes["first_login_completed_at"] = nil
 			}
 		}
@@ -501,7 +541,8 @@ func (s *Service) ChangePassword(ctx context.Context, t tenancy.Tenant, p Princi
 		if !security.VerifyPassword(actor.User.PasswordHash, current) || security.VerifyPassword(actor.User.PasswordHash, newPassword) {
 			return ErrInvalid
 		}
-		if err := tx.Model(&User{}).Where("id=?", actor.User.ID).Updates(map[string]any{"password_hash": hash, "updated_at": time.Now().UTC()}).Error; err != nil {
+		now := time.Now().UTC()
+		if err := tx.Model(&User{}).Where("id=?", actor.User.ID).Updates(map[string]any{"password_hash": hash, "must_change_password": false, "first_login_completed_at": now, "updated_at": now}).Error; err != nil {
 			return err
 		}
 		if err := revokeAll(tx, actor.User.ID); err != nil {

@@ -247,6 +247,8 @@ func TestG02Identity(t *testing.T) {
 		}
 	})
 	t.Run("first_login_gate_otp_encrypted_outbox_wrong_attempts_and_atomic_completion", func(t *testing.T) {
+		_, e := service.DefaultSettings(ctx, a, admin, map[string]string{"studentRequirePasswordChange": "true"})
+		must(t, e)
 		ls, e := service.Login(ctx, a, "student", student.AccountName, password, "g02", "127.0.0.1")
 		must(t, e)
 		if !ls.User.RequiresFirstLoginSetup {
@@ -867,7 +869,7 @@ func TestG02Identity(t *testing.T) {
 			t.Fatal("export interpreted user text as formula", v, f)
 		}
 	})
-	t.Run("simple_defaults_require_strong_first_login_for_all_roles", func(t *testing.T) {
+	t.Run("optional_first_login_policy_and_parent_direct_access", func(t *testing.T) {
 		tenant := provision(t, owner, "g02-setup-"+uuid.NewString()[:8], "First login")
 		adminLogin, e := service.Login(ctx, tenant, "admin", "admin", password, "setup", "127.0.0.1")
 		must(t, e)
@@ -876,80 +878,148 @@ func TestG02Identity(t *testing.T) {
 		}, tenant)
 		check(t, w, 200)
 		if strings.Contains(w.Body.String(), "111111") || strings.Contains(w.Body.String(), "argon2") {
-			t.Fatal("settings leaked temporary credentials")
+			t.Fatal("settings leaked credentials")
 		}
 		for _, role := range []string{"teacher", "student", "parent"} {
-			t.Run(role, func(t *testing.T) {
-				w := request("POST", "/users", adminLogin.AccessToken, map[string]string{
-					"fullName": "Setup " + role, "accountName": "setup." + role, "role": strings.ToUpper(role),
-				}, tenant)
-				check(t, w, 201)
+			w = request("POST", "/users", adminLogin.AccessToken, map[string]string{
+				"fullName": "Setup " + role, "accountName": "setup." + role, "role": strings.ToUpper(role),
+			}, tenant)
+			check(t, w, 201)
+			initial, err := service.Login(ctx, tenant, role, "setup."+role, "111111", "setup", "127.0.0.1")
+			must(t, err)
+			if initial.User.RequiresFirstLoginSetup {
+				t.Fatal("default policy must not require setup", role)
+			}
+			check(t, request("GET", "/permissions/me", initial.AccessToken, nil, tenant), 200)
+		}
+		for _, payload := range []map[string]any{
+			{"studentRequirePasswordChange": nil}, {"studentRequirePasswordChange": "true"}, {"parentRequirePasswordChange": true},
+		} {
+			check(t, request("PATCH", "/users/default-password-settings", adminLogin.AccessToken, payload, tenant), 400)
+		}
+		check(t, request("PATCH", "/users/default-password-settings", adminLogin.AccessToken, map[string]bool{
+			"teacherRequirePasswordChange": true, "studentRequirePasswordChange": true,
+		}, tenant), 200)
+		for _, role := range []string{"teacher", "student"} {
+			t.Run(role+"_password_only_without_mail", func(t *testing.T) {
 				initial, err := service.Login(ctx, tenant, role, "setup."+role, "111111", "setup", "127.0.0.1")
 				must(t, err)
-				if !initial.User.RequiresFirstLoginSetup {
-					t.Fatal("initial login bypassed mandatory setup")
-				}
 				rotated, err := service.Refresh(ctx, tenant, role, initial.RefreshToken)
 				must(t, err)
-				if !rotated.User.RequiresFirstLoginSetup {
-					t.Fatal("refresh bypassed mandatory setup")
+				if !initial.User.RequiresFirstLoginSetup || !rotated.User.RequiresFirstLoginSetup {
+					t.Fatal("opt-in policy not enforced")
 				}
-				p, err := service.Authenticate(ctx, tenant, rotated.AccessToken)
-				must(t, err)
-				check(t, request("GET", "/auth/me", rotated.AccessToken, nil, tenant), 200)
 				check(t, request("GET", "/permissions/me", rotated.AccessToken, nil, tenant), 403)
-				check(t, request("PATCH", "/auth/profile", rotated.AccessToken, map[string]string{"fullName": "Bypass"}, tenant), 403)
-				check(t, request("PATCH", "/auth/"+role+"/change-password", rotated.AccessToken, map[string]string{
-					"currentPassword": "111111", "newPassword": "NewPassword123!", "confirmNewPassword": "NewPassword123!",
+				check(t, request("POST", "/auth/parent/first-login/complete", rotated.AccessToken, map[string]string{
+					"newPassword": "ChosenPassword123!", "confirmNewPassword": "ChosenPassword123!",
 				}, tenant), 403)
-				other := "parent"
-				if role == other {
-					other = "teacher"
-				}
-				email := role + "@setup.example.test"
-				if _, err := service.RequestOTP(ctx, tenant, other, "", email, &p); !errors.Is(err, identity.ErrForbidden) {
-					t.Fatal("accepted cross-portal OTP request", err)
-				}
-				w = request("POST", "/auth/"+role+"/first-login/request-otp", rotated.AccessToken, map[string]string{"email": email}, tenant)
-				check(t, w, 200)
-				var challenge identity.OTPRequested
-				decode(w, &challenge)
-				var delivery mailer.Delivery
-				must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
-					return tx.Where("recipient=? AND status='PENDING'", email).Take(&delivery).Error
-				}))
-				must(t, mails.Deliver(ctx, tenant, delivery.ID))
-				mailMu.Lock()
-				code := strings.Split(messages[email], ": ")[1]
-				mailMu.Unlock()
-				input := identity.ConfirmOTPInput{ChallengeID: challenge.ChallengeID, Code: code, Email: email, NewPassword: "111111", ConfirmNewPassword: "111111"}
-				if err := service.ConfirmOTP(ctx, tenant, role, input, &p); !errors.Is(err, identity.ErrInvalid) {
-					t.Fatal("accepted weak chosen password", err)
-				}
-				input.NewPassword, input.ConfirmNewPassword = "ChosenPassword123!", "ChosenPassword123!"
-				if err := service.ConfirmOTP(ctx, tenant, other, input, &p); !errors.Is(err, identity.ErrInvalid) {
-					t.Fatal("accepted cross-portal setup", err)
-				}
-				w = request("POST", "/auth/"+role+"/first-login/complete", rotated.AccessToken, input, tenant)
+				check(t, request("POST", "/auth/"+role+"/first-login/complete", rotated.AccessToken, map[string]string{
+					"newPassword": "111111", "confirmNewPassword": "111111",
+				}, tenant), 400)
+				originalMail := service.Mail
+				service.Mail = nil
+				w = request("POST", "/auth/"+role+"/first-login/complete", rotated.AccessToken, map[string]string{
+					"newPassword": "ChosenPassword123!", "confirmNewPassword": "ChosenPassword123!",
+				}, tenant)
+				service.Mail = originalMail
 				check(t, w, 200)
 				if !strings.Contains(w.Header().Get("Set-Cookie"), "Max-Age=0") {
-					t.Fatal("setup did not clear the portal session cookie")
+					t.Fatal("setup did not clear cookie")
 				}
+				check(t, request("GET", "/auth/me", initial.AccessToken, nil, tenant), 401)
 				check(t, request("GET", "/auth/me", rotated.AccessToken, nil, tenant), 401)
-				if _, err := service.Login(ctx, tenant, role, "setup."+role, "111111", "setup", "127.0.0.1"); !errors.Is(err, identity.ErrCredentials) {
-					t.Fatal("default credential remained usable", err)
-				}
-				fresh, err := service.Login(ctx, tenant, role, "setup."+role, input.NewPassword, "setup", "127.0.0.1")
+				fresh, err := service.Login(ctx, tenant, role, "setup."+role, "ChosenPassword123!", "setup", "127.0.0.1")
 				must(t, err)
-				if fresh.User.RequiresFirstLoginSetup || fresh.User.EmailVerifiedAt == nil {
-					t.Fatal("setup state was not persisted")
+				if fresh.User.RequiresFirstLoginSetup || fresh.User.Email != nil || fresh.User.EmailVerifiedAt != nil {
+					t.Fatal("password-only setup must not require or verify email")
 				}
 				check(t, request("GET", "/permissions/me", fresh.AccessToken, nil, tenant), 200)
-				check(t, request("PATCH", "/auth/"+role+"/change-password", fresh.AccessToken, map[string]string{
-					"currentPassword": input.NewPassword, "newPassword": "111111", "confirmNewPassword": "111111",
-				}, tenant), 400)
 			})
 		}
+		t.Run("parent_ignores_old_setup_flag_and_keeps_issued_password", func(t *testing.T) {
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				return tx.Model(&identity.User{}).Where("account_name='setup.parent'").Update("must_change_password", true).Error
+			}))
+			initial, err := service.Login(ctx, tenant, "parent", "setup.parent", "111111", "setup", "127.0.0.1")
+			must(t, err)
+			rotated, err := service.Refresh(ctx, tenant, "parent", initial.RefreshToken)
+			must(t, err)
+			if initial.User.RequiresFirstLoginSetup || rotated.User.RequiresFirstLoginSetup {
+				t.Fatal("parent blocked by legacy flag")
+			}
+			check(t, request("GET", "/users/me/children", rotated.AccessToken, nil, tenant), 200)
+			check(t, request("POST", "/auth/parent/first-login/complete", rotated.AccessToken, map[string]string{
+				"newPassword": "ChosenPassword123!", "confirmNewPassword": "ChosenPassword123!",
+			}, tenant), 403)
+		})
+		t.Run("policy_applies_to_new_imported_and_existing_uncompleted_accounts", func(t *testing.T) {
+			w = request("POST", "/users", adminLogin.AccessToken, map[string]string{
+				"fullName": "Waiting teacher", "accountName": "waiting.teacher", "role": "TEACHER",
+			}, tenant)
+			check(t, w, 201)
+			var waiting identity.User
+			decode(w, &waiting)
+			if !waiting.RequiresFirstLoginSetup {
+				t.Fatal("new account ignored configured policy")
+			}
+			book := excelize.NewFile()
+			defer book.Close()
+			must(t, book.SetSheetRow("Sheet1", "A1", &[]string{"TEACHER_CODE", "TEACHER_NAME"}))
+			must(t, book.SetSheetRow("Sheet1", "A2", &[]string{"import.setup", "Imported teacher"}))
+			data, err := book.WriteToBuffer()
+			must(t, err)
+			actor, err := service.Authenticate(ctx, tenant, adminLogin.AccessToken)
+			must(t, err)
+			out, err := service.ImportUsers(ctx, tenant, actor, "TEACHER", data.Bytes())
+			must(t, err)
+			if out.CreatedCount != 1 {
+				t.Fatal(out)
+			}
+			imported, err := service.Login(ctx, tenant, "teacher", "import.setup", "111111", "setup", "127.0.0.1")
+			must(t, err)
+			if !imported.User.RequiresFirstLoginSetup {
+				t.Fatal("import ignored configured policy")
+			}
+			check(t, request("GET", "/permissions/me", imported.AccessToken, nil, tenant), 403)
+			check(t, request("PATCH", "/users/default-password-settings", adminLogin.AccessToken, map[string]bool{
+				"teacherRequirePasswordChange": false, "studentRequirePasswordChange": false,
+			}, tenant), 200)
+			check(t, request("GET", "/permissions/me", imported.AccessToken, nil, tenant), 200)
+			fresh, err := service.Login(ctx, tenant, "teacher", "setup.teacher", "ChosenPassword123!", "setup", "127.0.0.1")
+			must(t, err)
+			if fresh.User.RequiresFirstLoginSetup {
+				t.Fatal("policy changed completed account")
+			}
+		})
+		t.Run("migration_releases_old_setup_without_changing_credentials", func(t *testing.T) {
+			script, err := migrations.Files.ReadFile("tenant/018_optional_first_login.sql")
+			must(t, err)
+			// The tenant already has the columns from initial provisioning. Run
+			// the data migration against existing accounts with legacy flags.
+			dataMigration := string(script)[strings.Index(string(script), "UPDATE users"):]
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				var before []identity.User
+				if err := tx.Where("role IN ('TEACHER','STUDENT','PARENT')").Find(&before).Error; err != nil {
+					return err
+				}
+				if err := tx.Model(&identity.User{}).Where("role IN ('TEACHER','STUDENT','PARENT')").Update("must_change_password", true).Error; err != nil {
+					return err
+				}
+				if err := tx.Exec(dataMigration).Error; err != nil {
+					return err
+				}
+				for _, original := range before {
+					var after identity.User
+					if err := tx.Where("id=?", original.ID).Take(&after).Error; err != nil {
+						return err
+					}
+					if after.MustChangePassword || after.RequiresFirstLoginSetup || after.PasswordHash != original.PasswordHash || after.Status != original.Status {
+						return fmt.Errorf("migration changed credentials or retained gate for %s", original.AccountName)
+					}
+				}
+				return nil
+			}))
+		})
 		t.Run("migration_preserves_changed_passwords", func(t *testing.T) {
 			script, err := migrations.Files.ReadFile("tenant/016_first_login_all_roles.sql")
 			must(t, err)
@@ -992,7 +1062,7 @@ func TestG02Identity(t *testing.T) {
 					return err
 				}
 				for _, u := range users {
-					expected := strings.HasSuffix(u.AccountName, ".never") || strings.HasSuffix(u.AccountName, ".default")
+					expected := u.Role == "TEACHER" && (strings.HasSuffix(u.AccountName, ".never") || strings.HasSuffix(u.AccountName, ".default"))
 					if u.RequiresFirstLoginSetup != expected {
 						t.Errorf("unexpected migrated setup state for %s", u.AccountName)
 					}

@@ -72,7 +72,12 @@ func createUserHashed(tx *gorm.DB, name, accountName, hash, role string) (User, 
 	if len([]rune(name)) < 2 || len([]rune(name)) > 150 || !accountPattern.MatchString(accountName) || PortalRole(strings.ToLower(role)) != role {
 		return user, ErrInvalid
 	}
-	user = User{ID: uuid.New(), FullName: name, AccountName: accountName, PasswordHash: hash, Role: role, Status: "ACTIVE", MustChangePassword: createRole(role), RequiresFirstLoginSetup: createRole(role), AssignedClasses: []any{}}
+	user = User{ID: uuid.New(), FullName: name, AccountName: accountName, PasswordHash: hash, Role: role, Status: "ACTIVE", AssignedClasses: []any{}}
+	if createRole(role) {
+		if err := initialPasswordPolicy(tx, &user); err != nil {
+			return user, err
+		}
+	}
 	user.Keyword = searchKeyword(name, accountName)
 	if err := tx.Create(&user).Error; err != nil {
 		return user, err
