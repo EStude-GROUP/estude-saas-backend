@@ -4,7 +4,7 @@ Giáo viên tổ chức buổi học bổ trợ trong lớp môn học được 
 
 ## Cách sử dụng
 
-- Giáo viên: Lớp học được phân công → chọn môn học/học kỳ → Buổi học online → Tạo buổi học. Nhập lịch theo giờ Việt Nam, link tham gia và chọn cả lớp hoặc một nhóm. Popup lưu toàn bộ bằng Xác nhận; Hủy không ghi dữ liệu.
+- Giáo viên: menu **Buổi học online** → chọn lớp môn học → **Tạo buổi học**; hoặc mở môn học được phân công → tab **Buổi học online**. Nhập lịch theo giờ Việt Nam, link tham gia và chọn cả lớp hoặc một nhóm. Popup lưu toàn bộ bằng Xác nhận; Hủy không ghi dữ liệu.
 - Học sinh: tab Buổi học online trong môn học, hoặc Lịch học tập/thông báo → chi tiết buổi học. Có thể mở phòng từ 15 phút trước giờ bắt đầu đến trước giờ kết thúc.
 - Quản trị: menu Buổi học online. Lọc lớp/môn/học kỳ/giáo viên/trạng thái; xem lịch sử, thay người tổ chức đang được phân công, chỉnh sửa hoặc hủy buổi còn hiệu lực. Chọn một lớp môn học để tạo buổi mới.
 - “Lượt bấm Vào học” chỉ ghi nhận cấp link mở phòng; không xác nhận tham dự. Hủy ở EStude không tự đóng phòng Zoom/Meet đã tạo.
@@ -22,9 +22,9 @@ Prefix `/api/v1`; authentication và tenant/portal như các module hiện tại
 | POST `/teacher/online-sessions/:id/cancel` | `{revision,reason}`; chỉ hủy buổi đã công bố chưa kết thúc |
 | DELETE `/teacher/online-sessions/:id` | `{revision}`; soft delete bản nháp |
 | GET `/teacher/online-sessions/:id/history` | Audit và tổng lượt bấm mở phòng theo người dùng |
-| POST `/teacher/online-sessions/:id/join` | Cấp `{url}` theo khung giờ; kiểm tra quyền và lịch hiện tại |
+| POST `/teacher/online-sessions/:id/join` | Cấp `{url,meetingPasscode}` theo khung giờ; kiểm tra quyền và lịch hiện tại |
 | GET `/student/course-offerings/:id/online-sessions` | Chỉ buổi đã công bố/hủy học sinh được mời và còn ghi danh |
-| GET `/student/online-sessions/:id` | Không trả meetingUrl hoặc danh sách học sinh khác |
+| GET `/student/online-sessions/:id` | Không trả meetingUrl, meetingPasscode hoặc danh sách học sinh khác |
 | POST `/student/online-sessions/:id/join` | Kiểm tra lại tài khoản, ghi danh, lời mời, học kỳ, người tổ chức và khung giờ |
 | GET `/online-sessions` | Quản trị xem tối đa 1000 buổi gần nhất, không gồm bản nháp đã xóa |
 | GET/POST `/course-offerings/:id/online-sessions` | Quản trị xem/tạo theo lớp môn học |
@@ -33,7 +33,7 @@ Prefix `/api/v1`; authentication và tenant/portal như các module hiện tại
 | POST `/online-sessions/:id/cancel`, DELETE `/online-sessions/:id` | Quản trị hủy/xóa bản nháp theo các quy tắc tương ứng |
 | GET `/online-sessions/:id/history`, POST `/online-sessions/:id/join` | Quản trị xem lịch sử/lấy link theo quyền |
 
-Tạo và PATCH nhận toàn bộ form: `requestKey`, `revision`, `organizerId`, `title`, `description`, `platform` (`MEET`/`ZOOM`), `meetingUrl`, `startsAt`, `endsAt`, `audience` (`ALL`/`SELECTED`), `status` (`DRAFT`/`SCHEDULED`), `studentIds`. Giáo viên chỉ chọn chính mình làm người tổ chức. Khi sửa, courseOfferingId và danh tính yêu cầu tạo không được đổi. Dữ liệu và thông báo/audit/reminder được lưu cùng transaction; lỗi làm rollback toàn bộ.
+Tạo và PATCH nhận toàn bộ form: `requestKey`, `revision`, `organizerId`, `title`, `description`, `platform` (`MEET`/`ZOOM`), `meetingUrl`, `meetingPasscode` (Zoom, tùy chọn), `startsAt`, `endsAt`, `audience` (`ALL`/`SELECTED`), `status` (`DRAFT`/`SCHEDULED`), `studentIds`. Giáo viên chỉ chọn chính mình làm người tổ chức. Khi sửa, courseOfferingId và danh tính yêu cầu tạo không được đổi. Dữ liệu và thông báo/audit/reminder được lưu cùng transaction; lỗi làm rollback toàn bộ.
 
 `ALL` dùng ghi danh hiện tại khi đọc/nhắc/vào học; `SELECTED` thêm điều kiện thuộc danh sách đã chọn. Rời lớp, bị khóa hoặc mất lời mời thì yêu cầu tiếp theo bị chặn. Trạng thái `UPCOMING`/`LIVE`/`ENDED` suy ra theo serverNow; không cần bấm bắt đầu/kết thúc. Buổi hủy giữ lại lịch sử/lý do. Không chuyển buổi đã công bố về nháp.
 
@@ -65,3 +65,11 @@ ESTUDE_TEST_RUN='TestOnlineSessions' ESTUDE_ONLINE_BROWSER=1 ESTUDE_ONLINE_PRODU
 Frontend: `node --test tests/online-sessions.test.cjs tests/teacher-courses.test.cjs tests/role-navigation.test.cjs`, TypeScript và ESLint các file thay đổi. Browser opt-in dùng Chrome/Next thật, PostgreSQL/Redis tạm, không dùng provider thật; điều hướng Meet được chặn bằng fixture. Ảnh kiểm tra lưu dưới `/tmp/estude-online-*.png`.
 
 Kết quả kiểm tra bản đầu: toàn bộ `go test ./...`, kiểm tra module bằng `go vet`, các integration CourseWorkspace/G03/G09 và OnlineSessions, 11 frontend tests liên quan, TypeScript/ESLint và browser production đều qua. Browser xác minh tạo buổi nhóm, hủy chỉnh sửa không ghi dữ liệu, bố cục điện thoại, mở phòng, quản trị hủy và học sinh không thể vào tiếp sau hủy. Các ca integration bao gồm RLS/khác tenant, scope học kỳ, idempotency, revision đồng thời, chặn học sinh bị khóa/rời lớp, đổi người tổ chức, reminder revision cũ và gửi lặp.
+
+## Mật khẩu phòng Zoom (migration 021)
+
+Form hiện ô **Mật khẩu tham gia (không bắt buộc)** khi chọn Zoom. Đây là mật khẩu giáo viên đã đặt trên Zoom; hệ thống lưu để chia sẻ cho người được phép vào học. Đường dẫn mời có mật khẩu nhúng được giữ nguyên. Chọn Google Meet sẽ bỏ mật khẩu Zoom khỏi form và dữ liệu lưu.
+
+`meetingPasscode` là chuỗi tối đa 128 ký tự, không chứa ký tự điều khiển, giữ nguyên số 0 đầu/case. PATCH bỏ trường này giữ mật khẩu cũ; truyền chuỗi rỗng để xóa. Chuyển platform sang MEET tự xóa mật khẩu. API list/detail học sinh không trả URL hay mật khẩu; `/join` cấp `{url,meetingPasscode}` sau khi kiểm tra lại quyền, ghi danh, lời mời và khung giờ. Giao diện hiển thị mật khẩu và nút sao chép sau khi vào học thành công; không lưu trong local/session storage. Mật khẩu không đi vào audit, lịch, thông báo hay outbox.
+
+Chạy migration tenant `021_online_session_passcodes.sql`, cập nhật backend/worker cùng phiên bản rồi frontend. Buổi học cũ mặc định không có mật khẩu riêng. Không ghép mật khẩu dạng rõ vào tham số `pwd` của link Zoom; dùng nguyên link mời do Zoom cung cấp.

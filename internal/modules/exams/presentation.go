@@ -99,16 +99,30 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	pendingPublish = g.PublicationStatus == "DRAFT" && g.PublishedAt != nil
 	showScore := teacher || a.Status == "SUBMITTED" && (pub != nil || !hasEssay && !recovered && current && v.Settings.ShowScoreImmediately)
 	showAnswers := teacher
+	answerReleaseMessage := "Giáo viên chưa cho phép phát hành đáp án. Phân tích AI chỉ khả dụng khi đáp án được mở."
 	if !teacher && a.Status == "SUBMITTED" && !pendingPublish {
 		switch v.Settings.AnswerReleasePolicy {
 		case "AFTER_SUBMIT":
 			showAnswers = true
 		case "AFTER_EXAM_END":
 			showAnswers = !s.now().Before(effective.Settings.EndsAt)
+			answerReleaseMessage = "Đáp án và phân tích AI được mở sau khi kết thúc thời gian làm bài của bạn. Hiện điểm ngay sau khi nộp không đồng nghĩa với mở đáp án."
 		case "AFTER_RESULT_PUBLISHED":
 			showAnswers = pub != nil && g.PublicationStatus == "PUBLISHED" && !s.now().Before(effective.Settings.EndsAt)
+			answerReleaseMessage = "Đáp án và phân tích AI được mở sau khi giáo viên công bố điểm và kết thúc thời gian làm bài của bạn."
 		}
 	}
+	if !teacher && pendingPublish {
+		answerReleaseMessage = "Giáo viên đang điều chỉnh kết quả. Đáp án và phân tích AI sẽ mở lại sau khi kết quả được công bố."
+	}
+	if !teacher && a.Status != "SUBMITTED" {
+		answerReleaseMessage = "Bạn cần nộp bài trước khi xem đáp án và phân tích AI."
+	}
+	if showAnswers {
+		answerReleaseMessage = ""
+	}
+	m["answersReleased"] = showAnswers
+	m["answerReleaseMessage"] = answerReleaseMessage
 	visibleScore := a.Score
 	if !showScore {
 		visibleScore = nil

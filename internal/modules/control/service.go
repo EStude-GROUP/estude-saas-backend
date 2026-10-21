@@ -319,17 +319,35 @@ func (s *Service) SetSubscription(ctx context.Context, p Principal, tenant uuid.
 }
 
 type SettingsInput struct {
-	DisplayName      string `json:"displayName"`
-	PrimaryColor     string `json:"primaryColor"`
-	ExpectedRevision int64  `json:"expectedRevision"`
+	LogoDataURL      *string `json:"logoDataUrl,omitempty"`
+	DisplayName      string  `json:"displayName"`
+	PrimaryColor     string  `json:"primaryColor"`
+	ExpectedRevision int64   `json:"expectedRevision"`
 }
 
 func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID, in SettingsInput) error {
+	var logo []byte
+	if in.LogoDataURL != nil {
+		var err error
+		logo, err = NormalizeLogo(*in.LogoDataURL)
+		if err != nil {
+			return err
+		}
+	}
+
 	if len(strings.TrimSpace(in.DisplayName)) < 2 || len(in.DisplayName) > 150 || !regexp.MustCompile(`^#[0-9a-fA-F]{6}$`).MatchString(in.PrimaryColor) {
 		return saas.ErrInvalid
 	}
 	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		r := tx.Exec(`UPDATE platform.tenant_settings SET display_name=?,primary_color=?,revision=revision+1 WHERE tenant_id=? AND revision=?`, in.DisplayName, in.PrimaryColor, tenant, in.ExpectedRevision)
+		updates := map[string]any{"display_name": in.DisplayName, "primary_color": in.PrimaryColor, "revision": gorm.Expr("revision+1")}
+		if in.LogoDataURL != nil {
+			if len(logo) == 0 {
+				updates["logo_data"] = nil
+			} else {
+				updates["logo_data"] = logo
+			}
+		}
+		r := tx.Table("platform.tenant_settings").Where("tenant_id=? AND revision=?", tenant, in.ExpectedRevision).Updates(updates)
 		if r.Error != nil {
 			return r.Error
 		}

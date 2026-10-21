@@ -262,6 +262,21 @@ func (s *Server) Router() *gin.Engine {
 		}
 		Reply(c, 200, gin.H{"id": t.ID, "slug": t.Slug, "name": t.Name, "portal": resolved(c).Portal, "branding": json.RawMessage(branding)})
 	})
+
+	api.GET("/tenant/logo", func(c *gin.Context) {
+		var data []byte
+		if err := s.Tenants.Within(c.Request.Context(), resolved(c).Tenant, func(tx *gorm.DB) error { return tx.Raw(`SELECT platform.tenant_logo()`).Row().Scan(&data) }); err != nil {
+			HandleError(c, err)
+			return
+		}
+		if len(data) == 0 {
+			c.Status(404)
+			return
+		}
+		c.Header("Cache-Control", "public, max-age=300, must-revalidate")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Data(200, "image/png", data)
+	})
 	api.POST("/auth/:portal/login", s.rateLimit(5, "login"), s.login)
 	api.POST("/auth/:portal/refresh-token", s.refresh)
 	protected := api.Group("", s.authenticate())

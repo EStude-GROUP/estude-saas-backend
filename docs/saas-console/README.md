@@ -96,6 +96,16 @@ POST /tenants nhận `slug`, `name`, `adminAccount`, `adminPassword`. Slug 3–5
 
 Cần migration control `010_tenant_admin_password` trước khi chạy bản backend mới. Hàm SECURITY DEFINER chỉ cấp cho `estude_control`, không mở quyền đọc/ghi trực tiếp bảng users. Hash Argon2id được tạo trong backend; đổi mật khẩu, thu hồi access/refresh session, hủy OTP cũ và ghi audit (operator, trường, user) cùng một transaction. Không lưu mật khẩu hoặc hash vào audit.
 
+## Logo nhận diện trường
+
+Trong chi tiết trường, mục **Nhận diện trường → Logo trường** cho chọn PNG/JPG/WebP tối đa 512 KB, xem trước và gỡ logo. Ảnh chỉ lưu cùng các thay đổi khác khi bấm **Lưu thay đổi**; hủy popup không ghi logo. Backend kiểm tra nội dung ảnh, giới hạn kích thước, chuẩn hóa thành PNG tối đa 512 px và lưu trong metadata control. Logo không dùng bucket tài liệu riêng tư.
+
+`settings.logoDataUrl` tùy chọn: bỏ trường để giữ logo, chuỗi rỗng để gỡ, data URL để thay. GET settings trả ảnh xem trước cho SaaS operator. CAS và transaction của popup bao gồm cả logo. Tenant runtime chỉ có hàm đọc logo của chính tenant, không có quyền sửa metadata control.
+
+API công khai `/api/v1/tenant` trả `branding.logoUrl` có revision; `/api/v1/tenant/logo` trả PNG theo Host đã xác định. Logo áp dụng trên đăng nhập, thanh điều hướng và favicon của cả bốn cổng trường. Chưa có logo, gỡ logo hoặc ảnh giao diện lỗi thì dùng nhận diện EStude dự phòng. SaaS Admin giữ nhận diện EStude của nền tảng.
+
+Cần chạy migration control **011_tenant_logos.sql**, cập nhật backend/worker rồi hai frontend `estude-saas-admin` và `estude-saas-frontend`. Control migration cấp cổng đọc logo cho các tenant role hiện có; tenant mới được cấp qua provisioner.
+
 ## Kiểm chứng
 
 ```bash

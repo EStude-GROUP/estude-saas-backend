@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
@@ -39,6 +40,7 @@ type Session struct {
 	Description      string     `json:"description"`
 	Platform         string     `json:"platform"`
 	MeetingURL       string     `json:"meetingUrl,omitempty"`
+	MeetingPasscode  string     `json:"meetingPasscode,omitempty"`
 	StartsAt         time.Time  `json:"startsAt"`
 	EndsAt           time.Time  `json:"endsAt"`
 	Audience         string     `json:"audience"`
@@ -57,18 +59,19 @@ type Session struct {
 func (Session) TableName() string { return "online_sessions" }
 
 type Input struct {
-	RequestKey  uuid.UUID   `json:"requestKey"`
-	Revision    int64       `json:"revision"`
-	OrganizerID uuid.UUID   `json:"organizerId"`
-	Title       string      `json:"title"`
-	Description string      `json:"description"`
-	Platform    string      `json:"platform"`
-	MeetingURL  string      `json:"meetingUrl"`
-	StartsAt    time.Time   `json:"startsAt"`
-	EndsAt      time.Time   `json:"endsAt"`
-	Audience    string      `json:"audience"`
-	Status      string      `json:"status"`
-	StudentIDs  []uuid.UUID `json:"studentIds"`
+	RequestKey      uuid.UUID   `json:"requestKey"`
+	Revision        int64       `json:"revision"`
+	OrganizerID     uuid.UUID   `json:"organizerId"`
+	Title           string      `json:"title"`
+	Description     string      `json:"description"`
+	Platform        string      `json:"platform"`
+	MeetingURL      string      `json:"meetingUrl"`
+	StartsAt        time.Time   `json:"startsAt"`
+	EndsAt          time.Time   `json:"endsAt"`
+	Audience        string      `json:"audience"`
+	Status          string      `json:"status"`
+	StudentIDs      []uuid.UUID `json:"studentIds"`
+	MeetingPasscode *string     `json:"meetingPasscode,omitempty"`
 }
 type Person struct {
 	ID          uuid.UUID `json:"id"`
@@ -131,6 +134,10 @@ func ValidateURL(platform, raw string) bool {
 		return (host == "zoom.us" || strings.HasSuffix(host, ".zoom.us") || host == "zoom.com" || strings.HasSuffix(host, ".zoom.com")) && strings.HasPrefix(u.Path, "/j/") && len(strings.TrimPrefix(u.Path, "/j/")) > 0
 	}
 	return false
+}
+
+func validPasscode(value string) bool {
+	return len([]rune(value)) <= 128 && strings.IndexFunc(value, unicode.IsControl) < 0
 }
 func hash(v any) string {
 	b, _ := json.Marshal(v)

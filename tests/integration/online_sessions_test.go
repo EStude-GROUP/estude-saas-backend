@@ -368,6 +368,105 @@ func TestOnlineSessions(t *testing.T) {
 			t.Fatal("mutable evidence", table)
 		}
 	}
+
+	t.Run("zoom_passcode_is_saved_but_only_released_to_students_on_authorized_join", func(t *testing.T) {
+		initialClock := clock
+		defer func() { clock = initialClock }()
+		login, e := auth.Login(ctx, tenant, "student", "student2", password, "passcode-test", "127.0.0.1")
+		must(t, e)
+		tokens["student2"] = login.AccessToken
+		secret := "007Class#A"
+		zoom := in
+		zoom.RequestKey = uuid.New()
+		zoom.Revision = 0
+		zoom.Title = "Buổi Zoom có mật khẩu"
+		zoom.Platform = "ZOOM"
+		zoom.MeetingURL = "https://school.zoom.us/j/123456789?pwd=provider-encrypted-token"
+		zoom.MeetingPasscode = &secret
+		zoom.StartsAt = clock.Add(time.Hour)
+		zoom.EndsAt = clock.Add(2 * time.Hour)
+		var row onlinesessions.View
+		request("POST", createPath, "teacher1", zoom, 201, &row)
+		if row.MeetingPasscode != secret {
+			t.Fatal("passcode not saved", row.ID)
+		}
+		var replay onlinesessions.View
+		request("POST", createPath, "teacher1", zoom, 201, &replay)
+		if replay.ID != row.ID {
+			t.Fatal("passcode create retry duplicated meeting")
+		}
+		invalid := zoom
+		invalid.RequestKey = uuid.New()
+		invalid.MeetingPasscode = g03ptr(strings.Repeat("a", 129))
+		request("POST", createPath, "teacher1", invalid, 400, nil)
+		invalid.MeetingPasscode = g03ptr("bad\npass")
+		request("POST", createPath, "teacher1", invalid, 400, nil)
+		detail := "/online-sessions/" + row.ID.String()
+		request("GET", "/teacher"+detail, "teacher3", nil, 404, nil)
+		request("GET", "/student"+detail, "student2", nil, 404, nil)
+		var student onlinesessions.View
+		request("GET", "/student"+detail, "student1", nil, 200, &student)
+		if student.MeetingPasscode != "" || student.MeetingURL != "" {
+			t.Fatal("room access leaked in student detail")
+		}
+		var rows []onlinesessions.View
+		request("GET", "/student/course-offerings/"+course.ID.String()+"/online-sessions", "student1", nil, 200, &rows)
+		for _, v := range rows {
+			if v.MeetingPasscode != "" || v.MeetingURL != "" {
+				t.Fatal("room access leaked in student list")
+			}
+		}
+		request("POST", "/student"+detail+"/join", "student1", nil, 409, nil)
+		clock = row.StartsAt.Add(-15 * time.Minute)
+		var joined struct {
+			URL             string `json:"url"`
+			MeetingPasscode string `json:"meetingPasscode"`
+		}
+		request("POST", "/student"+detail+"/join", "student1", nil, 200, &joined)
+		if joined.URL != zoom.MeetingURL || joined.MeetingPasscode != secret {
+			t.Fatal("join lost embedded link or passcode")
+		}
+		request("POST", "/student"+detail+"/join", "student2", nil, 404, nil)
+		// Older clients omit the new field on PATCH: preserve the saved code.
+		zoom.Revision = row.Revision
+		zoom.MeetingPasscode = nil
+		request("PATCH", "/teacher"+detail, "teacher1", zoom, 200, &row)
+		if row.MeetingPasscode != secret {
+			t.Fatal("old client erased passcode")
+		}
+		zoom.Revision = row.Revision
+		zoom.MeetingPasscode = g03ptr("")
+		row = onlinesessions.View{}
+		request("PATCH", "/teacher"+detail, "teacher1", zoom, 200, &row)
+		if row.MeetingPasscode != "" {
+			t.Fatal("explicit clearing did not remove passcode")
+		}
+		zoom.Revision = row.Revision
+		zoom.MeetingPasscode = &secret
+		request("PATCH", "/teacher"+detail, "teacher1", zoom, 200, &row)
+		zoom.Revision = row.Revision
+		zoom.Platform = "MEET"
+		zoom.MeetingURL = "https://meet.google.com/abc-defg-hij"
+		row = onlinesessions.View{}
+		request("PATCH", "/teacher"+detail, "teacher1", zoom, 200, &row)
+		if row.MeetingPasscode != "" {
+			t.Fatal("Zoom passcode carried into Meet")
+		}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			for _, table := range []string{"notifications", "online_session_audits", "outbox_events"} {
+				var n int64
+				if e := tx.Table(table).Where("to_jsonb("+table+")::text LIKE ?", "%"+secret+"%").Count(&n).Error; e != nil {
+					return e
+				}
+				if n != 0 {
+					return fmt.Errorf("passcode leaked into %s", table)
+				}
+			}
+			return nil
+		}))
+		request("POST", "/teacher"+detail+"/cancel", "teacher1", map[string]any{"revision": row.Revision, "reason": "Kết thúc kiểm tra phòng"}, 200, nil)
+		request("POST", "/student"+detail+"/join", "student1", nil, 409, nil)
+	})
 	if os.Getenv("ESTUDE_ONLINE_BROWSER") == "1" {
 		clock = time.Now().UTC()
 		server := httptest.NewServer(router)

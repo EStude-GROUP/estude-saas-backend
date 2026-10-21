@@ -95,6 +95,7 @@ func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, row Session, c acade
 	v.CanJoin = Joinable(row, now) && c.Status == "OPEN"
 	if p.User.Role == "STUDENT" {
 		v.MeetingURL = ""
+		v.MeetingPasscode = ""
 	} else {
 		var e error
 		v.StudentIDs, e = selectedTx(tx, row.ID)
@@ -293,6 +294,16 @@ func (s *Service) Save(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		if (link != "" || in.Status == "SCHEDULED") && !ValidateURL(in.Platform, link) {
 			return invalid("Nhập đường dẫn HTTPS tham gia Google Meet hoặc Zoom hợp lệ")
 		}
+		passcode := row.MeetingPasscode
+		if in.MeetingPasscode != nil {
+			passcode = strings.TrimSpace(*in.MeetingPasscode)
+			if !validPasscode(passcode) {
+				return invalid("Mật khẩu tham gia tối đa 128 ký tự, không chứa ký tự điều khiển")
+			}
+		}
+		if in.Platform != "ZOOM" {
+			passcode = ""
+		}
 		students, e := participantsTx(tx, c)
 		if e != nil {
 			return e
@@ -320,6 +331,7 @@ func (s *Service) Save(ctx context.Context, t tenancy.Tenant, p identity.Princip
 			return e
 		}
 		row.OrganizerID, row.Title, row.Description, row.Platform, row.MeetingURL = in.OrganizerID, strings.TrimSpace(in.Title), strings.TrimSpace(in.Description), in.Platform, link
+		row.MeetingPasscode = passcode
 		row.StartsAt, row.EndsAt, row.Audience, row.Status, row.UpdatedAt = in.StartsAt.UTC(), in.EndsAt.UTC(), in.Audience, in.Status, now
 		if create {
 			e = tx.Create(&row).Error
@@ -447,7 +459,7 @@ func (s *Service) Join(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		if e = tx.Exec("INSERT INTO online_session_join_events(id,session_id,user_id,revision,created_at) VALUES(?,?,?,?,?)", uuid.New(), row.ID, a.User.ID, row.Revision, s.now()).Error; e != nil {
 			return e
 		}
-		out = map[string]any{"url": row.MeetingURL}
+		out = map[string]any{"url": row.MeetingURL, "meetingPasscode": row.MeetingPasscode}
 		return nil
 	})
 	return out, e

@@ -3,8 +3,12 @@ package integration
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,6 +20,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -212,6 +217,106 @@ func TestSaaSConsole(t *testing.T) {
 		must(t, owner.Table("platform.operator_audits").Where("operation_id=? AND action='TENANT_PROVISION_SUCCEEDED'", request.ID).Count(&n).Error)
 		if n != 1 {
 			t.Fatal("worker audit missing or duplicated")
+		}
+	})
+	t.Run("school_logo_updates_are_atomic_and_public_reads_are_tenant_scoped", func(t *testing.T) {
+		id := *request.TenantID
+		path := "/tenants/" + id.String()
+		var tenant tenancy.Tenant
+		must(t, owner.Where("id=?", id).Take(&tenant).Error)
+		var initial struct {
+			Data struct {
+				DisplayName, PrimaryColor, LogoDataURL string
+				Revision                               int64
+			}
+		}
+		rec := call("GET", path+"/settings", nil, cookie, "", "platform.localhost")
+		check(rec, 200)
+		must(t, json.Unmarshal(rec.Body.Bytes(), &initial))
+		img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
+		img.Set(10, 10, color.NRGBA{R: 255, A: 255})
+		var buf bytes.Buffer
+		must(t, png.Encode(&buf, img))
+		raw := "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+		settings := control.SettingsInput{DisplayName: initial.Data.DisplayName, PrimaryColor: initial.Data.PrimaryColor, ExpectedRevision: initial.Data.Revision, LogoDataURL: &raw}
+		change := control.TenantUpdateInput{Settings: &settings, Status: &control.StatusInput{Status: "SUSPENDED", ExpectedStatus: "SUSPENDED"}}
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 409)
+		var stored struct {
+			LogoData []byte
+			Revision int64
+		}
+		must(t, owner.Table("platform.tenant_settings").Where("tenant_id=?", id).Take(&stored).Error)
+		if len(stored.LogoData) != 0 || stored.Revision != initial.Data.Revision {
+			t.Fatal("logo partially committed")
+		}
+		change.Status = nil
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 409)
+		rec = call("GET", path+"/settings", nil, cookie, "", "platform.localhost")
+		check(rec, 200)
+		var saved struct {
+			Data struct {
+				LogoDataURL string
+				Revision    int64
+			}
+		}
+		must(t, json.Unmarshal(rec.Body.Bytes(), &saved))
+		if !strings.HasPrefix(saved.Data.LogoDataURL, "data:image/png;base64,") {
+			t.Fatal("logo preview missing")
+		}
+		runtimeURL := *u
+		runtimeURL.User = url.UserPassword("estude_api", "local_api_password")
+		runtime, e := database.Open(runtimeURL.String())
+		must(t, e)
+		defer database.Close(runtime)
+		store := tenancy.NewStore(runtime)
+		tenantRouter := (&httpapi.Server{Config: cfg, DB: runtime, Redis: cache, Tenants: store, Identity: &identity.Service{Store: store}}).Router()
+		public := func(host, path string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest("GET", "http://"+host+"/api/v1"+path, nil)
+			req.Host = host
+			rec := httptest.NewRecorder()
+			tenantRouter.ServeHTTP(rec, req)
+			return rec
+		}
+		host := "admin." + tenant.Slug + ".localhost"
+		rec = public(host, "/tenant")
+		check(rec, 200)
+		var branding struct {
+			Data struct {
+				Branding struct {
+					LogoURL string `json:"logoUrl"`
+				}
+			}
+		}
+		must(t, json.Unmarshal(rec.Body.Bytes(), &branding))
+		if !strings.HasPrefix(branding.Data.Branding.LogoURL, "/api/v1/tenant/logo?v=") {
+			t.Fatal("logo URL missing", rec.Body)
+		}
+		rec = public(host, strings.TrimPrefix(branding.Data.Branding.LogoURL, "/api/v1"))
+		check(rec, 200)
+		if rec.Header().Get("Content-Type") != "image/png" {
+			t.Fatal("logo MIME not PNG")
+		}
+		if _, e = png.Decode(bytes.NewReader(rec.Body.Bytes())); e != nil {
+			t.Fatal("invalid public logo", e)
+		}
+		other := provision(t, owner, "logo-other-"+uuid.NewString()[:8], "Other logo school")
+		check(public("student."+other.Slug+".localhost", "/tenant/logo"), 404)
+		bad := "data:image/svg+xml;base64,PHN2Zz4="
+		settings.ExpectedRevision = saved.Data.Revision
+		settings.LogoDataURL = &bad
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 400)
+		settings.LogoDataURL = nil
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
+		check(public(host, "/tenant/logo"), 200)
+		settings.ExpectedRevision++
+		settings.LogoDataURL = g03ptr("")
+		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
+		check(public(host, "/tenant/logo"), 404)
+		if e := store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			return tx.Exec(`UPDATE platform.tenant_settings SET logo_data=NULL WHERE tenant_id=?`, id).Error
+		}); e == nil {
+			t.Fatal("tenant runtime changed branding")
 		}
 	})
 	t.Run("domain_settings_snapshot_validation_privileges_and_existing_domains", func(t *testing.T) {

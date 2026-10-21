@@ -1,6 +1,7 @@
 package onlinesessions
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -43,5 +44,23 @@ func TestJoinBoundaries(t *testing.T) {
 	row.Status = "SCHEDULED"
 	if State(row, row.EndsAt) != "ENDED" || State(row, start) != "LIVE" || State(row, start.Add(-time.Second)) != "UPCOMING" {
 		t.Fatal("bad computed state")
+	}
+}
+
+func TestPasscodeValidationAndAuditPrivacy(t *testing.T) {
+	for _, value := range []string{"", "00123Ab#", strings.Repeat("a", 128)} {
+		if !validPasscode(value) {
+			t.Fatal("valid passcode rejected")
+		}
+	}
+	for _, value := range []string{strings.Repeat("a", 129), "bad\npass", "bad\x00pass"} {
+		if validPasscode(value) {
+			t.Fatal("invalid passcode accepted")
+		}
+	}
+	secret := "007Class#A"
+	details, e := jsonDetails(Session{MeetingPasscode: secret, MeetingURL: "https://zoom.us/j/123?pwd=private-token"}, nil)
+	if e != nil || strings.Contains(string(details), secret) || strings.Contains(string(details), "private-token") {
+		t.Fatal("room credentials leaked into audit")
 	}
 }

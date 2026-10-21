@@ -181,6 +181,57 @@ func TestG11Learning(t *testing.T) {
 	_, e = examService.Submit(ctx, a, ps["student"], attempt, []exams.Answer{})
 	must(t, e)
 	path := "/exam-attempts/" + attempt.String() + "/study-analysis"
+	t.Run("student_analysis_follows_answers_not_immediate_score", func(t *testing.T) {
+		for _, tc := range []struct {
+			policy    string
+			showScore bool
+			available bool
+		}{
+			{"AFTER_SUBMIT", true, true},
+			{"AFTER_SUBMIT", false, true},
+			{"AFTER_EXAM_END", true, false},
+			{"AFTER_RESULT_PUBLISHED", true, false},
+			{"NEVER", true, false},
+		} {
+			t.Run(fmt.Sprintf("%s_score_%t", tc.policy, tc.showScore), func(t *testing.T) {
+				v, e := examService.Save(ctx, a, ps["teacher"], uuid.Nil, exams.Input{Title: "Answer release regression", SubjectID: sub.ID, ClassID: cl.ID, TermID: term.ID, Questions: []exams.ItemInput{{QuestionID: q.ID, Points: 10}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, ShowScoreImmediately: tc.showScore, AnswerReleasePolicy: tc.policy}})
+				must(t, e)
+				id := uuid.MustParse(fmt.Sprint(v["id"]))
+				_, e = examService.Publish(ctx, a, ps["teacher"], id)
+				must(t, e)
+				started, e := examService.Start(ctx, a, ps["student"], id, "")
+				must(t, e)
+				attemptID := uuid.MustParse(fmt.Sprint(started["id"]))
+				_, e = examService.Submit(ctx, a, ps["student"], attemptID, []exams.Answer{})
+				must(t, e)
+				var view struct {
+					AnswersReleased      bool
+					AnswerReleaseMessage string
+					Score                *float64
+					Exam                 struct {
+						Questions []struct{ Question map[string]any }
+					}
+				}
+				base := "/exam-attempts/" + attemptID.String()
+				call(t, "GET", base, "student", nil, 200, &view)
+				if view.AnswersReleased != tc.available || (view.Score != nil) != tc.showScore {
+					t.Fatalf("score and answer release are independent: %+v", view)
+				}
+				_, hasAnswers := view.Exam.Questions[0].Question["correctOptionIds"]
+				if hasAnswers != tc.available {
+					t.Fatal("release metadata disagrees with actual answers")
+				}
+				status := 409
+				if tc.available {
+					status = 201
+				}
+				response := call(t, "POST", base+"/study-analysis", "student", nil, status, nil)
+				if !tc.available && (view.AnswerReleaseMessage == "" || !strings.Contains(response.Body.String(), view.AnswerReleaseMessage)) {
+					t.Fatalf("analysis must explain the same release gate: %s", response.Body)
+				}
+			})
+		}
+	})
 	t.Run("analysis_missing_then_create_and_read", func(t *testing.T) {
 		call(t, "GET", path, "student", nil, 404, nil)
 		var v map[string]any

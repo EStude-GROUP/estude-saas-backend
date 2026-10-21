@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"strconv"
@@ -254,6 +255,8 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 			return
 		}
 		var result struct {
+			LogoData     []byte `json:"-"`
+			LogoDataURL  string `json:"logoDataUrl,omitempty"`
 			DisplayName  string `json:"displayName"`
 			PrimaryColor string `json:"primaryColor"`
 			Timezone     string `json:"timezone"`
@@ -262,6 +265,9 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		if err := s.DB.WithContext(c.Request.Context()).Table("platform.tenant_settings").Where("tenant_id=?", id).Take(&result).Error; err != nil {
 			HandleError(c, err)
 			return
+		}
+		if len(result.LogoData) > 0 {
+			result.LogoDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(result.LogoData)
 		}
 		Reply(c, 200, result)
 	})

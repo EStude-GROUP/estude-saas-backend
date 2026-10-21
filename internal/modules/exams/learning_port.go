@@ -90,6 +90,10 @@ func (s *Service) LearningAttemptTx(ctx context.Context, tx *gorm.DB, t tenancy.
 		if e != nil {
 			return out, e
 		}
+		if released, _ := view["answersReleased"].(bool); !released {
+			message, _ := view["answerReleaseMessage"].(string)
+			return out, conflict(message)
+		}
 		examView, _ := view["exam"].(map[string]any)
 		qs, ok := examView["questions"].([]map[string]any)
 		if !ok {
