@@ -332,7 +332,11 @@ func TestCourseWorkspace(t *testing.T) {
 					return err
 				}
 				names := strings.Join(columns, ",")
-				query := `INSERT INTO "` + schema + `".` + table + ` (` + names + `) SELECT ` + names + ` FROM "` + tenant.SchemaName + `".` + table
+				selectNames := names
+				if table == "gradebooks" {
+					selectNames = strings.ReplaceAll(selectNames, "result_mode", "CASE WHEN result_mode='DUAL' THEN 'INTERNAL' ELSE result_mode END")
+				}
+				query := `INSERT INTO "` + schema + `".` + table + ` (` + names + `) SELECT ` + selectNames + ` FROM "` + tenant.SchemaName + `".` + table
 				if table == "gradebooks" || table == "grade_items" {
 					query += ` WHERE course_offering_id='` + first.ID.String() + `'`
 				}
@@ -432,7 +436,7 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
 		unchanged()
 		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
-		input["gradebook"] = gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INVALID", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
 		unchanged()
 		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
@@ -457,7 +461,7 @@ func TestCourseWorkspace(t *testing.T) {
 			Book *gradebook.Book `json:"book"`
 		}
 		request("GET", fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, created.ID), "admin", uuid.Nil, nil, 200, &view)
-		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "INTERNAL" || view.Book.AnnualPeriods != 35 || view.Book.Specialized {
+		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "DUAL" || view.Book.AnnualPeriods != 35 || view.Book.Specialized {
 			t.Fatal(view.Book)
 		}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 409, nil)

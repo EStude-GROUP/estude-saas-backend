@@ -32,10 +32,12 @@ type RowInput struct {
 	Comment   string    `json:"comment"`
 }
 type RecordsInput struct {
+	Publish  *bool      `json:"publish"`
 	Revision int64      `json:"revision"`
 	Records  []RowInput `json:"records"`
 }
 type RecordInput struct {
+	Publish *bool `json:"publish"`
 	RowInput
 	Revision int64 `json:"revision"`
 }
@@ -103,7 +105,7 @@ func (s *Service) SaveManual(ctx context.Context, t tenancy.Tenant, p identity.P
 		if e != nil {
 			return e
 		}
-		if i.SourceType != "MANUAL" {
+		if i.SourceType != "MANUAL" || i.ResultChannel == "OFFICIAL" {
 			return identity.ErrForbidden
 		}
 		if i.Status == "ARCHIVED" {
@@ -112,7 +114,7 @@ func (s *Service) SaveManual(ctx context.Context, t tenancy.Tenant, p identity.P
 		if strings.TrimSpace(in.Reason) == "" || len([]rune(in.Reason)) > 500 || len([]rune(in.Feedback)) > 10000 {
 			return invalid("Cần lý do hợp lệ")
 		}
-		if in.EvaluationStatus == "GRADED" && (b.AssessmentMode == "NUMERIC" && (in.Score == nil || in.Assessment != nil) || b.AssessmentMode == "COMMENT" && (in.Score != nil || in.Assessment == nil)) {
+		if in.EvaluationStatus == "GRADED" && (in.Score == nil) == (in.Assessment == nil) {
 			return invalid("Giá trị không khớp hình thức đánh giá")
 		}
 		if e = academic.GradebookEnrollmentTx(tx, b.ClassID, in.StudentID, false); e != nil {
@@ -147,8 +149,8 @@ func (s *Service) Map(ctx context.Context, t tenancy.Tenant, p identity.Principa
 		if e != nil {
 			return e
 		}
-		if b.ResultMode == "INTERNAL" {
-			return invalid("Bảng nội bộ không dùng TX/GK/CK")
+		if b.ResultMode == "DUAL" {
+			return invalid("Dùng chức năng lấy điểm tự học để sao chép vào cột thường kỳ")
 		}
 		slot := ""
 		if in.SlotKey != nil {
@@ -259,8 +261,10 @@ func (s *Service) SaveRecords(ctx context.Context, t tenancy.Tenant, p identity.
 		if _, e = academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "READ"); e != nil {
 			return e
 		}
-		if b.ResultMode == "INTERNAL" {
-			return invalid("Bảng nội bộ dùng điểm từng hoạt động")
+
+		publish := b.ResultMode == "LEGACY"
+		if in.Publish != nil {
+			publish = *in.Publish
 		}
 		if in.Revision != b.Revision {
 			return conflict("Sổ điểm vừa thay đổi")
@@ -314,7 +318,7 @@ func (s *Service) SaveRecords(ctx context.Context, t tenancy.Tenant, p identity.
 			if e != nil {
 				return e
 			}
-			i := Item{CourseOfferingID: b.CourseOfferingID, Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + id.String() + ":" + key, Title: key, MaxScore: 10, AssessmentPurpose: "REGULAR", Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
+			i := Item{ResultChannel: "OFFICIAL", CourseOfferingID: b.CourseOfferingID, Record: Record{ID: uuid.New()}, GradebookID: &b.ID, ClassID: b.ClassID, SubjectID: b.SubjectID, TermID: b.TermID, AcademicYearID: c.Year.ID, SourceType: "MANUAL", SourceKey: "MANUAL:" + id.String() + ":" + key + ":" + uuid.NewString(), Title: key, MaxScore: 10, AssessmentPurpose: "REGULAR", Status: "ACTIVE", AttemptPolicy: "HIGHEST_FINALIZED", PolicyVersion: 1, CreatedByID: p.User.ID, PublishedAt: time.Now().UTC(), CreatedAt: time.Now().UTC()}
 			if e = tx.Create(&i).Error; e != nil {
 				return e
 			}
@@ -344,7 +348,7 @@ func (s *Service) SaveRecords(ctx context.Context, t tenancy.Tenant, p identity.
 				} else {
 					assessment = ptr(v.(string))
 				}
-				if _, e = SetSourceTx(tx, Change{Item: i, StudentID: r.StudentID, Evaluation: ev, Score: score, Assessment: assessment, ActorID: p.User.ID, Publish: true, At: time.Now().UTC(), Reason: "LEGACY_WEB_COMPATIBILITY_INPUT"}); e != nil {
+				if _, e = SetSourceTx(tx, Change{Item: i, StudentID: r.StudentID, Evaluation: ev, Score: score, Assessment: assessment, ActorID: p.User.ID, Publish: publish, At: time.Now().UTC(), Reason: "ACADEMIC_RECORD_INPUT"}); e != nil {
 					return e
 				}
 			}
@@ -362,6 +366,10 @@ func (s *Service) SaveRecords(ctx context.Context, t tenancy.Tenant, p identity.
 			comment.Comment = strings.TrimSpace(r.Comment)
 			comment.UpdatedByID = p.User.ID
 			comment.UpdatedAt = time.Now().UTC()
+			if publish {
+				comment.PublishedComment = ptr(comment.Comment)
+				comment.PublishedAt = &comment.UpdatedAt
+			}
 			if e = tx.Save(&comment).Error; e != nil {
 				return e
 			}

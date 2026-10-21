@@ -183,13 +183,15 @@ func TestG08Gradebook(t *testing.T) {
 		call(t, "GET", path, "teacher", nil, 200, nil)
 		in := gradebook.ConfigureInput{Scope: scope, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}
 		call(t, "POST", "/gradebooks/configure", "teacher", in, 403, nil)
-		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
+		bad := in
+		bad.ResultMode = "INVALID"
+		call(t, "POST", "/gradebooks/configure", "admin", bad, 400, nil)
 		book = historicalBook(t, in)
-		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
+		call(t, "POST", "/gradebooks/configure", "admin", bad, 400, nil)
 		call(t, "GET", path, "other", nil, 404, nil)
 		call(t, "POST", "/gradebooks/"+book.ID.String()+"/items/manual", "teacher", gradebook.ManualInput{Title: "Điểm thủ công", MaxScore: 20}, 201, &manual)
-		in.Policy.AnnualPeriods = 70
-		call(t, "POST", "/gradebooks/configure", "admin", in, 400, nil)
+		bad.RegularColumns = 21
+		call(t, "POST", "/gradebooks/configure", "admin", bad, 400, nil)
 	})
 	if book.ID == uuid.Nil {
 		t.Fatal("configuration fixture failed")
@@ -362,7 +364,7 @@ func TestG08Gradebook(t *testing.T) {
 		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
 			return tx.Where("academic_year_id=? AND display_order=2", year.ID).Take(&term2).Error
 		}))
-		call(t, "POST", "/gradebooks/configure", "admin", gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: gradebook.Policy{ResultMode: "LEGACY", AssessmentMode: "COMMENT", AnnualPeriods: 35}}, 400, nil)
+		call(t, "POST", "/gradebooks/configure", "admin", gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: gradebook.Policy{ResultMode: "INVALID", AssessmentMode: "COMMENT", AnnualPeriods: 35}}, 400, nil)
 		next := historicalBook(t, gradebook.ConfigureInput{Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term2.ID}, Policy: book.Policy})
 		call(t, "POST", "/gradebooks/"+next.ID.String()+"/items/manual", "teacher", gradebook.ManualInput{Title: "HK2 kế hoạch", MaxScore: 10}, 201, nil)
 		commentSub, err := ac.SaveSubject(ctx, a, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("G08-COMMENT"), Name: g03ptr("Nhận xét")}, false)

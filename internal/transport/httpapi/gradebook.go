@@ -102,7 +102,7 @@ func (s *Server) gradebookRoutes(protected *gin.RouterGroup) {
 		if !Decode(c, &in) {
 			return
 		}
-		v, e := s.Gradebook.SaveRecords(c.Request.Context(), resolved(c).Tenant, principal(c), id, gradebook.RecordsInput{Revision: in.Revision, Records: []gradebook.RowInput{in.RowInput}}, true)
+		v, e := s.Gradebook.SaveRecords(c.Request.Context(), resolved(c).Tenant, principal(c), id, gradebook.RecordsInput{Publish: in.Publish, Revision: in.Revision, Records: []gradebook.RowInput{in.RowInput}}, true)
 		replyResult(c, 201, v, e)
 	})
 	protected.POST("/gradebooks/:id/records/bulk", func(c *gin.Context) {
@@ -116,6 +116,31 @@ func (s *Server) gradebookRoutes(protected *gin.RouterGroup) {
 		}
 		v, e := s.Gradebook.SaveRecords(c.Request.Context(), resolved(c).Tenant, principal(c), id, in, false)
 		replyResult(c, 201, v, e)
+	})
+
+	protected.POST("/gradebooks/:id/records/publish", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		var in gradebook.PublishRecordsInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.Gradebook.PublishRecords(c.Request.Context(), resolved(c).Tenant, principal(c), id, in)
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/gradebooks/:id/adopt-self-study", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		var in gradebook.AdoptInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.Gradebook.Adopt(c.Request.Context(), resolved(c).Tenant, principal(c), id, in)
+		replyResult(c, 200, v, e)
 	})
 	protected.GET("/gradebooks/:id/import-template", func(c *gin.Context) {
 		id, ok := parseID(c, "id")

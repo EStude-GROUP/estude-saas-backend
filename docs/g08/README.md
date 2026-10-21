@@ -2,11 +2,16 @@
 
 **ACCEPTED 16/10/2026.** G08 chuyển 17 API, 5 model và 4 work package sang Go, mở trang `/student/grades` và các phần sổ điểm/tiến độ trong giao diện lớp. [API](API.md), [nghiệm thu](ACCEPTANCE.md), [vận hành](OPERATIONS.md), [bằng chứng](evidence/results.json).
 
-Quản trị viên cấu hình sổ điểm theo lớp, môn, học kỳ. Chế độ INTERNAL tổng hợp từng hoạt động theo mục đích; LEGACY giữ kết quả học kỳ TX/GK/CK của nghiệp vụ cũ. Các nguồn Assignment/Exam đang chờ được gắn vào sổ khi cấu hình; hệ thống không tự chọn cột chính thức. Mỗi cột có tối đa một nguồn, mỗi nguồn được ánh xạ một lần. Thi bù dùng nguồn của đề gốc.
+Quản trị viên cấu hình sổ điểm theo môn, lớp và học kỳ. Từ migration `020_dual_gradebooks.sql`, mỗi sổ dùng chế độ `DUAL` với hai tab độc lập:
 
-Điểm thủ công có lý do, lưu nháp hoặc công bố. Báo cáo học sinh/phụ huynh dùng snapshot đã công bố, kể cả lúc đang chấm lại. Điểm 0 vẫn có điểm; ô trống không được tính như 0. Điểm nguồn được quy đổi theo thang điểm snapshot trước khi làm tròn chính thức một chữ số. Môn nhận xét dùng Đạt/Chưa đạt. Kết quả học kỳ/cả năm và xếp loại giữ quy tắc trong source đã khóa ở G00.
+- **Điểm học kỳ:** 1–20 cột thường kỳ, một giữa kỳ và một cuối kỳ. Admin chỉnh số cột và hệ số từng nhóm (mặc định 1/2/3). Trung bình là `(hệ số TK × tổng TK + hệ số GK × GK + hệ số CK × CK) / (số cột TK × hệ số TK + hệ số GK + hệ số CK)`, làm tròn một chữ số khi đủ điểm. Ô trống chưa đánh giá, điểm 0 vẫn là kết quả hợp lệ. Môn nhận xét dùng Đạt/Chưa đạt.
+- **Kết quả tự học:** bài tập, ôn luyện, kiểm tra, thi thử và hoạt động thủ công; mỗi hoạt động có điểm/nhận xét và trạng thái công bố riêng. Các cột học kỳ không tham gia tổng hợp tự học.
 
-Nhập Excel gồm tải mẫu có định danh/revision, preview không ghi dữ liệu, rồi lưu bulk với CAS trong một transaction. Không ghi đè điểm Assignment/Exam từ bảng nhập tương thích. StudentGradeRecord lưu snapshot của lần nhập tương thích; báo cáo chính thức lấy điểm đã công bố qua mapping, không dùng snapshot nhập làm nguồn thứ hai.
+Giáo viên nhập tay hoặc import Excel vào bản nháp điểm học kỳ, rồi chọn **Công bố điểm học kỳ**. Học sinh và phụ huynh đang liên kết chỉ thấy điểm/nhận xét đã công bố gần nhất. Sửa nháp không làm lộ thay đổi. Số cột/hình thức đánh giá được giữ khi đã có điểm học kỳ; hệ số vẫn có thể điều chỉnh và tính lại trung bình.
+
+**Lấy điểm tự học vào thường kỳ** sao chép một hoạt động đã công bố vào cột TK được giáo viên chọn, quy đổi về thang 10 và lưu nháp. Chỉ lấy học sinh hiện còn trong lớp/môn và có kết quả phù hợp. Điểm nguồn, điểm học kỳ đã công bố và học sinh chưa có kết quả phù hợp giữ nguyên. Giáo viên cần kiểm tra/công bố bản nháp; thay đổi nguồn sau này không tự sửa cột học kỳ. Có audit ghi nguồn, cột và lý do lấy điểm. Không ánh xạ trực tiếp nguồn tự học vào GK/CK.
+
+Nhập Excel gồm mẫu theo định danh/revision, preview không ghi dữ liệu, rồi lưu bulk với CAS trong một transaction. Báo cáo học kỳ lấy snapshot đã công bố qua mapping, không dùng bảng snapshot nhập tương thích làm nguồn thứ hai. Migration giữ điểm cũ, tách những nguồn Assignment/Exam từng được ánh xạ thành bản sao học kỳ độc lập từ điểm đã công bố.
 
 Tiến độ dùng tài nguyên đã truy cập thành công, bài tập đúng completion rule, bài thi FINALIZED hoặc đạt ngưỡng, và miễn bài hợp lệ. Mở trang không phải bằng chứng hoàn thành. Bài không có hoạt động bắt buộc cần thao tác hoàn thành rõ ràng. Completion chụp revision/yêu cầu, lưu append-only và giữ lịch sử sau rút lớp. Khi thêm yêu cầu, completion cũ vẫn được bảo vệ và giao diện chỉ rõ revision cũ; hoạt động mới vẫn hiện chưa hoàn thành.
 

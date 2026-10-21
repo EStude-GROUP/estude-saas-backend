@@ -7,10 +7,14 @@ import (
 )
 
 type Policy struct {
-	ResultMode     string `json:"resultMode"`
-	AssessmentMode string `json:"assessmentMode"`
-	AnnualPeriods  int    `json:"annualPeriods"`
-	Specialized    bool   `json:"specialized"`
+	RegularColumns int     `json:"regularColumns"`
+	RegularWeight  float64 `json:"regularWeight" gorm:"default:1"`
+	MidtermWeight  float64 `json:"midtermWeight" gorm:"default:2"`
+	FinalWeight    float64 `json:"finalWeight" gorm:"default:3"`
+	ResultMode     string  `json:"resultMode"`
+	AssessmentMode string  `json:"assessmentMode"`
+	AnnualPeriods  int     `json:"annualPeriods"`
+	Specialized    bool    `json:"specialized"`
 }
 type Marks struct {
 	Regular []any `json:"regular"`
@@ -28,6 +32,9 @@ type Level struct {
 }
 
 func RegularCount(p Policy) int {
+	if p.RegularColumns > 0 {
+		return p.RegularColumns
+	}
 	if p.AssessmentMode == "COMMENT" {
 		return 2
 	}
@@ -41,6 +48,25 @@ func RegularCount(p Policy) int {
 		n++
 	}
 	return n
+}
+func Weights(p Policy) (float64, float64, float64) {
+	rw, mw, fw := p.RegularWeight, p.MidtermWeight, p.FinalWeight
+	if rw == 0 {
+		rw = 1
+	}
+	if mw == 0 {
+		mw = 2
+	}
+	if fw == 0 {
+		fw = 3
+	}
+	return rw, mw, fw
+}
+func NormalizePolicy(p Policy) Policy {
+	p.ResultMode = "DUAL"
+	p.RegularColumns = RegularCount(p)
+	p.RegularWeight, p.MidtermWeight, p.FinalWeight = Weights(p)
+	return p
 }
 func Slots(p Policy) []string {
 	a := []string{}
@@ -98,7 +124,8 @@ func Semester(p Policy, m *Marks) Outcome {
 	for _, v := range m.Regular {
 		sum += math.Round(v.(float64) * 10)
 	}
-	v := math.Round((sum+2*math.Round(m.Midterm.(float64)*10)+3*math.Round(m.Final.(float64)*10))/float64(len(m.Regular)+5)) / 10
+	rw, mw, fw := Weights(p)
+	v := math.Round((rw*sum+mw*math.Round(m.Midterm.(float64)*10)+fw*math.Round(m.Final.(float64)*10))/(float64(len(m.Regular))*rw+mw+fw)) / 10
 	out.Average = &v
 	return out
 }

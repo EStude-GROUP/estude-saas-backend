@@ -24,3 +24,11 @@ make verify-g08
 Bộ kiểm tra chạy API trước, sau đó mở fixture Chrome riêng để giải phóng bộ nhớ của bài import tài khoản lớn.
 
 `ESTUDE_G08_API_ONLY=1 make test-g08` chạy toàn bộ API regression bằng PostgreSQL/Redis/S3 fixture cô lập. `ESTUDE_G08_SKIP_BUILD=1` chỉ dùng khi đã build FE Go từ đúng source. Manifest G00–G07 giữ snapshot lịch sử; verifier cũ có thể báo source đã đổi, không ghi đè bằng chứng cũ. Provider thật, TLS/restore/load và nghiệm thu toàn hệ thống thuộc G13.
+
+## Nâng cấp sổ điểm hai luồng
+
+Chạy migration tenant `020_dual_gradebooks.sql` bằng owner trước khi chạy phiên bản API/frontend này. Migration chuyển sổ hiện có sang DUAL, giữ số cột theo kế hoạch cũ và mặc định hệ số 1/2/3. Những nguồn từng ánh xạ trực tiếp sang điểm học kỳ được chụp từ điểm đã công bố, quy đổi về thang 10, thành cột độc lập. Điểm nháp của nguồn không bị công bố qua migration.
+
+Admin cấu hình trong **Môn học theo lớp → Chỉnh sửa → Cấu hình sổ điểm**. Giáo viên dùng hai tab ở sổ điểm; học sinh/phụ huynh dùng hai tab trong báo cáo điểm. Nhập/import học kỳ lưu nháp, cần thao tác công bố riêng. Thay hệ số tính lại trung bình trên điểm đã công bố, nên cần rà soát cấu hình trước khi thay đổi.
+
+Kiểm thử API mới: `ESTUDE_TEST_RUN='TestDualGradebooks|TestG08Gradebook|TestCourseWorkspace' bash scripts/test-g01.sh`. Bao gồm riêng tư bản nháp/nhận xét, quy đổi/hệ số, CAS, ranh giới tenant/quyền, thu hồi liên kết phụ huynh và nâng cấp dữ liệu nguồn đã công bố.

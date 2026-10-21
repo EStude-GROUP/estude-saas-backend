@@ -39,9 +39,7 @@ func (s *Service) Template(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		if _, e = academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "READ"); e != nil {
 			return e
 		}
-		if b.ResultMode == "INTERNAL" {
-			return invalid("Bảng nội bộ không dùng mẫu TX/GK/CK")
-		}
+
 		view, e := s.viewTx(tx, p, b.Scope)
 		if e != nil {
 			return e
@@ -68,7 +66,7 @@ func (s *Service) Template(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		}
 		for row, u := range students {
 			student := u["id"].(uuid.UUID)
-			m := project(b, items, maps, grades, student)
+			m := projectDraft(b, items, maps, grades, student)
 			vals := []any{u["accountName"], u["fullName"]}
 			vals = append(vals, values(m)...)
 			comment := ""
@@ -139,9 +137,6 @@ func (s *Service) Preview(ctx context.Context, t tenancy.Tenant, p identity.Prin
 		}
 		if _, e = academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "READ"); e != nil {
 			return e
-		}
-		if b.ResultMode == "INTERNAL" {
-			return invalid("Bảng nội bộ không dùng TX/GK/CK")
 		}
 		if _, e = academic.GradebookContextTx(tx, p, b.ClassID, b.SubjectID, b.TermID, "GRADE"); e != nil {
 			return e

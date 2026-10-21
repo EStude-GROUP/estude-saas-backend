@@ -19,6 +19,9 @@ func summaries(items []Item, grades []Grade, student uuid.UUID, mode string) []m
 		pub, count, pass, fail := 0, 0, 0, 0
 		sum := 0.0
 		for _, i := range items {
+			if i.ResultChannel == "OFFICIAL" {
+				continue
+			}
 			p := i.AssessmentPurpose
 			if !validPurpose(p) {
 				p = "LEGACY_REVIEW"
@@ -32,7 +35,7 @@ func summaries(items []Item, grades []Grade, student uuid.UUID, mode string) []m
 				}
 				pub++
 				if g.PublishedEvaluationStatus != nil && *g.PublishedEvaluationStatus == "GRADED" {
-					if mode != "COMMENT" && g.PublishedRawScore != nil && ValidScore(*g.PublishedRawScore, g.MaxScoreSnapshot) {
+					if g.PublishedRawScore != nil && ValidScore(*g.PublishedRawScore, g.MaxScoreSnapshot) {
 						sum += *g.PublishedRawScore / g.MaxScoreSnapshot * 10
 						count++
 					}
@@ -130,11 +133,20 @@ func (s *Service) officialTx(tx *gorm.DB, h academic.StudentHistory, student uui
 					}
 					for _, co := range comments {
 						if co.StudentID == student {
-							comment = co.Comment
-							updated = &co.UpdatedAt
+							if co.PublishedComment != nil {
+								comment = *co.PublishedComment
+								updated = co.PublishedAt
+							}
 						}
 					}
 					for _, i := range items {
+						mapped := false
+						for _, mapping := range maps {
+							mapped = mapped || mapping.GradeItemID == i.ID
+						}
+						if !mapped {
+							continue
+						}
 						for _, g := range grades {
 							if g.StudentID != student || g.GradeItemID != i.ID || g.PublishedAt == nil {
 								continue
@@ -249,6 +261,9 @@ func (s *Service) internalTx(tx *gorm.DB, h academic.StudentHistory, student uui
 	scopedItems := []Item{}
 	subSeen := map[uuid.UUID]bool{}
 	for _, i := range allItems {
+		if i.ResultChannel == "OFFICIAL" {
+			continue
+		}
 		if !h.Allows(i.ClassID, i.SubjectID) {
 			continue
 		}
@@ -294,13 +309,8 @@ func (s *Service) internalTx(tx *gorm.DB, h academic.StudentHistory, student uui
 			continue
 		}
 		mode := "NUMERIC"
-		var b Book
-		e = tx.Where("class_id=? AND subject_id=? AND term_id=?", i.ClassID, i.SubjectID, i.TermID).Take(&b).Error
-		if e != nil && e != gorm.ErrRecordNotFound {
-			return nil, e
-		}
-		if b.ID != uuid.Nil {
-			mode = b.AssessmentMode
+		if g.PublishedAssessmentValue != nil {
+			mode = "COMMENT"
 		}
 		ev := "NOT_GRADED"
 		if obs.Missing {
@@ -313,7 +323,7 @@ func (s *Service) internalTx(tx *gorm.DB, h academic.StudentHistory, student uui
 			ev = *g.PublishedEvaluationStatus
 		}
 		var normalized any
-		if mode != "COMMENT" && g.PublishedRawScore != nil && g.PublishedAt != nil && ev == "GRADED" && ValidScore(*g.PublishedRawScore, g.MaxScoreSnapshot) {
+		if g.PublishedRawScore != nil && g.PublishedAt != nil && ev == "GRADED" && ValidScore(*g.PublishedRawScore, g.MaxScoreSnapshot) {
 			normalized = *g.PublishedRawScore / g.MaxScoreSnapshot * 10
 		}
 		purpose := i.AssessmentPurpose

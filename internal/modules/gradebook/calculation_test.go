@@ -94,3 +94,26 @@ func TestLearningLevelMinimumSixAndSingleSubjectAdjustment(t *testing.T) {
 		t.Fatal("missing grade")
 	}
 }
+
+func TestConfiguredAcademicWeightsAndColumns(t *testing.T) {
+	p := Policy{AssessmentMode: "NUMERIC", RegularColumns: 3, RegularWeight: 2, MidtermWeight: 3, FinalWeight: 4}
+	m := Marks{Regular: []any{8.0, 0.0, 10.0}, Midterm: 6.0, Final: 9.0}
+	if o := Semester(p, &m); !o.Complete || o.Average == nil || *o.Average != 6.9 {
+		t.Fatal(o)
+	}
+	p.RegularColumns = 20
+	if len(Slots(p)) != 22 || Slots(p)[19] != "TX20" {
+		t.Fatal(Slots(p))
+	}
+	if ValidateMarks(p, m) == nil {
+		t.Fatal("accepted wrong number of columns")
+	}
+	p.RegularColumns = 1
+	p.RegularWeight = 0.5
+	p.MidtermWeight = 1.5
+	p.FinalWeight = 2.5
+	m = Marks{Regular: []any{1.0}, Midterm: 2.0, Final: 3.0}
+	if o := Semester(p, &m); o.Average == nil || *o.Average != 2.4 {
+		t.Fatal(o)
+	}
+}

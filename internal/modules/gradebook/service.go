@@ -43,12 +43,14 @@ type Mapping struct {
 func (Mapping) TableName() string { return "grade_slot_mappings" }
 
 type Comment struct {
-	ID          uuid.UUID `json:"id"`
-	GradebookID uuid.UUID `json:"gradebookId"`
-	StudentID   uuid.UUID `json:"studentId"`
-	Comment     string    `json:"comment"`
-	UpdatedByID uuid.UUID `json:"updatedById"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	ID               uuid.UUID  `json:"id"`
+	GradebookID      uuid.UUID  `json:"gradebookId"`
+	StudentID        uuid.UUID  `json:"studentId"`
+	Comment          string     `json:"comment"`
+	PublishedComment *string    `json:"publishedComment"`
+	PublishedAt      *time.Time `json:"publishedAt"`
+	UpdatedByID      uuid.UUID  `json:"updatedById"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
 }
 
 func (Comment) TableName() string { return "gradebook_student_comments" }
@@ -152,11 +154,15 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		if p.User.Role != "ADMIN" {
 			return identity.ErrForbidden
 		}
-		if in.ResultMode == "" {
-			in.ResultMode = "INTERNAL"
+		if in.ResultMode != "" && in.ResultMode != "INTERNAL" && in.ResultMode != "LEGACY" && in.ResultMode != "DUAL" {
+			return invalid("Loại sổ điểm không hợp lệ")
 		}
-		if in.ResultMode != "INTERNAL" {
-			return invalid("Chỉ sử dụng kết quả nội bộ theo hoạt động; không còn cấu hình hệ số TX/GK/CK")
+		if in.RegularColumns < 0 {
+			return invalid("Số cột thường kỳ không hợp lệ")
+		}
+		in.Policy = NormalizePolicy(in.Policy)
+		if in.RegularColumns < 1 || in.RegularColumns > 20 || !ValidScore(in.RegularWeight, 100) || in.RegularWeight == 0 || !ValidScore(in.MidtermWeight, 100) || in.MidtermWeight == 0 || !ValidScore(in.FinalWeight, 100) || in.FinalWeight == 0 {
+			return invalid("Cần 1–20 cột thường kỳ và hệ số lớn hơn 0, tối đa 100")
 		}
 		if in.AssessmentMode != "NUMERIC" && in.AssessmentMode != "COMMENT" || in.Revision < 0 {
 			return invalid("Cấu hình sổ điểm không hợp lệ")
@@ -181,8 +187,6 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		if out.Revision != in.Revision {
 			return conflict("Sổ điểm vừa thay đổi")
 		}
-		in.AnnualPeriods = 35
-		in.Specialized = false
 		if out.ID != uuid.Nil && out.Policy == in.Policy {
 			return nil
 		}
@@ -191,13 +195,17 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		}
 		before := out
 		if out.ID != uuid.Nil {
+			// Self-study activities do not lock the independent academic plan.
 			var n int64
-			for _, table := range []string{"grade_items", "student_grade_records", "grade_slot_mappings"} {
-				if e := tx.Table(table).Where("gradebook_id=?", out.ID).Count(&n).Error; e != nil {
+			if e := tx.Table("grade_slot_mappings m").Joins("JOIN student_grades g ON g.grade_item_id=m.grade_item_id").Where("m.gradebook_id=? AND (g.evaluation_status<>'NOT_GRADED' OR g.published_at IS NOT NULL)", out.ID).Count(&n).Error; e != nil {
+				return e
+			}
+			if n > 0 && (out.AssessmentMode != in.AssessmentMode || RegularCount(out.Policy) != in.RegularColumns) {
+				return conflict("Đã có điểm học kỳ; không đổi hình thức đánh giá hoặc số cột")
+			}
+			if RegularCount(out.Policy) > in.RegularColumns {
+				if e := tx.Exec("DELETE FROM grade_slot_mappings WHERE gradebook_id=? AND slot_key LIKE 'TX%' AND substring(slot_key from 3)::int>?", out.ID, in.RegularColumns).Error; e != nil {
 					return e
-				}
-				if n > 0 {
-					return conflict("Đã có hoạt động/điểm; không đổi kế hoạch")
 				}
 			}
 			out.Revision++
@@ -222,6 +230,25 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 	return out, err
 }
 func project(b Book, items []Item, mappings []Mapping, grades []Grade, student uuid.UUID) Marks {
+	return projectVersion(b, items, mappings, grades, student, true)
+}
+func projectDraft(b Book, items []Item, mappings []Mapping, grades []Grade, student uuid.UUID) Marks {
+	return projectVersion(b, items, mappings, grades, student, false)
+}
+func projectVersion(b Book, items []Item, mappings []Mapping, grades []Grade, student uuid.UUID, published bool) Marks {
+	if !published {
+		copyGrades := append([]Grade{}, grades...)
+		for i := range copyGrades {
+			g := &copyGrades[i]
+			g.PublishedRawScore = g.RawScore
+			g.PublishedAssessmentValue = g.AssessmentValue
+			g.PublishedEvaluationStatus = &g.EvaluationStatus
+			at := time.Now().UTC()
+			g.PublishedAt = &at
+		}
+		grades = copyGrades
+	}
+
 	m := EmptyMarks(b.Policy)
 	for _, mapping := range mappings {
 		if mapping.GradebookID != b.ID {
@@ -326,7 +353,7 @@ func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[st
 	}
 	students := []map[string]any{}
 	for _, u := range us {
-		m := project(b, items, maps, grades, u.ID)
+		m := projectDraft(b, items, maps, grades, u.ID)
 		var record any
 		comment := ""
 		var updated *time.Time
@@ -349,7 +376,23 @@ func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[st
 		for _, r := range rows {
 			active = active || r.StudentID == u.ID && r.IsActive
 		}
-		student := map[string]any{"id": u.ID, "fullName": u.FullName, "accountName": u.AccountName, "isActive": active, "record": record, "itemGrades": own, "outcome": nil, "internalGroups": summaries(items, grades, u.ID, b.AssessmentMode)}
+		dirty := false
+		published := false
+		for _, g := range own {
+			for _, mapping := range maps {
+				if mapping.GradeItemID == g.GradeItemID {
+					dirty = dirty || g.PublicationStatus == "DRAFT"
+					published = published || g.PublishedAt != nil
+				}
+			}
+		}
+		for _, co := range comments {
+			if co.StudentID == u.ID {
+				dirty = dirty || co.PublishedComment == nil || *co.PublishedComment != co.Comment
+				published = published || co.PublishedAt != nil
+			}
+		}
+		student := map[string]any{"hasDraft": dirty, "hasPublished": published, "id": u.ID, "fullName": u.FullName, "accountName": u.AccountName, "isActive": active, "record": record, "itemGrades": own, "outcome": nil, "internalGroups": summaries(items, grades, u.ID, b.AssessmentMode)}
 		if b.ID != uuid.Nil {
 			student["outcome"] = Semester(b.Policy, &m)
 		}
@@ -359,9 +402,7 @@ func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[st
 	var count any
 	if b.ID != uuid.Nil {
 		book = b
-		if b.ResultMode != "INTERNAL" {
-			count = RegularCount(b.Policy)
-		}
+		count = RegularCount(b.Policy)
 	}
 	return map[string]any{"schoolClass": c.Class, "subject": c.Subject, "term": c.Term, "year": c.Year, "book": book, "pendingGradeItemCount": pending, "requiredRegular": count, "items": itemViews, "students": students}, nil
 }
@@ -376,6 +417,16 @@ func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
 		sources = append(sources, map[string]any{"id": i.ID, "title": i.Title, "type": "GRADE"})
 	}
 	academic.AddClosureIssue(&issues, "GRADE_DRAFTS", "Điểm hoặc điều chỉnh điểm chưa công bố", sources)
+	var draftComments []Comment
+	if e := tx.Joins("JOIN gradebooks b ON b.id=gradebook_student_comments.gradebook_id").Where("b.term_id=? AND (published_comment IS NULL OR published_comment<>comment)", term).Find(&draftComments).Error; e != nil {
+		return e
+	}
+	sources = []any{}
+	for _, co := range draftComments {
+		sources = append(sources, map[string]any{"id": co.GradebookID, "studentId": co.StudentID, "title": "Nhận xét học kỳ chưa công bố", "type": "GRADE_COMMENT"})
+	}
+	academic.AddClosureIssue(&issues, "GRADE_COMMENT_DRAFTS", "Nhận xét học kỳ chưa công bố", sources)
+
 	if target == "LOCKED" {
 		items = nil
 		sources = []any{}

@@ -16,6 +16,7 @@ type Record struct {
 	Revision int64     `json:"revision"`
 }
 type Item struct {
+	ResultChannel    string     `json:"resultChannel" gorm:"default:INTERNAL"`
 	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
 	Record
 	GradebookID       *uuid.UUID `json:"gradebookId"`
