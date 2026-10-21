@@ -28,6 +28,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
+	"github.com/EStude-IUH/estude-backend/internal/modules/onlinesessions"
 	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/modules/reporting"
@@ -48,28 +49,29 @@ import (
 )
 
 type Server struct {
-	Config        config.Config
-	DB            *gorm.DB
-	Redis         *redis.Client
-	Tenants       *tenancy.Store
-	Identity      *identity.Service
-	Control       *control.Service
-	Storage       *storage.Service
-	Academic      *academic.Service
-	Content       *content.Service
-	Assignments   *assignments.Service
-	QuestionBank  *questionbank.Service
-	Exams         *exams.Service
-	Gradebook     *gradebook.Service
-	Progress      *progress.Service
-	Chat          *classchat.Service
-	Calendar      *calendar.Service
-	Attendance    *attendance.Service
-	Notifications *notifications.Service
-	AILearning    *ailearning.Service
-	StudyCoach    *studycoach.Service
-	Learning      *learning.Service
-	Reporting     *reporting.Service
+	OnlineSessions *onlinesessions.Service
+	Config         config.Config
+	DB             *gorm.DB
+	Redis          *redis.Client
+	Tenants        *tenancy.Store
+	Identity       *identity.Service
+	Control        *control.Service
+	Storage        *storage.Service
+	Academic       *academic.Service
+	Content        *content.Service
+	Assignments    *assignments.Service
+	QuestionBank   *questionbank.Service
+	Exams          *exams.Service
+	Gradebook      *gradebook.Service
+	Progress       *progress.Service
+	Chat           *classchat.Service
+	Calendar       *calendar.Service
+	Attendance     *attendance.Service
+	Notifications  *notifications.Service
+	AILearning     *ailearning.Service
+	StudyCoach     *studycoach.Service
+	Learning       *learning.Service
+	Reporting      *reporting.Service
 }
 
 func Reply(c *gin.Context, status int, data any) {
@@ -354,7 +356,11 @@ func (s *Server) Router() *gin.Engine {
 		s.Notifications = &notifications.Service{Store: s.Tenants}
 	}
 	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, attendance.ClosureValidator)
-	s.Calendar = &calendar.Service{Store: s.Tenants, Sources: []calendar.Source{s.Content.CalendarTx, s.Assignments.CalendarTx, s.Exams.CalendarTx, s.Attendance.CalendarTx}}
+	if s.OnlineSessions == nil {
+		s.OnlineSessions = &onlinesessions.Service{Store: s.Tenants}
+	}
+	s.onlineSessionRoutes(protected)
+	s.Calendar = &calendar.Service{Store: s.Tenants, Sources: []calendar.Source{s.Content.CalendarTx, s.Assignments.CalendarTx, s.Exams.CalendarTx, s.Attendance.CalendarTx, s.OnlineSessions.CalendarTx}}
 	if s.Chat == nil {
 		s.Chat = &classchat.Service{Store: s.Tenants, Storage: s.Storage}
 	}

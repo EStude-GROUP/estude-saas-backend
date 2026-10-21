@@ -315,7 +315,7 @@ func TestCourseWorkspace(t *testing.T) {
 				return err
 			}
 			for _, path := range paths {
-				if strings.Contains(path, "017_") {
+				if path >= "tenant/017_" {
 					continue
 				}
 				body, err := migrations.Files.ReadFile(path)

@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict'),http=require('node:http'),net=require('node:net'),path=require('node:path'),fs=require('node:fs'),{spawn}=require('node:child_process');
+const {chromium}=require('../g02/tooling/node_modules/playwright-core');
+const root=path.resolve(__dirname,'../..'),frontend=path.resolve(root,'../estude-saas-frontend');
+const api=process.env.ESTUDE_BROWSER_API,slug=process.env.ESTUDE_BROWSER_SLUG,course=process.env.ESTUDE_BROWSER_COURSE,classId=process.env.ESTUDE_BROWSER_CLASS;
+assert(process.env.ESTUDE_INTEGRATION_ISOLATED==='1'&&api?.startsWith('http://127.0.0.1:')&&slug?.startsWith('course-'));
+const listen=server=>new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server.address().port)));
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+(async()=>{
+ const socket=net.createServer(),nextPort=await listen(socket);await new Promise(resolve=>socket.close(resolve));
+ const backups=['tsconfig.json','next-env.d.ts'].map(file=>({file:path.join(frontend,file),data:fs.readFileSync(path.join(frontend,file))}));
+ const log=fs.openSync('/tmp/estude-online-next.log','w');
+ const next=spawn(process.execPath,[path.join(frontend,'node_modules/next/dist/bin/next'),process.env.ESTUDE_ONLINE_PRODUCTION==='1'?'start':'dev','--hostname','localhost','--port',String(nextPort)],{cwd:frontend,env:{...process.env,NEXT_PUBLIC_API_URL:'/api/v1',NEXT_PUBLIC_AUTH_PORTAL:'',ESTUDE_APP_ROLE:'',NEXT_DIST_DIR:process.env.ESTUDE_ONLINE_PRODUCTION==='1'?'.next-online-production':'.next-online-test',NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore',log,log]});
+ const proxy=http.createServer((req,res)=>{const target=new URL(req.url,req.url.startsWith('/api/v1/')?api:`http://localhost:${nextPort}`);const upstream=http.request(target,{method:req.method,headers:{...req.headers,host:req.headers.host,'x-forwarded-host':req.headers.host,'x-forwarded-proto':'http'}},reply=>{const headers={...reply.headers};if(headers.location){const location=new URL(headers.location,`http://${req.headers.host}`);if(location.port===String(nextPort)){location.host=req.headers.host;headers.location=location.href}}res.writeHead(reply.statusCode,headers);reply.pipe(res)});upstream.on('error',()=>{res.writeHead(502);res.end()});req.pipe(upstream)});
+ let browser, context;
+ try{
+  const port=await listen(proxy);let ready=false;for(let i=0;i<100;i++){try{if((await fetch(`http://localhost:${nextPort}/login`)).ok){ready=true;break}}catch{}await pause(400)}assert(ready,'Next did not start');
+  browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-proxy-server']});
+  context=await browser.newContext({viewport:{width:1440,height:1000}});context.setDefaultTimeout(45000);
+  const errors=[];context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
+  await context.route('https://meet.google.com/**',route=>route.fulfill({body:'Isolated meeting fixture',contentType:'text/plain'}));
+  const base=role=>`http://${role}.${slug}.localhost:${port}`;
+  const login=async(role,account)=>{const page=await context.newPage();await page.bringToFront();await page.goto(base(role)+'/login',{waitUntil:'domcontentloaded'});await page.getByLabel('Tên tài khoản',{exact:true}).fill(account);await page.getByLabel('Mật khẩu',{exact:true}).fill('IntegrationPass123!');const response=page.waitForResponse(r=>r.url().endsWith(`/auth/${role}/login`)&&r.request().method()==='POST');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();assert.equal((await response).status(),200);await page.waitForURL(`**/${role}/dashboard`);return page};
+  const teacher=await login('teacher','teacher1');
+  await teacher.goto(base('teacher')+`/teacher/classes/${classId}?courseOfferingId=${course}`,{waitUntil:'domcontentloaded'});
+  await teacher.getByRole('button',{name:'Buổi học online',exact:true}).click();
+  await teacher.getByRole('button',{name:'Tạo buổi học',exact:true}).click();
+  let dialog=teacher.getByRole('dialog');await dialog.getByLabel('Tên buổi học',{exact:true}).fill('Chrome ôn tập nhóm');
+  await dialog.getByLabel('Đường dẫn tham gia',{exact:true}).fill('https://meet.google.com/abc-defg-hij');
+  const local=ms=>new Date(Date.now()+ms+7*3600000).toISOString().slice(0,16);
+  await dialog.getByLabel('Bắt đầu (giờ Việt Nam)',{exact:true}).fill(local(5*60000));
+  await dialog.getByLabel('Kết thúc (giờ Việt Nam)',{exact:true}).fill(local(65*60000));
+  await dialog.getByLabel('Đối tượng tham gia',{exact:true}).click();await teacher.getByRole('option',{name:'Chọn nhóm học sinh',exact:true}).click();
+  await dialog.getByText('student1',{exact:false}).first().waitFor();await dialog.getByRole('checkbox').first().check();
+  await teacher.screenshot({path:'/tmp/estude-online-editor-desktop.png',fullPage:true});
+  const created=teacher.waitForResponse(r=>r.url().endsWith(`/course-offerings/${course}/online-sessions`)&&r.request().method()==='POST');
+  await dialog.getByRole('button',{name:'Xác nhận',exact:true}).click();const result=await created;assert.equal(result.status(),201);const session=(await result.json()).data;
+  await teacher.getByRole('heading',{name:'Chrome ôn tập nhóm',exact:true}).waitFor();
+  // Editing then cancelling must not send any PATCH.
+  const card=teacher.locator('article').filter({has:teacher.getByRole('heading',{name:'Chrome ôn tập nhóm',exact:true})});
+  await card.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();dialog=teacher.getByRole('dialog');await dialog.getByLabel('Tên buổi học',{exact:true}).fill('Tên chưa lưu');await dialog.getByRole('button',{name:'Hủy',exact:true}).click();assert.equal(await teacher.getByRole('heading',{name:'Tên chưa lưu',exact:true}).count(),0);
+  await teacher.close();const student=await login('student','student1');await student.goto(base('student')+`/student/online-sessions/${session.id}`);await student.getByRole('heading',{name:'Chrome ôn tập nhóm',exact:true}).waitFor();
+  await student.setViewportSize({width:390,height:844});await student.screenshot({path:'/tmp/estude-online-student-mobile.png',fullPage:true});assert.equal(await student.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile overflow');
+  const popup=student.waitForEvent('popup');await student.getByRole('button',{name:'Vào học',exact:true}).click();const room=await popup;await room.waitForURL('https://meet.google.com/**');await room.close();
+  const admin=await login('admin','admin');await admin.bringToFront();await admin.goto(base('admin')+'/admin/online-sessions',{waitUntil:'domcontentloaded'});await admin.getByRole('heading',{name:'Chrome ôn tập nhóm',exact:true}).waitFor();await admin.screenshot({path:'/tmp/estude-online-admin-desktop.png',fullPage:true});
+  const adminCard=admin.locator('article').filter({has:admin.getByRole('heading',{name:'Chrome ôn tập nhóm',exact:true})});await adminCard.getByRole('button',{name:'Hủy buổi',exact:true}).click();dialog=admin.getByRole('dialog');await dialog.getByLabel('Lý do hủy',{exact:true}).fill('Đổi lịch ôn tập');const cancelled=admin.waitForResponse(r=>r.url().endsWith(`/online-sessions/${session.id}/cancel`));await dialog.getByRole('button',{name:'Xác nhận',exact:true}).click();assert.equal((await cancelled).status(),200);
+  await admin.close();await student.bringToFront();await student.reload({waitUntil:'domcontentloaded'});await student.getByText('Buổi học đã hủy: Đổi lịch ôn tập',{exact:true}).waitFor();assert.equal(await student.getByRole('button',{name:'Vào học',exact:true}).count(),0);
+  assert.deepEqual(errors,[]);console.log('PASS: real Chrome/Next + Go create group session, cancel edits, mobile layout, student join, admin cancel and revoked join.');
+  await context.close();
+ }catch(error){if(context){for(const [index,page] of context.pages().entries()){fs.writeFileSync(`/tmp/estude-online-failure-${index}.html`,await page.content().catch(()=>''));await page.screenshot({path:`/tmp/estude-online-failure-${index}.png`,fullPage:true}).catch(()=>{});console.error("PAGE",index,page.url());}}throw error;}finally{await browser?.close();proxy.closeAllConnections();await new Promise(resolve=>proxy.close(resolve));next.kill('SIGTERM');await Promise.race([new Promise(resolve=>next.once('exit',resolve)),pause(5000)]);if(next.exitCode===null)next.kill('SIGKILL');fs.closeSync(log);for(const item of backups)fs.writeFileSync(item.file,item.data)}
+})().catch(error=>{console.error(error);process.exitCode=1});

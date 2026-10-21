@@ -1,6 +1,6 @@
 # Kế hoạch: Buổi học online
 
-Trạng thái: kế hoạch triển khai, chưa triển khai chức năng.
+Trạng thái: bản đầu đã được triển khai trong source; xem [hướng dẫn API/vận hành](online-sessions/README.md). Chưa triển khai production.
 
 ## 1. Phạm vi bản đầu
 

@@ -267,6 +267,18 @@
         "read",
         "manage"
       ]
+    },
+    {
+      "key": "online_sessions",
+      "name": "Buổi học online",
+      "actions": [
+        "read",
+        "create",
+        "update",
+        "cancel",
+        "manage"
+      ],
+      "category": "Giảng dạy"
     }
   ],
   "actions": {
@@ -286,7 +298,8 @@
     "view_all": "Xem toàn bộ",
     "manage": "Quản lý quyền",
     "enroll": "Ghi danh học sinh",
-    "lifecycle": "Mở, đóng và lưu trữ"
+    "lifecycle": "Mở, đóng và lưu trữ",
+    "cancel": "Hủy buổi"
   },
   "defaultGroups": [
     {
@@ -344,7 +357,12 @@
         "system_settings.read",
         "system_settings.update",
         "authorization.read",
-        "authorization.manage"
+        "authorization.manage",
+        "online_sessions.read",
+        "online_sessions.create",
+        "online_sessions.update",
+        "online_sessions.cancel",
+        "online_sessions.manage"
       ]
     },
     {
@@ -387,7 +405,11 @@
         "teacher_settings.update",
         "student_reports.read",
         "dashboard.read",
-        "course_offerings.read"
+        "course_offerings.read",
+        "online_sessions.read",
+        "online_sessions.create",
+        "online_sessions.update",
+        "online_sessions.cancel"
       ]
     },
     {
@@ -407,7 +429,8 @@
         "study.submit",
         "attendance.read",
         "notifications.read",
-        "course_offerings.read"
+        "course_offerings.read",
+        "online_sessions.read"
       ]
     },
     {

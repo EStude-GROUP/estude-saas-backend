@@ -16,6 +16,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/notifications"
+	"github.com/EStude-IUH/estude-backend/internal/modules/onlinesessions"
 	"github.com/EStude-IUH/estude-backend/internal/modules/progress"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
@@ -67,6 +68,7 @@ func run() error {
 		return err
 	}
 	consumer := &jobs.Consumer{Store: store, Handlers: map[string]jobs.Handler{identity.UserCreated: notifications.HandleUserCreated, assignments.Changed: assignments.HandleChanged, assignments.Returned: assignments.HandleChanged, content.Changed: content.HandleChanged, academic.Changed: academic.HandleChanged, academic.EnrollmentChanged: academic.HandleChanged, academic.ParentLinkChanged: academic.HandleChanged}, ExternalHandlers: map[string]jobs.ExternalHandler{}}
+	consumer.Handlers[onlinesessions.Reminder] = onlinesessions.HandleReminder
 	aiService := &ailearning.Service{Store: store, Storage: files, Provider: ai.FromEnv()}
 	studyService := &studycoach.Service{Store: store, Storage: files, Provider: aiService.Provider, AI: aiService, InsightsEnabled: os.Getenv("STUDY_COACH_INSIGHTS_ENABLED") == "true"}
 	consumer.ExternalHandlers[studycoach.Processing] = studyService.Handle
