@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -27,6 +28,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
 	"github.com/EStude-IUH/estude-backend/migrations"
@@ -596,6 +598,99 @@ func TestCourseWorkspace(t *testing.T) {
 		request("GET", "/course-offerings/"+c.ID.String()+"/members", "admin", uuid.Nil, nil, 200, &members)
 		if len(members.Enrollments) != 1 || members.Enrollments[0].Status != "WITHDRAWN" || members.Enrollments[0].WithdrawnAt == nil {
 			t.Fatal(members)
+		}
+	})
+
+	t.Run("material_library_resolves_each_term_and_group_and_assigns_atomically", func(t *testing.T) {
+		backend, err := storage.NewS3(os.Getenv("ESTUDE_TEST_S3_URL"), os.Getenv("ESTUDE_TEST_S3_URL"), "g01-fixture", "us-east-1", "S3RVER", "S3RVER")
+		must(t, err)
+		cs.Storage = &storage.Service{Store: store, Backend: backend}
+		pdf := []byte("%PDF-1.4\nworkspace library fixture\n%%EOF")
+		var upload content.Upload
+		request("POST", "/teacher/material-library/upload-url", "teacher1", uuid.Nil, content.UploadInput{FileName: "workspace.pdf", ContentType: "application/pdf", FileSize: int64(len(pdf))}, 201, &upload)
+		req, err := http.NewRequestWithContext(ctx, "PUT", upload.UploadURL, bytes.NewReader(pdf))
+		must(t, err)
+		req.Header.Set("Content-Type", "application/pdf")
+		res, err := http.DefaultClient.Do(req)
+		must(t, err)
+		res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Fatalf("upload returned %d", res.StatusCode)
+		}
+		request("POST", "/teacher/materials/"+upload.Material.ID.String()+"/confirm", "teacher1", uuid.Nil, nil, 201, nil)
+
+		one := create("LIBRARY_A", "CLASS_ROSTER")
+		two := create("LIBRARY_B", "CLASS_ROSTER")
+		var nextTerm academic.CourseView
+		request("POST", "/course-offerings", "admin", uuid.Nil, academic.CourseInput{TermID: terms[1].ID, PrimaryClassID: cl.ID, SubjectID: sub.ID, SectionKey: "LIBRARY_NEXT", EnrollmentMode: "CLASS_ROSTER"}, 201, &nextTerm)
+		for _, c := range []academic.CourseView{one, two, nextTerm} {
+			request("POST", "/course-offerings/"+c.ID.String()+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		}
+		input := content.AssignInput{MaterialIDs: []uuid.UUID{upload.Material.ID}}
+		for _, c := range []academic.CourseView{one, two, nextTerm} {
+			id := c.ID
+			input.Targets = append(input.Targets, content.Target{CourseOfferingID: &id, ClassID: cl.ID, SubjectID: sub.ID, TopicName: "Tài liệu học kỳ"})
+		}
+		var result content.AssignResult
+		request("POST", "/teacher/material-library/assign", "teacher1", uuid.Nil, input, 201, &result)
+		if result.AssignedCount != 3 || result.TopicCount != 3 {
+			t.Fatal("did not assign to distinct workspaces", result)
+		}
+		request("POST", "/teacher/material-library/assign", "teacher1", uuid.Nil, input, 201, &result)
+		if result.AssignedCount != 0 || result.SkippedCount != 3 {
+			t.Fatal("duplicate assignments", result)
+		}
+		var library []content.LibraryMaterial
+		request("GET", "/teacher/material-library", "teacher1", uuid.Nil, nil, 200, &library)
+		if len(library) != 1 || len(library[0].Assignments) != 3 {
+			t.Fatal("library lost assignments", library)
+		}
+		var all []content.TopicView
+		path := "/teacher/assigned-classes/" + cl.ID.String() + "/topics"
+		request("GET", path, "teacher1", uuid.Nil, nil, 200, &all)
+		if len(all) != 3 {
+			t.Fatal("unscoped listing lost topics", all)
+		}
+		var scoped []content.TopicView
+		request("GET", path, "teacher1", one.ID, nil, 200, &scoped)
+		if len(scoped) != 1 || scoped[0].CourseOfferingID == nil || *scoped[0].CourseOfferingID != one.ID {
+			t.Fatal("topic selector crossed groups", scoped)
+		}
+		request("GET", "/teacher/materials/"+upload.Material.ID.String()+"/preview-url", "teacher1", uuid.Nil, nil, 200, nil)
+		request("GET", "/teacher/material-library", "teacher2", uuid.Nil, nil, 200, &library)
+		if len(library) != 0 {
+			t.Fatal("library exposed another teacher's material", library)
+		}
+		// A later invalid target must roll back the earlier valid target too.
+		bad := content.AssignInput{MaterialIDs: []uuid.UUID{upload.Material.ID}, Targets: []content.Target{
+			{CourseOfferingID: &one.ID, ClassID: cl.ID, SubjectID: sub.ID, TopicName: "Phải rollback"},
+			{CourseOfferingID: &two.ID, ClassID: cl.ID, SubjectID: sub.ID, TopicID: &scoped[0].ID},
+		}}
+		request("POST", "/teacher/material-library/assign", "teacher1", uuid.Nil, bad, 400, nil)
+		request("GET", path, "teacher1", one.ID, nil, 200, &scoped)
+		if len(scoped) != 1 {
+			t.Fatal("partial assignment committed", scoped)
+		}
+		bad.Targets = []content.Target{{CourseOfferingID: &second.ID, ClassID: cl.ID, SubjectID: sub.ID, TopicName: "Forbidden group"}}
+		request("POST", "/teacher/material-library/assign", "teacher1", uuid.Nil, bad, 404, nil)
+
+		// Migrated topics can be shared across terms without a direct source ID.
+		shared := content.Topic{Record: content.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, State: content.State{Status: "DRAFT", Revision: 1}, ClassID: cl.ID, SubjectID: sub.ID, TeacherID: users["teacher1"].ID, Name: "Chủ đề dùng chung"}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			if err := tx.Create(&shared).Error; err != nil {
+				return err
+			}
+			return tx.Exec("INSERT INTO course_topic_scopes(topic_id,course_offering_id) VALUES(?,?),(?,?)", shared.ID, one.ID, shared.ID, nextTerm.ID).Error
+		}))
+		sharedInput := content.AssignInput{MaterialIDs: []uuid.UUID{upload.Material.ID}, Targets: []content.Target{{CourseOfferingID: &one.ID, ClassID: cl.ID, SubjectID: sub.ID, TopicID: &shared.ID}}}
+		request("POST", "/teacher/material-library/assign", "teacher1", uuid.Nil, sharedInput, 201, nil)
+		request("GET", "/teacher/material-library", "teacher1", uuid.Nil, nil, 200, &library)
+		if len(library) != 1 || len(library[0].Assignments) != 5 {
+			t.Fatal("shared topic terms not resolved", library)
+		}
+		request("GET", path, "teacher1", uuid.Nil, nil, 200, &all)
+		if len(all) != 4 {
+			t.Fatal("shared topic duplicated or missing", all)
 		}
 	})
 

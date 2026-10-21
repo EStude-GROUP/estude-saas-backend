@@ -32,3 +32,9 @@ Thư viện dùng vocabulary `materials.read/create/delete/assign/download`; n�
 Response access `{url,kind:'FILE'|'LINK',expiresIn}`; LINK có expiry 0, FILE có expiry 60, inline cho preview và attachment cho download. URL đã cấp vẫn có hiệu lực đến expiry dù sau đó ẩn nội dung. Không trả `s3Key`, sealed/staging key, checksum nội bộ hay credential trong metadata. Như giao thức S3, URL ký chứa access-key identifier và signature ngắn hạn.
 
 Các thay đổi chủ đích: TTL đọc ngắn hơn nguồn, bản sealed bất biến, giới hạn quota và recheck ở settlement. Chữ ký file theo policy nguồn; SHA client tùy chọn vì FE cũ không gửi, SHA server luôn được lưu. Không chuyển RAG/AI thành side effect giả của confirm.
+
+## Thư viện tài liệu theo học kỳ/nhóm
+
+`GET /teacher/material-library` xác định các lượt phân phối bằng nguồn thực tế của chủ đề, kể cả chủ đề cũ dùng chung nhiều học kỳ. Mỗi phần tử `assignments` có thể trả thêm `courseOfferingId` và `term`; một chủ đề dùng chung có một lượt theo mỗi lớp môn học được phép xem. `GET /teacher/assigned-classes/:id/topics` nhận selector lớp môn học hiện có để lọc đúng nhóm; không chọn selector thì danh sách tổng hợp vẫn kiểm quyền trên từng chủ đề.
+
+`POST /teacher/material-library/assign` cho phép mỗi phần tử `targets` có `courseOfferingId` riêng để gán nhiều học kỳ/nhóm trong cùng transaction. `courseOfferingId` cấp request tiếp tục hỗ trợ client cũ; nếu cùng gửi thì mã ở đích phải khớp. Backend kiểm tra quyền từng nhóm và chủ đề/bài học phải thuộc đích đã chọn; một đích lỗi sẽ rollback toàn bộ lượt gán.

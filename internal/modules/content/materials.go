@@ -47,10 +47,12 @@ func material(tx *gorm.DB, p identity.Principal, id uuid.UUID, ready bool) (Mate
 		return m, nil
 	}
 	for _, top := range topics {
-		if e := teacher(tx, p, top.ClassID, top.SubjectID); e == nil {
-			return m, nil
-		} else if e != gorm.ErrRecordNotFound {
+		contexts, e := topicContextsTx(tx, p, top, false)
+		if e != nil {
 			return m, e
+		}
+		if len(contexts) > 0 {
+			return m, nil
 		}
 	}
 	return m, gorm.ErrRecordNotFound
@@ -296,13 +298,15 @@ type LibraryMaterial struct {
 	Assignments []LibraryAssignment `json:"assignments"`
 }
 type LibraryAssignment struct {
-	ID          uuid.UUID        `json:"id"`
-	ClassID     uuid.UUID        `json:"classId"`
-	SubjectID   uuid.UUID        `json:"subjectId"`
-	Name        string           `json:"name"`
-	Description string           `json:"description"`
-	SchoolClass academic.Class   `json:"schoolClass"`
-	Subject     academic.Subject `json:"subject"`
+	CourseOfferingID *uuid.UUID       `json:"courseOfferingId,omitempty"`
+	Term             *academic.Term   `json:"term,omitempty"`
+	ID               uuid.UUID        `json:"id"`
+	ClassID          uuid.UUID        `json:"classId"`
+	SubjectID        uuid.UUID        `json:"subjectId"`
+	Name             string           `json:"name"`
+	Description      string           `json:"description"`
+	SchoolClass      academic.Class   `json:"schoolClass"`
+	Subject          academic.Subject `json:"subject"`
 }
 
 func (s *Service) Library(ctx context.Context, t tenancy.Tenant, p identity.Principal) ([]LibraryMaterial, error) {
@@ -322,15 +326,14 @@ func (s *Service) Library(ctx context.Context, t tenancy.Tenant, p identity.Prin
 				return e
 			}
 			for _, top := range ts {
-				c, e := academic.ContentContextTx(tx, a, top.ClassID, top.SubjectID, false)
-				if e == gorm.ErrRecordNotFound {
-					continue
-				}
+				contexts, e := topicContextsTx(tx, a, top, false)
 				if e != nil {
 					return e
 				}
-				v.Assignments = append(v.Assignments, LibraryAssignment{top.ID, top.ClassID, top.SubjectID, top.Name, top.Description, c.SchoolClass, c.Subject})
-				v.Keyword += " " + top.Name + " " + top.Description + " " + c.Subject.Name + " " + c.Subject.VietnameseName + " " + c.SchoolClass.Name
+				for _, c := range contexts {
+					v.Assignments = append(v.Assignments, LibraryAssignment{CourseOfferingID: c.CourseOfferingID, Term: c.Term, ID: top.ID, ClassID: top.ClassID, SubjectID: top.SubjectID, Name: top.Name, Description: top.Description, SchoolClass: c.SchoolClass, Subject: c.Subject})
+					v.Keyword += " " + top.Name + " " + top.Description + " " + c.Subject.Name + " " + c.Subject.VietnameseName + " " + c.SchoolClass.Name
+				}
 			}
 			if m.TeacherID == a.User.ID || len(v.Assignments) > 0 {
 				out = append(out, v)

@@ -11,11 +11,12 @@ import (
 )
 
 type Target struct {
-	ClassID   uuid.UUID  `json:"classId"`
-	SubjectID uuid.UUID  `json:"subjectId"`
-	TopicID   *uuid.UUID `json:"topicId"`
-	LessonID  *uuid.UUID `json:"lessonId"`
-	TopicName string     `json:"topicName"`
+	CourseOfferingID *uuid.UUID `json:"courseOfferingId,omitempty"`
+	ClassID          uuid.UUID  `json:"classId"`
+	SubjectID        uuid.UUID  `json:"subjectId"`
+	TopicID          *uuid.UUID `json:"topicId"`
+	LessonID         *uuid.UUID `json:"lessonId"`
+	TopicName        string     `json:"topicName"`
 }
 type AssignInput struct {
 	CourseOfferingID *uuid.UUID  `json:"courseOfferingId,omitempty"`
@@ -51,7 +52,16 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		out.MaterialCount = len(materials)
 		topics := map[uuid.UUID]bool{}
 		for _, target := range in.Targets {
-			bound, bindErr := academic.BindCourseTx(tx, a, target.ClassID, target.SubjectID, uuid.Nil, in.CourseOfferingID, "PLAN")
+			courseID := target.CourseOfferingID
+			if courseID == nil {
+				courseID = in.CourseOfferingID
+			} else if in.CourseOfferingID != nil && *courseID != *in.CourseOfferingID {
+				return invalid("Lớp môn học của đích không khớp yêu cầu")
+			}
+			if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+				return e
+			}
+			bound, bindErr := academic.BindCourseTx(tx, a, target.ClassID, target.SubjectID, uuid.Nil, courseID, "PLAN")
 			if bindErr != nil {
 				return bindErr
 			}
@@ -100,6 +110,9 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 				if top.ClassID != target.ClassID || top.SubjectID != target.SubjectID {
 					return invalid("Chủ đề không thuộc lớp/môn")
 				}
+				if e = topicMatchesCourseTx(tx, top, bound); e != nil {
+					return e
+				}
 				l, e = defaultLesson(tx, a, top)
 				if e != nil {
 					return e
@@ -107,6 +120,9 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			}
 			if top.ClassID != target.ClassID || top.SubjectID != target.SubjectID {
 				return invalid("Bài học không thuộc lớp/môn")
+			}
+			if e = topicMatchesCourseTx(tx, top, bound); e != nil {
+				return e
 			}
 			if top.Status == "ARCHIVED" || l.Status == "ARCHIVED" {
 				return conflict("Nội dung đã lưu trữ")

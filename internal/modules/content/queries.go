@@ -88,17 +88,12 @@ func (s *Service) Topics(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			return e
 		}
 		for _, r := range rows {
-			if e := academic.CourseSourceTx(tx, a, r.CourseOfferingID, "READ"); e == gorm.ErrRecordNotFound {
-				continue
-			} else if e != nil {
-				return e
-			}
-			_, e := academic.ContentContextTx(tx, a, r.ClassID, r.SubjectID, student)
-			if e == gorm.ErrRecordNotFound {
-				continue
-			}
+			contexts, e := topicContextsTx(tx, a, r, student)
 			if e != nil {
 				return e
+			}
+			if len(contexts) == 0 {
+				continue
 			}
 			if student && !Visible(r.State, time.Now()) {
 				continue
