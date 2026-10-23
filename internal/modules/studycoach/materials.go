@@ -17,6 +17,12 @@ import (
 const Processing = "study-coach.material-processing.v1"
 const Consumer = "study-coach.v1"
 
+// Backlog bounds only; the AI queue decides who is served next.
+const (
+	maxPendingPerStudent = 3
+	maxPendingPerSchool  = 300
+)
+
 type UploadInput struct {
 	FileName    string    `json:"fileName"`
 	ContentType string    `json:"contentType"`
@@ -177,12 +183,19 @@ func (s *Service) Process(ctx context.Context, t tenancy.Tenant, p identity.Prin
 		if !entitled {
 			return saas.ErrQuota
 		}
-		var n int64
+		// Materials wait their turn in the AI queue; these limits only stop an unbounded backlog.
+		var n, mine int64
 		if e = tx.Model(&Job{}).Where("status IN('PENDING','PROCESSING')").Count(&n).Error; e != nil {
 			return e
 		}
-		if n >= 2 {
-			return &academic.Error{Status: 429, Message: "Trường đã có hai tài liệu đang chờ xử lý"}
+		if e = tx.Model(&Job{}).Where("status IN('PENDING','PROCESSING') AND owner_id=?", p.User.ID).Count(&mine).Error; e != nil {
+			return e
+		}
+		if mine >= maxPendingPerStudent {
+			return &academic.Error{Status: 429, Message: "Bạn đang có nhiều tài liệu chờ xử lý; hãy đợi một tài liệu hoàn tất rồi thử lại"}
+		}
+		if n >= maxPendingPerSchool {
+			return &academic.Error{Status: 429, Message: "Hàng đợi xử lý tài liệu của trường đang đầy, vui lòng thử lại sau"}
 		}
 		version := 1
 		if m.GenerationID != nil {

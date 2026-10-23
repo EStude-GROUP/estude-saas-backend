@@ -21,6 +21,26 @@ func (s *Service) continuation(tx *gorm.DB, v Exam, a Attempt) error {
 	return e
 }
 
+// expiredContinuation lets an attempt whose deadline has passed be closed even
+// after the exam was archived or the term completed: the student's work was
+// already issued by the server and must be scored, not left IN_PROGRESS forever.
+func (s *Service) expiredContinuation(tx *gorm.DB, v Exam, a Attempt) error {
+	if a.ExpiresAt.IsZero() || !a.ExpiresAt.After(a.StartedAt) {
+		return conflict("Nguồn bài thi đã đóng hoặc thiếu bằng chứng lượt làm")
+	}
+	_, e := academic.ExamContinuationTx(tx, v.TermID, "GRADE")
+	return e
+}
+
+// closable picks the gate for acting on an attempt: past its deadline only the
+// relaxed check applies, before it the exam must still be open.
+func (s *Service) closable(tx *gorm.DB, v Exam, a Attempt) error {
+	if !s.now().Before(a.ExpiresAt) {
+		return s.expiredContinuation(tx, v, a)
+	}
+	return s.continuation(tx, v, a)
+}
+
 func (s *Service) Start(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, code string) (map[string]any, error) {
 	var out map[string]any
 	var refusal error
@@ -112,7 +132,7 @@ func (s *Service) GetAttempt(ctx context.Context, t tenancy.Tenant, p identity.P
 		} else if p.User.Role != "STUDENT" || a.StudentID != p.User.ID || !p.Can("learning.read") {
 			return gorm.ErrRecordNotFound
 		}
-		if a.Status == "IN_PROGRESS" && !s.now().Before(a.ExpiresAt) && s.continuation(tx, v, a) == nil {
+		if a.Status == "IN_PROGRESS" && !s.now().Before(a.ExpiresAt) && s.expiredContinuation(tx, v, a) == nil {
 			if e = s.finalizeTx(tx, v, &a, nil, uuid.Nil); e != nil {
 				return e
 			}
@@ -140,7 +160,7 @@ func (s *Service) SaveAnswer(ctx context.Context, t tenancy.Tenant, p identity.P
 		if a.Status != "IN_PROGRESS" {
 			return conflict("Bài đã nộp")
 		}
-		if e = s.continuation(tx, v, a); e != nil {
+		if e = s.closable(tx, v, a); e != nil {
 			return e
 		}
 		if !s.now().Before(a.ExpiresAt) {
@@ -211,7 +231,7 @@ func (s *Service) Submit(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			out, e = s.attemptView(ctx, tx, t, p, v, a, false)
 			return e
 		}
-		if e = s.continuation(tx, v, a); e != nil {
+		if e = s.closable(tx, v, a); e != nil {
 			return e
 		}
 		if s.now().Before(a.ExpiresAt) {
@@ -256,7 +276,7 @@ func (s *Service) finalizeTx(tx *gorm.DB, v Exam, a *Attempt, submitted []Answer
 	if a.Status == "SUBMITTED" {
 		return nil
 	}
-	if e := s.continuation(tx, v, *a); e != nil {
+	if e := s.closable(tx, v, *a); e != nil {
 		return e
 	}
 	if !a.AutoSubmitEligible {

@@ -3,9 +3,9 @@ package ailearning
 import (
 	"context"
 	"encoding/json"
-	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
@@ -33,15 +33,16 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 	if len(key) < 1 || len(key) > 120 || len(prompt) > 256<<10 {
 		return nil, invalid("Yêu cầu phân tích vượt giới hạn")
 	}
-	release, e := s.acquire(ctx)
-	if e != nil {
-		return nil, e
-	}
-	defer release()
 	timeout, lease := 40*time.Second, time.Minute
 	if prepare != nil {
 		timeout, lease = 90*time.Second, 2*time.Minute
 	}
+	// Wait for a turn before the execution clock starts, so queueing never eats the AI timeout.
+	slot, e := s.Slot(ctx, t, p.User.ID, kind, aiqueue.Interactive, timeout+30*time.Second)
+	if e != nil {
+		return nil, e
+	}
+	defer slot.Release()
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	hash := ai.Digest([]byte(kind + "\n" + s.Provider.Model() + "\n" + prompt))
@@ -69,9 +70,6 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 			return nil
 		}
 		if e != gorm.ErrRecordNotFound {
-			return e
-		}
-		if e = capacityTx(tx); e != nil {
 			return e
 		}
 		ok, e := saas.Entitled(tx, "ai")
@@ -145,19 +143,3 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 	})
 	return out, e
 }
-func capacityTx(tx *gorm.DB) error {
-	if e := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(current_setting('role')||':ai-capacity',0))").Error; e != nil {
-		return e
-	}
-	var n int64
-	if e := tx.Raw("SELECT (SELECT count(*) FROM ai_operations WHERE status='RUNNING' AND lease_until>now())+(SELECT count(*) FROM study_generation_jobs WHERE status='PROCESSING' AND reservation_id IS NOT NULL AND lease_until>now())").Scan(&n).Error; e != nil {
-		return e
-	}
-	if n >= 2 {
-		return &academic.Error{Status: 429, Message: "Trường đang có hai tác vụ AI, vui lòng thử lại"}
-	}
-	return nil
-}
-
-// CapacityTx is shared with the material worker; caller holds its domain gate.
-func CapacityTx(tx *gorm.DB) error { return capacityTx(tx) }

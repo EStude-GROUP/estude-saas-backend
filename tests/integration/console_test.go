@@ -113,7 +113,7 @@ func TestSaaSConsole(t *testing.T) {
 		}
 		check(call("GET", "/me", nil, cookie, "", "platform.localhost"), 200)
 		check(call("GET", "/me", nil, nil, "", "platform.localhost"), 401)
-		check(call("GET", "/me", nil, cookie, "", "admin.demo-school.localhost"), 404)
+		check(call("GET", "/me", nil, cookie, "", "admin-demo-school.localhost"), 404)
 		check(call("POST", "/logout", nil, cookie, "", "platform.localhost"), 403)
 		check(call("POST", "/logout", nil, cookie, "http://admin.demo-school.localhost", "platform.localhost"), 403)
 	})
@@ -278,7 +278,7 @@ func TestSaaSConsole(t *testing.T) {
 			tenantRouter.ServeHTTP(rec, req)
 			return rec
 		}
-		host := "admin." + tenant.Slug + ".localhost"
+		host := "admin-" + tenant.Slug + ".localhost"
 		rec = public(host, "/tenant")
 		check(rec, 200)
 		var branding struct {
@@ -301,7 +301,7 @@ func TestSaaSConsole(t *testing.T) {
 			t.Fatal("invalid public logo", e)
 		}
 		other := provision(t, owner, "logo-other-"+uuid.NewString()[:8], "Other logo school")
-		check(public("student."+other.Slug+".localhost", "/tenant/logo"), 404)
+		check(public("student-"+other.Slug+".localhost", "/tenant/logo"), 404)
 		bad := "data:image/svg+xml;base64,PHN2Zz4="
 		settings.ExpectedRevision = saved.Data.Revision
 		settings.LogoDataURL = &bad
@@ -359,22 +359,22 @@ func TestSaaSConsole(t *testing.T) {
 			t.Fatal("provision failed", pending.Status)
 		}
 		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
-			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"."+pending.Slug+".schools.example.test", "")
+			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+pending.Slug+".schools.example.test", "")
 			must(t, err)
 			if resolved.Tenant.ID != *pending.TenantID || resolved.Portal != portal {
 				t.Fatal("wrong tenant/portal", resolved)
 			}
 		}
-		if _, err := tenancy.NewStore(owner).Resolve(ctx, "admin."+pending.Slug+".next.example.test", ""); err == nil {
+		if _, err := tenancy.NewStore(owner).Resolve(ctx, "admin-"+pending.Slug+".next.example.test", ""); err == nil {
 			t.Fatal("queued request used changed defaults")
 		}
-		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin."+slug+".localhost", "")
+		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin-"+slug+".localhost", "")
 		must(t, err)
 		explicit, err := svc.RequestTenant(ctx, p, control.ProvisionInput{Slug: "override-" + uuid.NewString()[:8], Name: "Custom Domain School", BaseDomain: "own.example.test", AdminAccount: "admin", AdminPassword: password})
 		must(t, err)
 		_, err = control.ProcessProvision(ctx, owner, "localhost")
 		must(t, err)
-		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin."+explicit.Slug+".own.example.test", "")
+		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin-"+explicit.Slug+".own.example.test", "")
 		must(t, err)
 		legacy, err := svc.RequestTenant(ctx, p, control.ProvisionInput{Slug: "legacy-" + uuid.NewString()[:8], Name: "Previously Queued School", AdminAccount: "admin", AdminPassword: password})
 		must(t, err)
@@ -382,7 +382,7 @@ func TestSaaSConsole(t *testing.T) {
 		must(t, owner.Exec(`UPDATE platform.provision_requests SET base_domain=NULL WHERE id=?`, legacy.ID).Error)
 		_, err = control.ProcessProvision(ctx, owner, "legacy.example.test")
 		must(t, err)
-		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin."+legacy.Slug+".legacy.example.test", "")
+		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin-"+legacy.Slug+".legacy.example.test", "")
 		must(t, err)
 		cliSlug := "cli-" + uuid.NewString()[:8]
 		cmd := exec.Command("go", "run", "../../cmd/estude", "tenant-create", "--slug", cliSlug, "--name", "CLI Domain School", "--account", "admin", "--operator", "domain-test")
@@ -390,7 +390,7 @@ func TestSaaSConsole(t *testing.T) {
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("CLI tenant creation failed: %v: %s", err, output)
 		}
-		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin."+cliSlug+".next.example.test", "")
+		_, err = tenancy.NewStore(owner).Resolve(ctx, "admin-"+cliSlug+".next.example.test", "")
 		must(t, err)
 		if err := ctl.Exec(`UPDATE platform.domain_settings SET base_domain='hijack.example.test'`).Error; err == nil {
 			t.Fatal("control has direct domain settings write")
@@ -448,12 +448,12 @@ func TestSaaSConsole(t *testing.T) {
 			t.Fatal("profile not saved", profile)
 		}
 		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
-			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"."+input.Slug+".schools.example.test", "")
+			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+input.Slug+".schools.example.test", "")
 			must(t, err)
 			if resolved.Tenant.ID != id || resolved.Portal != portal || resolved.Tenant.SchemaName != before.SchemaName {
 				t.Fatal("profile crossed school/schema boundary")
 			}
-			if _, err := tenancy.NewStore(owner).Resolve(ctx, portal+"."+slug+".localhost", ""); err == nil {
+			if _, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+slug+".localhost", ""); err == nil {
 				t.Fatal("old domain still resolves")
 			}
 		}
@@ -464,7 +464,7 @@ func TestSaaSConsole(t *testing.T) {
 		conflict := control.TenantProfileInput{Name: "Conflict", Slug: other.Slug, BaseDomain: "localhost", ExpectedRevision: profile.Revision}
 		check(call("PUT", path, conflict, cookie, origin, "platform.localhost"), 409)
 		collisionSlug := "collision-" + uuid.NewString()[:8]
-		must(t, owner.Exec(`INSERT INTO platform.tenant_domains(hostname,tenant_id,portal) VALUES(?,?,'teacher')`, "teacher."+collisionSlug+".localhost", other.ID).Error)
+		must(t, owner.Exec(`INSERT INTO platform.tenant_domains(hostname,tenant_id,portal) VALUES(?,?,'teacher')`, "teacher-"+collisionSlug+".localhost", other.ID).Error)
 		conflict.Slug = collisionSlug
 		check(call("PUT", path, conflict, cookie, origin, "platform.localhost"), 409)
 		if after := read(); after != profile {
@@ -625,12 +625,12 @@ func TestSaaSConsole(t *testing.T) {
 	t.Run("status_conflict_tenant_revocation_and_reactivation", func(t *testing.T) {
 		path := "/tenants/" + request.TenantID.String() + "/status"
 		check(call("PUT", path, control.StatusInput{Status: "SUSPENDED", ExpectedStatus: "ACTIVE"}, cookie, origin, "platform.localhost"), 200)
-		if _, err := tenancy.NewStore(owner).Resolve(ctx, "admin."+slug+".localhost", ""); err == nil {
+		if _, err := tenancy.NewStore(owner).Resolve(ctx, "admin-"+slug+".localhost", ""); err == nil {
 			t.Fatal("suspended tenant resolved")
 		}
 		check(call("PUT", path, control.StatusInput{Status: "ACTIVE", ExpectedStatus: "ACTIVE"}, cookie, origin, "platform.localhost"), 409)
 		check(call("PUT", path, control.StatusInput{Status: "ACTIVE", ExpectedStatus: "SUSPENDED"}, cookie, origin, "platform.localhost"), 200)
-		_, err := tenancy.NewStore(owner).Resolve(ctx, "admin."+slug+".localhost", "")
+		_, err := tenancy.NewStore(owner).Resolve(ctx, "admin-"+slug+".localhost", "")
 		must(t, err)
 		if err := ctl.Exec(`UPDATE platform.tenants SET status='ACTIVE' WHERE id=?`, *request.TenantID).Error; err == nil {
 			t.Fatal("control has broad lifecycle UPDATE")

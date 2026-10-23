@@ -45,11 +45,18 @@ type g10Provider struct {
 	calls int
 	mode  string
 	hook  func()
+	// What the document Q&A sent to the model and searched for, newest last.
+	qaPrompts, qaQueries []string
 }
 
 func (p *g10Provider) Model() string          { return "fixture-g10" }
 func (p *g10Provider) EmbeddingModel() string { return "fixture-embedding-g10" }
 func (p *g10Provider) Embed(ctx context.Context, texts []string, query bool) ([][]float32, error) {
+	if query {
+		p.mu.Lock()
+		p.qaQueries = append(p.qaQueries, texts...)
+		p.mu.Unlock()
+	}
 	out := make([][]float32, len(texts))
 	for i := range out {
 		out[i] = make([]float32, ai.Dimensions)
@@ -71,6 +78,12 @@ func (p *g10Provider) Generate(ctx context.Context, prompt string, schema any) (
 	p.mu.Unlock()
 	if hook != nil {
 		hook()
+	}
+	if strings.Contains(prompt, "Trả lời câu hỏi của học sinh") {
+		p.mu.Lock()
+		p.qaPrompts = append(p.qaPrompts, prompt)
+		p.mu.Unlock()
+		return g11QAOutput(prompt, schema)
 	}
 	if mode == "class" {
 		return json.RawMessage(`{"headline":"Nhận xét kết quả ôn tập","summary":"Đây chỉ là kết quả của một bài thi; chưa đủ dữ liệu để kết luận chắc chắn về năng lực.","strengths":[],"concerns":[],"recommendations":[{"priority":"MEDIUM","title":"Ôn kiến thức cơ bản","action":"Đối chiếu cách giải với giáo viên."}],"lessonPlan":{"focus":"Đạo hàm","objective":"Nhận biết quy tắc đạo hàm","activities":["Đối chiếu ví dụ trong tài liệu"],"durationMinutes":15}}`), ai.Usage{Input: 50, Output: 100}, nil
@@ -581,6 +594,137 @@ func TestG10Learning(t *testing.T) {
 		conceptID = km.Topics[0].Concepts[0].ID
 		call(t, "GET", "/study-coach/materials", "student", nil, 200, nil)
 		call(t, "GET", "/study-coach/materials?page=0", "student", nil, 400, nil)
+	})
+	t.Run("document_qa_over_the_students_own_study_pdf", func(t *testing.T) {
+		own := "/study-qa/documents/own/" + studyMaterial.ID.String()
+		var out struct {
+			Message struct {
+				Status    string
+				Answer    string
+				Citations []struct {
+					Page         int
+					Excerpt      string
+					DocumentName string
+				}
+			}
+			Limits struct{ Limit, Used int }
+		}
+		call(t, "POST", own+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "own-request-0001"}, 201, &out)
+		if out.Message.Status != "ANSWERED" || len(out.Message.Citations) != 1 || out.Message.Citations[0].Excerpt != "The derivative of x is one." || out.Message.Citations[0].Page != 1 || out.Message.Citations[0].DocumentName != "synthetic-study.pdf" {
+			t.Fatalf("own document answer not grounded: %+v", out)
+		}
+		if out.Limits.Used != 1 || out.Limits.Limit != 20 {
+			t.Fatalf("default allowance should be 20 questions: %+v", out.Limits)
+		}
+		// Retrieval chunks are keyed to the study document, not to a course material.
+		var chunks int64
+		must(t, owner.Raw("SELECT count(*) FROM "+tenancy.Schema(a.ID)+".ai_document_chunks WHERE material_id=?", studyMaterial.ID).Scan(&chunks).Error)
+		if chunks == 0 {
+			t.Fatal("the own document was never indexed for retrieval")
+		}
+		// Only the owner can ask about it, in either direction.
+		call(t, "POST", own+"/ask", "student2", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "own-request-0002"}, 404, nil)
+		call(t, "GET", own+"/messages", "student2", nil, 404, nil)
+		call(t, "POST", "/study-qa/documents/course/"+studyMaterial.ID.String()+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "own-request-0003"}, 404, nil)
+		// A deleted document can no longer be asked about.
+		gone := uploadStudy(t)
+		call(t, "DELETE", "/study-coach/materials/"+gone.ID.String(), "student", nil, 200, nil)
+		call(t, "POST", "/study-qa/documents/own/"+gone.ID.String()+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "own-request-0004"}, 404, nil)
+	})
+	t.Run("document_qa_follow_up_questions_understand_the_conversation", func(t *testing.T) {
+		own := "/study-qa/documents/own/" + studyMaterial.ID.String()
+		type reply struct {
+			Message struct {
+				ID             uuid.UUID
+				ConversationID uuid.UUID
+				Status         string
+				Citations      []struct{ Excerpt string }
+			}
+		}
+		last := func() (prompt, query string) {
+			provider.mu.Lock()
+			defer provider.mu.Unlock()
+			return provider.qaPrompts[len(provider.qaPrompts)-1], provider.qaQueries[len(provider.qaQueries)-1]
+		}
+		next := 0
+		ask := func(question string, fresh bool) reply {
+			next++
+			var out reply
+			call(t, "POST", own+"/ask", "student", map[string]any{"question": question, "clientRequestId": fmt.Sprintf("follow-up-%04d", next), "newConversation": fresh}, 201, &out)
+			return out
+		}
+		var history struct {
+			Messages []struct {
+				ID             uuid.UUID
+				Question       string
+				ConversationID uuid.UUID
+			}
+		}
+		call(t, "GET", own+"/messages", "student", nil, 200, &history)
+		first := history.Messages[0] // "Đạo hàm của x là gì?" from the previous subtest
+
+		// A short follow-up is understood from the question before it, and searched with it.
+		followUp := ask("Còn ví dụ thì sao?", false)
+		prompt, query := last()
+		if followUp.Message.ConversationID != first.ConversationID || !strings.Contains(prompt, "Hội thoại trước") || !strings.Contains(prompt, first.Question) || !strings.Contains(prompt, "Đạo hàm của x bằng một [1].") {
+			t.Fatalf("the follow-up lost its context:\n%s", prompt)
+		}
+		if query != first.Question+"\nCòn ví dụ thì sao?" {
+			t.Fatalf("a short follow-up must be searched with the previous question, got %q", query)
+		}
+		// The earlier answer is context only: the new answer still carries a verified citation.
+		if followUp.Message.Status != "ANSWERED" || len(followUp.Message.Citations) != 1 || followUp.Message.Citations[0].Excerpt != "The derivative of x is one." {
+			t.Fatalf("a follow-up must still be proven from the document: %+v", followUp)
+		}
+
+		// A complete question is searched on its own, though the conversation continues.
+		standalone := "Hãy giải thích chi tiết quy tắc đạo hàm của hàm hợp theo tài liệu này"
+		ask(standalone, false)
+		if _, query = last(); query != standalone {
+			t.Fatalf("a self-contained question must not be diluted by the previous one, got %q", query)
+		}
+
+		// "New topic" forgets everything.
+		fresh := ask("Còn ví dụ thì sao?", true)
+		prompt, query = last()
+		if fresh.Message.ConversationID == first.ConversationID || strings.Contains(prompt, "Hội thoại trước") || query != "Còn ví dụ thì sao?" {
+			t.Fatalf("a new topic must start clean (conversation %s, query %q):\n%s", fresh.Message.ConversationID, query, prompt)
+		}
+
+		// Only the last three turns are given to the model.
+		for i := 1; i <= 4; i++ {
+			ask(fmt.Sprintf("Câu hỏi nối tiếp số %d", i), false)
+		}
+		ask("Câu hỏi cuối cùng", false)
+		prompt, _ = last()
+		if strings.Contains(prompt, "Câu hỏi nối tiếp số 1") || strings.Contains(prompt, "Còn ví dụ thì sao?") {
+			t.Fatalf("turns older than the last three must not be sent:\n%s", prompt)
+		}
+		for _, want := range []string{"Câu hỏi nối tiếp số 2", "Câu hỏi nối tiếp số 3", "Câu hỏi nối tiếp số 4"} {
+			if !strings.Contains(prompt, want) {
+				t.Fatalf("recent turn %q missing:\n%s", want, prompt)
+			}
+		}
+
+		// After two hours of silence the next question starts a new conversation.
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Exec("UPDATE document_qa_messages SET created_at=created_at-interval '3 hours', answered_at=answered_at-interval '3 hours' WHERE owner_id=?", users["student"].ID).Error
+		}))
+		stale := ask("Còn ví dụ thì sao?", false)
+		prompt, _ = last()
+		if strings.Contains(prompt, "Hội thoại trước") || stale.Message.ConversationID == fresh.Message.ConversationID {
+			t.Fatalf("an old conversation must not be resumed:\n%s", prompt)
+		}
+
+		// History groups the questions by conversation.
+		call(t, "GET", own+"/messages", "student", nil, 200, &history)
+		conversations := map[uuid.UUID]int{}
+		for _, m := range history.Messages {
+			conversations[m.ConversationID]++
+		}
+		if len(conversations) != 3 {
+			t.Fatalf("expected three conversations (original, new topic, after the pause), got %d", len(conversations))
+		}
 	})
 	t.Run("study_owner_role_and_cross_tenant_isolation", func(t *testing.T) {
 		for _, path := range []string{"/study-coach/materials/" + studyMaterial.ID.String(), "/study-coach/materials/" + studyMaterial.ID.String() + "/knowledge-map", "/study-coach/jobs/" + studyJob.ID.String()} {

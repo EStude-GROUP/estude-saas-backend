@@ -727,7 +727,7 @@ func TestG05Assignments(t *testing.T) {
 		login, e := auth.Login(ctx, b, "teacher", "foreign.teacher", password, "g05", "127.0.0.1")
 		must(t, e)
 		req := httptest.NewRequest("GET", "http://school.localhost/api/v1/teacher/assignments/"+work.ID.String(), nil)
-		req.Host = "teacher." + b.Slug + ".localhost"
+		req.Host = "teacher-" + b.Slug + ".localhost"
 		req.RemoteAddr = "192.0.2.241:4321"
 		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
 		w := httptest.NewRecorder()

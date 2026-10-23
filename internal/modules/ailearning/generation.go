@@ -11,6 +11,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
@@ -178,12 +179,14 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	if key == "" {
 		key = uuid.NewString()
 	}
-	release, e := s.acquire(ctx)
+	// The HTTP server gives a request 135s; leave room for the turn we may wait for.
+	started := time.Now()
+	slot, e := s.Slot(ctx, t, p.User.ID, "QUESTIONS", aiqueue.Interactive, 3*time.Minute)
 	if e != nil {
 		return nil, e
 	}
-	defer release()
-	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	defer slot.Release()
+	ctx, cancel := context.WithTimeout(ctx, min(120*time.Second, 130*time.Second-time.Since(started)))
 	defer cancel()
 	var src sourceSnapshot
 	var old Generated
@@ -293,9 +296,6 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		}
 		if !entitled {
 			return saas.ErrQuota
-		}
-		if e = capacityTx(tx); e != nil {
-			return e
 		}
 		op.ReservationID, e = saas.Reserve(tx, "ai_tokens", budget, "ai:"+op.ID.String())
 		if e != nil {

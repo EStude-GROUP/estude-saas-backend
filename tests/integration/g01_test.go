@@ -282,11 +282,11 @@ func TestG01Platform(t *testing.T) {
 		}
 
 		metadata := httptest.NewRecorder()
-		router.ServeHTTP(metadata, httptest.NewRequest("GET", "http://admin."+a.Slug+".localhost/api/v1/tenant", nil))
+		router.ServeHTTP(metadata, httptest.NewRequest("GET", "http://admin-"+a.Slug+".localhost/api/v1/tenant", nil))
 		if metadata.Code != 200 || !strings.Contains(metadata.Body.String(), "primaryColor") {
 			t.Fatal("tenant branding unavailable", metadata.Code, metadata.Body.String())
 		}
-		req := httptest.NewRequest("GET", "http://admin."+a.Slug+".localhost/api/v1/notifications/me", nil)
+		req := httptest.NewRequest("GET", "http://admin-"+a.Slug+".localhost/api/v1/notifications/me", nil)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 		if rec.Code != 401 {
@@ -305,7 +305,7 @@ func TestG01Platform(t *testing.T) {
 		cfg.TrustedProxies = []string{"10.0.0.0/8"}
 		proxyRouter := (&httpapi.Server{Config: cfg, DB: api, Redis: cache, Tenants: store, Identity: identityService}).Router()
 		for _, tc := range []struct{ remote, forward, want string }{{"203.0.113.9:555", "1.2.3.4", "203.0.113.9"}, {"10.1.1.1:555", "1.2.3.4, 8.8.8.8", "8.8.8.8"}} {
-			req := httptest.NewRequest("POST", "http://admin."+a.Slug+".localhost/api/v1/auth/admin/login", strings.NewReader(`{"accountName":"admin","password":"`+password+`"}`))
+			req := httptest.NewRequest("POST", "http://admin-"+a.Slug+".localhost/api/v1/auth/admin/login", strings.NewReader(`{"accountName":"admin","password":"`+password+`"}`))
 			req.RemoteAddr = tc.remote
 			req.Header.Set("X-Forwarded-For", tc.forward)
 			rec := httptest.NewRecorder()
@@ -336,7 +336,7 @@ func TestG01Platform(t *testing.T) {
 		for _, tc := range []struct {
 			host, token string
 			want        int
-		}{{"platform.localhost", operatorToken, 200}, {"admin." + a.Slug + ".localhost", operatorToken, 404}, {"platform.localhost", login.AccessToken, 401}} {
+		}{{"platform.localhost", operatorToken, 200}, {"admin-" + a.Slug + ".localhost", operatorToken, 404}, {"platform.localhost", login.AccessToken, 401}} {
 			req := httptest.NewRequest("GET", "http://"+tc.host+"/api/platform/v1/me", nil)
 			req.Header.Set("Authorization", "Bearer "+tc.token)
 			rec := httptest.NewRecorder()

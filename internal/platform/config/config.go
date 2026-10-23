@@ -17,6 +17,7 @@ type Config struct {
 	CORSOrigins                                             []string
 	TrustedProxies                                          []string
 	PlatformHost, PlatformJWTSecret                         string
+	PortalProxySecret                                       string
 	CookieSecure, AllowTenantHeader                         bool
 	AccessTTL, SessionTTL                                   time.Duration
 }
@@ -44,6 +45,10 @@ func load(control bool, databasePrefix string) (Config, error) {
 	}
 	if c.Environment == "production" && len(os.Getenv("METRICS_TOKEN")) < 24 {
 		return c, errors.New("production METRICS_TOKEN requires at least 24 bytes")
+	}
+	c.PortalProxySecret = os.Getenv("PORTAL_PROXY_SECRET")
+	if c.PortalProxySecret != "" && len(c.PortalProxySecret) < 32 {
+		return c, errors.New("PORTAL_PROXY_SECRET requires at least 32 bytes")
 	}
 	c.PlatformHost = env("PLATFORM_HOST", "platform.localhost")
 	c.PlatformJWTSecret = os.Getenv("PLATFORM_JWT_SECRET")

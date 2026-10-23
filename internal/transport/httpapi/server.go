@@ -19,10 +19,12 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/assignments"
 	"github.com/EStude-IUH/estude-backend/internal/modules/attendance"
+	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
 	"github.com/EStude-IUH/estude-backend/internal/modules/calendar"
 	"github.com/EStude-IUH/estude-backend/internal/modules/classchat"
 	"github.com/EStude-IUH/estude-backend/internal/modules/content"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/modules/docqa"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
@@ -34,6 +36,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/reporting"
 	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
@@ -56,6 +59,7 @@ type Server struct {
 	Tenants        *tenancy.Store
 	Identity       *identity.Service
 	Control        *control.Service
+	Billing        *billing.Service
 	Storage        *storage.Service
 	Academic       *academic.Service
 	Content        *content.Service
@@ -70,6 +74,7 @@ type Server struct {
 	Notifications  *notifications.Service
 	AILearning     *ailearning.Service
 	StudyCoach     *studycoach.Service
+	DocQA          *docqa.Service
 	Learning       *learning.Service
 	Reporting      *reporting.Service
 }
@@ -84,7 +89,18 @@ func Fail(c *gin.Context, status int, message string) {
 	if code == "" {
 		code = "INTERNAL_ERROR"
 	}
+	if override := c.GetString("error_code"); override != "" {
+		code = override
+	}
 	c.AbortWithStatusJSON(status, gin.H{"success": false, "statusCode": status, "message": message, "errors": []string{}, "path": c.Request.URL.Path, "requestId": c.GetString("request_id"), "code": code, "timestamp": time.Now().UTC().Format(time.RFC3339Nano)})
+}
+
+// busyMessage tells the user where they are in the AI line and that the place is kept.
+func busyMessage(b *aiqueue.BusyError) string {
+	if b.OwnerLimit {
+		return "Bạn đang có yêu cầu AI chờ xử lý. Vui lòng đợi yêu cầu đó hoàn tất rồi thử lại."
+	}
+	return fmt.Sprintf("Hệ thống AI đang xử lý các yêu cầu khác. Bạn đang ở vị trí %d trong hàng đợi (ước tính khoảng %d giây). Vui lòng thử lại, vị trí của bạn được giữ trong vài phút.", b.Position, int(b.Estimate.Round(time.Second).Seconds()))
 }
 
 func HandleError(c *gin.Context, err error) {
@@ -92,7 +108,17 @@ func HandleError(c *gin.Context, err error) {
 	var academicError *academic.Error
 	var contentError *content.Error
 	var aiError *ai.Error
+	var busy *aiqueue.BusyError
+	var limited *docqa.LimitError
 	switch {
+	case errors.As(err, &limited):
+		c.Set("error_code", "STUDY_QA_LIMIT")
+		c.Header("Retry-After", fmt.Sprintf("%d", (limited.RetryAfter(time.Now())+time.Second-1)/time.Second))
+		Fail(c, 429, limited.Message())
+	case errors.As(err, &busy):
+		c.Set("error_code", "AI_QUEUE_BUSY")
+		c.Header("Retry-After", fmt.Sprintf("%d", (busy.RetryAfter()+time.Second-1)/time.Second))
+		Fail(c, 429, busyMessage(busy))
 	case errors.As(err, &aiError):
 		status := 503
 		message := "Dịch vụ AI chưa sẵn sàng, vui lòng thử lại"
@@ -233,6 +259,7 @@ func (s *Server) Router() *gin.Engine {
 		}()
 		c.Next()
 	})
+	r.Use(s.portalProxy())
 	r.Use(s.cors())
 	r.GET("/healthz", func(c *gin.Context) { Reply(c, 200, gin.H{"status": "ok"}) })
 	r.GET("/readyz", s.ready)
@@ -316,6 +343,7 @@ func (s *Server) Router() *gin.Engine {
 	if s.Identity.ClassProjection == nil {
 		s.Identity.ClassProjection = academic.ClassProjection
 	}
+	s.billingTenantRoutes(protected)
 	s.academicRoutes(protected)
 	if s.Content == nil {
 		s.Content = &content.Service{Store: s.Tenants, Storage: s.Storage}
@@ -402,6 +430,10 @@ func (s *Server) Router() *gin.Engine {
 		s.StudyCoach = &studycoach.Service{Store: s.Tenants, Storage: s.Storage, Provider: s.AILearning.Provider, AI: s.AILearning, InsightsEnabled: os.Getenv("STUDY_COACH_INSIGHTS_ENABLED") == "true"}
 	}
 	s.studyCoachRoutes(protected)
+	if s.DocQA == nil {
+		s.DocQA = &docqa.Service{Store: s.Tenants, Storage: s.Storage, AI: s.AILearning}
+	}
+	s.docQARoutes(protected)
 	if s.Learning == nil {
 		s.Learning = &learning.Service{Store: s.Tenants, Exams: s.Exams, AI: s.AILearning, Storage: s.Storage}
 	}
@@ -491,7 +523,7 @@ const rateScript = `local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.
 
 func (s *Server) rateLimit(limit int, purpose string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		key := "estude:rate:" + resolved(c).Tenant.ID.String() + ":" + purpose + ":" + security.TokenHash(c.ClientIP())
+		key := "estude:rate:" + resolved(c).Tenant.ID.String() + ":" + purpose + ":" + security.TokenHash(clientIP(c))
 		ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
 		defer cancel()
 		n, err := s.Redis.Eval(ctx, rateScript, []string{key}, 60).Int()
@@ -583,7 +615,7 @@ func (s *Server) login(c *gin.Context) {
 	if !Decode(c, &input) {
 		return
 	}
-	result, err := s.Identity.Login(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), input.AccountName, input.Password, c.Request.UserAgent(), c.ClientIP())
+	result, err := s.Identity.Login(c.Request.Context(), resolved(c).Tenant, c.Param("portal"), input.AccountName, input.Password, c.Request.UserAgent(), clientIP(c))
 	if err != nil {
 		HandleError(c, err)
 		return

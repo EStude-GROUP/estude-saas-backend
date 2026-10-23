@@ -108,7 +108,7 @@ func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out
 			return e
 		}
 		for i := range attempts {
-			if attempts[i].Status == "IN_PROGRESS" && !s.now().Before(attempts[i].ExpiresAt) && s.continuation(tx, v, attempts[i]) == nil {
+			if attempts[i].Status == "IN_PROGRESS" && !s.now().Before(attempts[i].ExpiresAt) && s.expiredContinuation(tx, v, attempts[i]) == nil {
 				if e = s.finalizeTx(tx, v, &attempts[i], nil, uuid.Nil); e != nil {
 					return e
 				}

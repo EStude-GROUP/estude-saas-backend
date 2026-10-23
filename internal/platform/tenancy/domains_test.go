@@ -8,7 +8,7 @@ import (
 func TestPortalDomains(t *testing.T) {
 	for _, base := range []string{"localhost", "estude.vn", "schools.example.co.uk"} {
 		domains, err := PortalDomains("nguyen-trai", base)
-		if err != nil || len(domains) != 4 || domains["admin"] != "admin.nguyen-trai."+base {
+		if err != nil || len(domains) != 4 || domains["admin"] != "admin-nguyen-trai."+base {
 			t.Fatalf("invalid domains for %q: %v %v", base, domains, err)
 		}
 	}

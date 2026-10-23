@@ -289,7 +289,7 @@ func TestG08Gradebook(t *testing.T) {
 		must(tb, err)
 		must(tb, m.Close())
 		req := httptest.NewRequest("POST", "http://school.localhost/api/v1/gradebooks/"+book.ID.String()+"/import-preview", &body)
-		req.Host = "teacher." + a.Slug + ".localhost"
+		req.Host = "teacher-" + a.Slug + ".localhost"
 		req.RemoteAddr = "198.51.100.2:3210"
 		req.Header.Set("Authorization", "Bearer "+tokens["teacher"])
 		req.Header.Set("Content-Type", m.FormDataContentType())

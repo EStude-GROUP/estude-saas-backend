@@ -11,9 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/domainprovision"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 )
 
@@ -46,9 +48,33 @@ func run() error {
 	if err := tenancy.CheckSchema(db.WithContext(ctx), "control", "platform"); err != nil {
 		return err
 	}
+	domainConfig, err := domainprovision.FromEnv()
+	if err != nil {
+		return err
+	}
+	domains := domainprovision.New(domainConfig)
+	var lastSweep time.Time
 	for {
 		jobCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		worked, err := control.ProcessProvision(jobCtx, db, host)
+		if !worked && err == nil {
+			// Paid purchases next; then the periodic billing sweep.
+			worked, err = billing.ProcessPaidOrders(jobCtx, db, host)
+			if err != nil && ctx.Err() == nil {
+				slog.Error("paid-order fulfilment failed; order remains pending")
+			}
+		}
+		if _, domainErr := domainprovision.Process(jobCtx, db, domains); domainErr != nil && ctx.Err() == nil {
+			slog.Error("domain provisioning database operation failed")
+		}
+		if time.Since(lastSweep) > time.Minute {
+			lastSweep = time.Now()
+			if orders, subs, sweepErr := billing.Sweep(jobCtx, db); sweepErr != nil {
+				slog.Error("billing sweep failed")
+			} else if orders+subs > 0 {
+				slog.Info("billing sweep", "expired_orders", orders, "expired_subscriptions", subs)
+			}
+		}
 		cancel()
 		if err != nil && ctx.Err() == nil {
 			slog.Error("provisioning transaction failed; request remains pending")

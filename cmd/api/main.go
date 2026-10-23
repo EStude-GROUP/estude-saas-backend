@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/adapters"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
@@ -54,7 +55,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	application := &httpapi.Server{Storage: files, Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: &identity.Service{Store: store, Tokens: security.Tokens{Config: cfg}, Config: cfg, Mail: mail, Storage: files, OTPSecret: cfg.OTPSecret}}
+	billingService, err := billing.NewFromEnv(db, cfg.Environment == "production", false)
+	if err != nil {
+		return err
+	}
+	application := &httpapi.Server{Billing: billingService, Storage: files, Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: &identity.Service{Store: store, Tokens: security.Tokens{Config: cfg}, Config: cfg, Mail: mail, Storage: files, OTPSecret: cfg.OTPSecret}}
 	server := &http.Server{Addr: cfg.Address, Handler: application.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 135 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	errorsCh := make(chan error, 1)
 	go func() { slog.Info("Go API listening", "address", cfg.Address); errorsCh <- server.ListenAndServe() }()

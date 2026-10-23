@@ -216,25 +216,39 @@ func audit(tx *gorm.DB, operator, tenant uuid.UUID, action string) error {
 }
 
 type Plan struct {
-	ID       uuid.UUID        `json:"id"`
-	Code     string           `json:"code"`
-	Name     string           `json:"name"`
-	Active   bool             `json:"active"`
-	Limits   map[string]int64 `json:"limits" gorm:"-"`
-	Features map[string]bool  `json:"features" gorm:"-"`
+	ID          uuid.UUID        `json:"id"`
+	Code        string           `json:"code"`
+	Name        string           `json:"name"`
+	Active      bool             `json:"active"`
+	Description string           `json:"description"`
+	Tier        int              `json:"tier"`
+	PublicSale  bool             `json:"publicSale"`
+	SortOrder   int              `json:"sortOrder"`
+	Revision    int64            `json:"revision"`
+	Prices      map[string]int64 `json:"prices" gorm:"-"`
+	Limits      map[string]int64 `json:"limits" gorm:"-"`
+	Features    map[string]bool  `json:"features" gorm:"-"`
 }
 
 func (Plan) TableName() string { return "platform.plans" }
 
 type PlanInput struct {
-	Code     string           `json:"code"`
-	Name     string           `json:"name"`
-	Limits   map[string]int64 `json:"limits"`
-	Features map[string]bool  `json:"features"`
+	Code        string           `json:"code"`
+	Name        string           `json:"name"`
+	Limits      map[string]int64 `json:"limits"`
+	Features    map[string]bool  `json:"features"`
+	Description string           `json:"description"`
+	Tier        int              `json:"tier"`
+	PublicSale  bool             `json:"publicSale"`
+	SortOrder   int              `json:"sortOrder"`
+	Prices      map[string]int64 `json:"prices"`
 }
 
 func (s *Service) CreatePlan(ctx context.Context, p Principal, in PlanInput) (Plan, error) {
-	plan := Plan{ID: uuid.New(), Code: in.Code, Name: strings.TrimSpace(in.Name), Active: true}
+	plan := Plan{ID: uuid.New(), Code: in.Code, Name: strings.TrimSpace(in.Name), Active: true, Description: strings.TrimSpace(in.Description), Tier: in.Tier, PublicSale: in.PublicSale, SortOrder: in.SortOrder, Revision: 1, Prices: in.Prices}
+	if err := validatePlanSale(plan, in.Prices); err != nil {
+		return plan, err
+	}
 	valid := regexp.MustCompile(`^[a-z][a-z0-9_]{1,63}$`)
 	if !valid.MatchString(plan.Code) || len(plan.Name) < 2 || len(plan.Name) > 120 || len(in.Limits) > 40 || len(in.Features) > 40 {
 		return plan, saas.ErrInvalid
@@ -262,6 +276,9 @@ func (s *Service) CreatePlan(ctx context.Context, p Principal, in PlanInput) (Pl
 			if err := tx.Exec(`INSERT INTO platform.plan_features VALUES(?,?,?)`, plan.ID, k, b).Error; err != nil {
 				return err
 			}
+		}
+		if err := savePlanPrices(tx, plan.ID, in.Prices); err != nil {
+			return err
 		}
 		return audit(tx, p.Operator.ID, uuid.Nil, "PLAN_CREATE")
 	})
@@ -304,7 +321,7 @@ func (s *Service) SetSubscription(ctx context.Context, p Principal, tenant uuid.
 		}
 		if sub.PlanID != in.PlanID {
 			var n int64
-			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u LEFT JOIN platform.plan_limits l ON l.plan_id=? AND l.resource=u.resource WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=?) AND (u.reserved>0 OR u.used>coalesce(l.max_amount,0))`, in.PlanID, tenant, sub.PeriodStart).Scan(&n).Error; err != nil {
+			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u LEFT JOIN platform.plan_limits l ON l.plan_id=? AND l.resource=u.resource WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=platform.quota_bucket(?::date,current_date)) AND (u.reserved>0 OR u.used>coalesce(l.max_amount,0))`, in.PlanID, tenant, sub.PeriodStart).Scan(&n).Error; err != nil {
 				return err
 			}
 			if n > 0 {

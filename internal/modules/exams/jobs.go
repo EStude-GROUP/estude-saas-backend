@@ -75,23 +75,56 @@ func (s *Service) Expire(ctx context.Context, t tenancy.Tenant, id uuid.UUID) (b
 	})
 	return changed, e
 }
-func (s *Service) Sweep(ctx context.Context, t tenancy.Tenant) (int, error) {
-	var ids []uuid.UUID
-	if e := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		return tx.Model(&Attempt{}).Where("status='IN_PROGRESS' AND auto_submit_eligible AND expires_at<=?", s.now()).Order("expires_at,id").Limit(50).Pluck("id", &ids).Error
-	}); e != nil {
-		return 0, e
-	}
+
+const (
+	sweepBatchSize  = 50
+	sweepMaxBatches = 20
+)
+
+type dueKey struct {
+	ExpiresAt time.Time
+	ID        uuid.UUID
+}
+
+// sweepDue pages through due attempts with a keyset cursor so attempts that
+// keep failing to close cannot occupy the head of the queue and starve newer
+// ones. fetch returns up to limit keys ordered after the cursor.
+func sweepDue(fetch func(after *dueKey, limit int) ([]dueKey, error), expire func(uuid.UUID) (bool, error)) (int, error) {
 	n := 0
 	var result error
-	for _, id := range ids {
-		changed, e := s.Expire(ctx, t, id)
-		if changed {
-			n++
+	var cursor *dueKey
+	for batch := 0; batch < sweepMaxBatches; batch++ {
+		due, e := fetch(cursor, sweepBatchSize)
+		if e != nil {
+			return n, errors.Join(result, e)
 		}
-		result = errors.Join(result, e)
+		for _, k := range due {
+			changed, e := expire(k.ID)
+			if changed {
+				n++
+			}
+			result = errors.Join(result, e)
+		}
+		if len(due) < sweepBatchSize {
+			break
+		}
+		cursor = &due[len(due)-1]
 	}
 	return n, result
+}
+func (s *Service) Sweep(ctx context.Context, t tenancy.Tenant) (int, error) {
+	now := s.now()
+	return sweepDue(func(after *dueKey, limit int) ([]dueKey, error) {
+		var due []dueKey
+		e := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+			q := tx.Model(&Attempt{}).Select("expires_at", "id").Where("status='IN_PROGRESS' AND auto_submit_eligible AND expires_at<=?", now)
+			if after != nil {
+				q = q.Where("(expires_at,id)>(?,?)", after.ExpiresAt, after.ID)
+			}
+			return q.Order("expires_at,id").Limit(limit).Find(&due).Error
+		})
+		return due, e
+	}, func(id uuid.UUID) (bool, error) { return s.Expire(ctx, t, id) })
 }
 func (s *Service) HandleExpiration(ctx context.Context, t tenancy.Tenant, event jobs.Event) error {
 	switch event.EventType {

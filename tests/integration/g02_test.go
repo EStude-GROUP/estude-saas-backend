@@ -94,7 +94,7 @@ func TestG02Identity(t *testing.T) {
 			reader = bytes.NewReader(data)
 		}
 		req := httptest.NewRequest(method, "http://school.localhost/api/v1"+path, reader)
-		req.Host = "admin." + tenant.Slug + ".localhost"
+		req.Host = "admin-" + tenant.Slug + ".localhost"
 		req.Header.Set("Content-Type", "application/json")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
@@ -659,7 +659,7 @@ func TestG02Identity(t *testing.T) {
 		_, e = part.Write(data)
 		must(t, e)
 		must(t, form.Close())
-		req := httptest.NewRequest("POST", "http://admin."+a.Slug+".localhost/api/v1/users/import", &body)
+		req := httptest.NewRequest("POST", "http://admin-"+a.Slug+".localhost/api/v1/users/import", &body)
 		req.Header.Set("Content-Type", form.FormDataContentType())
 		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
 		w := httptest.NewRecorder()
@@ -702,7 +702,7 @@ func TestG02Identity(t *testing.T) {
 		_, e = part.Write(bytesPNG.Bytes())
 		must(t, e)
 		must(t, form.Close())
-		req := httptest.NewRequest("POST", "http://admin."+a.Slug+".localhost/api/v1/auth/profile/avatar", &upload)
+		req := httptest.NewRequest("POST", "http://admin-"+a.Slug+".localhost/api/v1/auth/profile/avatar", &upload)
 		req.Header.Set("Content-Type", form.FormDataContentType())
 		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
 		uploaded := httptest.NewRecorder()

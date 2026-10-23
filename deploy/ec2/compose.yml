@@ -10,6 +10,9 @@ x-connection: &connection
   DATABASE_MAX_CONNECTIONS: "8"
   PGSSLROOTCERT: /run/certs/postgres-ca.crt
   BASE_DOMAIN: ${BASE_DOMAIN:?Set BASE_DOMAIN}
+  PORTAL_PROXY_SECRET: ${PORTAL_PROXY_SECRET:-}
+  DOMAIN_AUTO_ENABLED: ${DOMAIN_AUTO_ENABLED:-false}
+  DOMAIN_ZONE_NAME: ${DOMAIN_ZONE_NAME:-}
 
 x-runtime-env: &runtime-env
   <<: *connection
@@ -111,6 +114,11 @@ services:
       GOMEMLIMIT: 192MiB
       DATABASE_USER: estude_api
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      # PayOS (see docs/billing/README.md). Empty = online payments disabled.
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
     ports: ["127.0.0.1:8090:8090"]
   worker:
     <<: *app
@@ -156,6 +164,11 @@ services:
       COOKIE_SECURE: "true"
       METRICS_TOKEN: ${METRICS_TOKEN}
       TRUSTED_PROXY_CIDRS: 172.29.240.1/32
+      # PayOS (see docs/billing/README.md). Empty = online payments disabled.
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
     ports: ["127.0.0.1:8092:8092"]
   provisioner:
     <<: *app
@@ -165,6 +178,14 @@ services:
       <<: *connection
       GOMEMLIMIT: 128MiB
       DATABASE_MAX_CONNECTIONS: "2"
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      DOMAIN_ZONE_NAME: ${DOMAIN_ZONE_NAME:-}
+      CLOUDFLARE_DNS_PROXIED: ${CLOUDFLARE_DNS_PROXIED:-true}
+      VERCEL_ACCESS_TOKEN: ${VERCEL_ACCESS_TOKEN:-}
+      VERCEL_PROJECT_ID: ${VERCEL_PROJECT_ID:-}
+      VERCEL_TEAM_ID: ${VERCEL_TEAM_ID:-}
+      VERCEL_CNAME_TARGET: ${VERCEL_CNAME_TARGET:-}
       MIGRATION_DATABASE_USER: estude_owner
       MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD}
 

@@ -253,7 +253,7 @@ func TestG06QuestionBank(t *testing.T) {
 		must(t, e)
 		must(t, m.Close())
 		req := httptest.NewRequest("POST", "http://school.localhost/api/v1/question-bank/"+q.ID.String()+"/image", &buf)
-		req.Host = "teacher." + a.Slug + ".localhost"
+		req.Host = "teacher-" + a.Slug + ".localhost"
 		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:3210", seq.Add(1)%250+1)
 		req.Header.Set("Content-Type", m.FormDataContentType())
 		req.Header.Set("Authorization", "Bearer "+tokens[actor])

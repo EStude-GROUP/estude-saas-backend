@@ -24,4 +24,4 @@ export ESTUDE_TEST_OWNER_URL="postgres://estude_owner:local_owner_password@${tes
 export ESTUDE_TEST_REDIS_URL="redis://${test_redis_address}/0"
 export ESTUDE_TEST_S3_URL="$(cat "$test_tmp/address")"
 export ESTUDE_INTEGRATION_ISOLATED=1
-go test -race -count=1 -v -run "${ESTUDE_TEST_RUN:-.}" ./tests/integration
+go test -race -count="${ESTUDE_TEST_COUNT:-1}" -v -run "${ESTUDE_TEST_RUN:-.}" ./tests/integration

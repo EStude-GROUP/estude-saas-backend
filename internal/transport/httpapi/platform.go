@@ -52,7 +52,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 	group.POST("/login", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
 		defer cancel()
-		n, err := s.Redis.Eval(ctx, rateScript, []string{"estude:platform-login:" + c.ClientIP()}, 60).Int()
+		n, err := s.Redis.Eval(ctx, rateScript, []string{"estude:platform-login:" + clientIP(c)}, 60).Int()
 		if err != nil {
 			Fail(c, 503, "Dịch vụ tạm thời không sẵn sàng")
 			return
@@ -95,6 +95,9 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		s.setPlatformCookies(c, result)
 		Reply(c, 200, gin.H{"accessToken": result.AccessToken, "expiresIn": int(control.AccessTTL.Seconds())})
 	})
+	if s.Billing != nil {
+		s.billingPublicRoutes(group)
+	}
 	protected := group.Group("", func(c *gin.Context) {
 		header := c.GetHeader("Authorization")
 		if header == "" {
@@ -166,6 +169,9 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		replyResult(c, 200, gin.H{}, e)
 	})
 	s.consoleRoutes(protected)
+	if s.Billing != nil {
+		s.billingOperatorRoutes(protected)
+	}
 	protected.GET("/tenants", s.consoleTenantList)
 	protected.GET("/plans", func(c *gin.Context) {
 		plans, err := s.Control.Plans(c.Request.Context())
@@ -186,6 +192,23 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 			return
 		}
 		Reply(c, 201, plan)
+	})
+	protected.PUT("/plans/:planId/sale", func(c *gin.Context) {
+		id, err := uuid.Parse(c.Param("planId"))
+		if err != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		var input control.PlanSaleInput
+		if !Decode(c, &input) {
+			return
+		}
+		plan, err := s.Control.UpdatePlanSale(c.Request.Context(), c.MustGet("operator").(control.Principal), id, input)
+		if err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, plan)
 	})
 	protected.PUT("/tenants/:tenantId/subscription", func(c *gin.Context) {
 		id, err := uuid.Parse(c.Param("tenantId"))
@@ -289,7 +312,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 				HandleError(c, saas.ErrInvalid)
 				return
 			}
-			query = query.Where("resource='storage_bytes' OR period_start=(SELECT period_start FROM platform.tenant_subscriptions WHERE tenant_id=?)", id)
+			query = query.Where("resource='storage_bytes' OR period_start=(SELECT platform.quota_bucket(period_start,current_date) FROM platform.tenant_subscriptions WHERE tenant_id=?)", id)
 		}
 		if err := query.Order("period_start DESC,resource").Limit(100).Find(&result).Error; err != nil {
 			HandleError(c, err)

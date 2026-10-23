@@ -9,6 +9,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/content"
+	"github.com/EStude-IUH/estude-backend/internal/modules/docqa"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
@@ -113,7 +114,7 @@ func TestG11Learning(t *testing.T) {
 	contentService := &content.Service{Store: store, Storage: files}
 	learningService.AI = svc
 	studyService := &studycoach.Service{Store: store, Storage: files, Provider: provider, AI: svc, InsightsEnabled: true}
-	router := (&httpapi.Server{Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: auth, Storage: files, Academic: ac, QuestionBank: bank, AILearning: svc, StudyCoach: studyService, Exams: examService, Learning: learningService}).Router()
+	router := (&httpapi.Server{Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: auth, Storage: files, Academic: ac, QuestionBank: bank, AILearning: svc, StudyCoach: studyService, Exams: examService, Learning: learningService, DocQA: &docqa.Service{Store: store, Storage: files, AI: svc, DailyLimit: 3}}).Router()
 	var seq atomic.Int64
 	request := func(method, path, actor string, body any, tenant tenancy.Tenant) *httptest.ResponseRecorder {
 		var r io.Reader
@@ -232,14 +233,111 @@ func TestG11Learning(t *testing.T) {
 			})
 		}
 	})
+	type examOnlyView struct {
+		ScopeType string
+		Report    struct {
+			AIStatus      string
+			AnalysisScope string
+			Summary       string
+			WeakAreas     []struct {
+				SourceType       string
+				QuestionIDs      []uuid.UUID
+				SourceReferences []any
+				Diagnosis        string
+				KeyPoints        []string
+			}
+			LearningPath struct {
+				Steps []struct{ Activities []string }
+			}
+		}
+		PracticeSet *struct {
+			ID            uuid.UUID
+			AttemptID     uuid.UUID
+			AttemptNumber int
+			PracticeType  string
+			Questions     []struct {
+				ID         uuid.UUID
+				SourceType string
+				Content    string
+			}
+		}
+	}
+	var examOnlySetID uuid.UUID
 	t.Run("analysis_missing_then_create_and_read", func(t *testing.T) {
 		call(t, "GET", path, "student", nil, 404, nil)
-		var v map[string]any
+		var v examOnlyView
 		call(t, "POST", path, "student", nil, 201, &v)
-		if v["scopeType"] != "EXAM_ATTEMPT" {
+		if v.ScopeType != "EXAM_ATTEMPT" {
 			t.Fatal(v)
 		}
 		call(t, "GET", path, "student", nil, 200, nil)
+		// No course PDF exists yet: the analysis must still teach, from the exam alone.
+		if v.Report.AnalysisScope != "EXAM_GROUNDED" || v.Report.AIStatus != "READY" || len(v.Report.WeakAreas) == 0 {
+			t.Fatalf("exam-only analysis incomplete: %+v", v.Report)
+		}
+		for _, area := range v.Report.WeakAreas {
+			if area.SourceType != "EXAM_REVIEW" || len(area.SourceReferences) != 0 || len(area.QuestionIDs) == 0 || area.Diagnosis == "" || len(area.KeyPoints) == 0 {
+				t.Fatalf("weak area must be explained without citing a document: %+v", area)
+			}
+		}
+		if len(v.Report.LearningPath.Steps) == 0 || strings.Contains(strings.ToLower(strings.Join(v.Report.LearningPath.Steps[0].Activities, " ")), "tài liệu") {
+			t.Fatalf("learning path must exist and not send the student to a missing document: %+v", v.Report.LearningPath)
+		}
+		if v.PracticeSet == nil || len(v.PracticeSet.Questions) == 0 {
+			t.Fatal("exam-only analysis must come with practice")
+		}
+		for _, q := range v.PracticeSet.Questions {
+			if q.SourceType != "EXAM_REVIEW" {
+				t.Fatalf("AI practice must be labelled as exam-only, got %s", q.SourceType)
+			}
+		}
+		examOnlySetID = v.PracticeSet.ID
+	})
+	t.Run("exam_only_analysis_falls_back_to_the_students_own_mistakes_when_AI_fails", func(t *testing.T) {
+		provider.mode = "invalid"
+		defer func() { provider.mode = "" }()
+		v, e := examService.Save(ctx, a, ps["teacher"], uuid.Nil, exams.Input{Title: "Exam-only fallback", SubjectID: sub.ID, ClassID: cl.ID, TermID: term.ID, Questions: []exams.ItemInput{{QuestionID: q.ID, Points: 5, Order: 0}, {QuestionID: q2.ID, Points: 5, Order: 1}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, ShowScoreImmediately: true, AnswerReleasePolicy: "AFTER_SUBMIT"}})
+		must(t, e)
+		id := uuid.MustParse(fmt.Sprint(v["id"]))
+		_, e = examService.Publish(ctx, a, ps["teacher"], id)
+		must(t, e)
+		started, e := examService.Start(ctx, a, ps["student"], id, "")
+		must(t, e)
+		attemptID := uuid.MustParse(fmt.Sprint(started["id"]))
+		// q is answered right, q2 wrong: only q2 may come back as practice.
+		_, e = examService.Submit(ctx, a, ps["student"], attemptID, []exams.Answer{{QuestionID: q.ID, SelectedOptionIDs: []string{"a"}}, {QuestionID: q2.ID, SelectedOptionIDs: []string{"b"}}})
+		must(t, e)
+		var out examOnlyView
+		call(t, "POST", "/exam-attempts/"+attemptID.String()+"/study-analysis", "student", nil, 201, &out)
+		if out.Report.AnalysisScope != "EXAM_GROUNDED" || out.Report.AIStatus != "FALLBACK" || len(out.Report.WeakAreas) != 1 {
+			t.Fatalf("fallback report wrong: %+v", out.Report)
+		}
+		if out.PracticeSet == nil || len(out.PracticeSet.Questions) != 1 || out.PracticeSet.Questions[0].SourceType != "EXAM_MISTAKE" || out.PracticeSet.Questions[0].Content != "What is derivative of x?" || out.PracticeSet.PracticeType != "WRONG_QUESTIONS" {
+			t.Fatalf("the student's own mistake must be the practice: %+v", out.PracticeSet)
+		}
+	})
+	t.Run("a_perfect_exam_only_analysis_has_nothing_to_fix_and_needs_no_AI", func(t *testing.T) {
+		calls := 0
+		provider.hook = func() { calls++ }
+		defer func() { provider.hook = nil }()
+		v, e := examService.Save(ctx, a, ps["teacher"], uuid.Nil, exams.Input{Title: "Exam-only perfect", SubjectID: sub.ID, ClassID: cl.ID, TermID: term.ID, Questions: []exams.ItemInput{{QuestionID: q.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, ShowScoreImmediately: true, AnswerReleasePolicy: "AFTER_SUBMIT"}})
+		must(t, e)
+		id := uuid.MustParse(fmt.Sprint(v["id"]))
+		_, e = examService.Publish(ctx, a, ps["teacher"], id)
+		must(t, e)
+		started, e := examService.Start(ctx, a, ps["student"], id, "")
+		must(t, e)
+		attemptID := uuid.MustParse(fmt.Sprint(started["id"]))
+		_, e = examService.Submit(ctx, a, ps["student"], attemptID, []exams.Answer{{QuestionID: q.ID, SelectedOptionIDs: []string{"a"}}})
+		must(t, e)
+		var out examOnlyView
+		call(t, "POST", "/exam-attempts/"+attemptID.String()+"/study-analysis", "student", nil, 201, &out)
+		if out.Report.AnalysisScope != "EXAM_GROUNDED" || out.Report.AIStatus != "READY" || len(out.Report.WeakAreas) != 0 || out.PracticeSet != nil {
+			t.Fatalf("a perfect exam has no weak areas or practice: %+v", out)
+		}
+		if calls != 0 {
+			t.Fatalf("no wrong answers means no AI call, got %d", calls)
+		}
 	})
 	t.Run("student_cannot_read_others_and_cross_tenant", func(t *testing.T) {
 		call(t, "GET", path, "student2", nil, 404, nil)
@@ -298,10 +396,126 @@ func TestG11Learning(t *testing.T) {
 		if analysis.PracticeSet.ID == uuid.Nil || len(analysis.PracticeSet.Questions) == 0 {
 			t.Fatal(analysis)
 		}
+		// Course material arrived after the exam-only analysis: the same practice set now
+		// carries grounded questions, in a fresh attempt, instead of staying exam-only.
+		var upgraded examOnlyView
+		call(t, "GET", path, "student", nil, 200, &upgraded)
+		if upgraded.Report.AnalysisScope != "MATERIAL_GROUNDED" || upgraded.PracticeSet == nil || upgraded.PracticeSet.ID != examOnlySetID {
+			t.Fatalf("retry must upgrade the same practice set: %+v", upgraded)
+		}
+		for _, q := range upgraded.PracticeSet.Questions {
+			if q.SourceType != "COURSE_MATERIAL" {
+				t.Fatalf("practice still exam-only after material arrived: %s", q.SourceType)
+			}
+		}
 	})
 	if t.Failed() {
 		t.Fatal("analysis fixture failed")
 	}
+	type qaResult struct {
+		Message struct {
+			ID           uuid.UUID
+			Status       string
+			Answer       string
+			DocumentName string
+			Citations    []struct {
+				Marker       int
+				Page         int
+				Excerpt      string
+				DocumentName string
+			}
+		}
+		Limits struct{ Limit, Used, Remaining int }
+	}
+	qaPath := "/study-qa/documents/course/" + material.ID.String()
+	ask := func(tb testing.TB, actor string, question string, requestID string, status int, into any) *httptest.ResponseRecorder {
+		tb.Helper()
+		return call(t, "POST", qaPath+"/ask", actor, map[string]any{"question": question, "clientRequestId": requestID}, status, into)
+	}
+	t.Run("document_qa_answers_with_verified_citations_idempotently", func(t *testing.T) {
+		calls := 0
+		provider.hook = func() { calls++ }
+		defer func() { provider.hook = nil }()
+		var first qaResult
+		ask(t, "student", "Đạo hàm của x là gì?", "qa-request-0001", 201, &first)
+		m := first.Message
+		if m.Status != "ANSWERED" || !strings.Contains(m.Answer, "[1]") || len(m.Citations) != 1 {
+			t.Fatalf("answer not grounded: %+v", m)
+		}
+		if c := m.Citations[0]; c.Marker != 1 || c.Page < 1 || c.Excerpt != "The derivative of x is one." || c.DocumentName != "g11-calculus.pdf" {
+			t.Fatalf("citation must point at the real passage: %+v", c)
+		}
+		if first.Limits.Limit != 3 || first.Limits.Used != 1 || first.Limits.Remaining != 2 {
+			t.Fatalf("limits: %+v", first.Limits)
+		}
+		callsAfterFirst := calls
+		var again qaResult
+		ask(t, "student", "Đạo hàm của x là gì?", "qa-request-0001", 201, &again)
+		if again.Message.ID != m.ID || again.Limits.Used != 1 || calls != callsAfterFirst {
+			t.Fatalf("a retry must return the stored answer without spending a question or calling AI: %+v calls %d->%d", again, callsAfterFirst, calls)
+		}
+		ask(t, "student", "Một câu hỏi khác hẳn", "qa-request-0001", 409, nil)
+		var history struct {
+			Messages []struct{ ID uuid.UUID }
+			Limits   struct{ Used int }
+		}
+		call(t, "GET", qaPath+"/messages", "student", nil, 200, &history)
+		if len(history.Messages) != 1 || history.Messages[0].ID != m.ID || history.Limits.Used != 1 {
+			t.Fatalf("history: %+v", history)
+		}
+	})
+	t.Run("document_qa_admits_when_the_document_has_no_answer_and_never_keeps_unproven_answers", func(t *testing.T) {
+		var refusal qaResult
+		ask(t, "student", "NOANSWER thủ đô nước Pháp là gì?", "qa-request-0002", 201, &refusal)
+		if refusal.Message.Status != "NOT_FOUND" || refusal.Message.Answer != docqa.NotFoundAnswer || len(refusal.Message.Citations) != 0 {
+			t.Fatalf("an honest refusal must be stored as such: %+v", refusal.Message)
+		}
+		if refusal.Limits.Used != 2 {
+			t.Fatalf("a refusal still used the model: %+v", refusal.Limits)
+		}
+		// A forged citation is rejected, and the failed attempt is given back.
+		ask(t, "student", "FORGED đạo hàm của x là gì?", "qa-request-0003", 503, nil)
+		var limits struct{ Used, Remaining int }
+		call(t, "GET", "/study-qa/limits", "student", nil, 200, &limits)
+		if limits.Used != 2 || limits.Remaining != 1 {
+			t.Fatalf("a rejected answer must not cost the student a question: %+v", limits)
+		}
+		var history struct{ Messages []struct{ Status string } }
+		call(t, "GET", qaPath+"/messages", "student", nil, 200, &history)
+		if len(history.Messages) != 2 {
+			t.Fatalf("the failed question must leave no trace: %+v", history)
+		}
+	})
+	t.Run("document_qa_enforces_the_per_student_limit", func(t *testing.T) {
+		ask(t, "student", "Đạo hàm của x theo x là gì?", "qa-request-0004", 201, nil)
+		w := ask(t, "student", "Còn một câu nữa thì sao?", "qa-request-0005", 429, nil)
+		if !strings.Contains(w.Body.String(), "STUDY_QA_LIMIT") || !strings.Contains(w.Body.String(), "3 lượt") || w.Header().Get("Retry-After") == "" {
+			t.Fatalf("limit response must say why and when: %s", w.Body)
+		}
+		// Replaying an answered question is free even when the allowance is gone.
+		ask(t, "student", "Đạo hàm của x là gì?", "qa-request-0001", 201, nil)
+		var limits struct{ Limit, Used, Remaining int }
+		call(t, "GET", "/study-qa/limits", "student", nil, 200, &limits)
+		if limits.Used != 3 || limits.Remaining != 0 {
+			t.Fatalf("limits: %+v", limits)
+		}
+		// The allowance belongs to each student, not to the school.
+		call(t, "GET", "/study-qa/limits", "student2", nil, 200, &limits)
+		if limits.Used != 0 || limits.Remaining != 3 {
+			t.Fatalf("another student's allowance must be untouched: %+v", limits)
+		}
+	})
+	t.Run("document_qa_refuses_documents_the_student_cannot_read_and_bad_input", func(t *testing.T) {
+		// student2 is not in the class that was given this PDF.
+		call(t, "POST", qaPath+"/ask", "student2", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "qa-request-9001"}, 404, nil)
+		call(t, "GET", qaPath+"/messages", "student2", nil, 404, nil)
+		call(t, "POST", "/study-qa/documents/course/"+uuid.NewString()+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "qa-request-9002"}, 404, nil)
+		call(t, "POST", "/study-qa/documents/own/"+material.ID.String()+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "qa-request-9003"}, 404, nil)
+		call(t, "POST", "/study-qa/documents/secret/"+material.ID.String()+"/ask", "student", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "qa-request-9004"}, 404, nil)
+		call(t, "POST", qaPath+"/ask", "student2", map[string]any{"question": "ab", "clientRequestId": "qa-request-9005"}, 400, nil)
+		call(t, "POST", qaPath+"/ask", "student2", map[string]any{"question": "Câu hỏi hợp lệ", "clientRequestId": "x"}, 400, nil)
+		call(t, "POST", qaPath+"/ask", "teacher", map[string]any{"question": "Đạo hàm của x là gì?", "clientRequestId": "qa-request-9006"}, 403, nil)
+	})
 	t.Run("ai_review_compare_and_swap_and_history", func(t *testing.T) {
 		in := learning.ReviewInput{TargetKey: "SUMMARY", Decision: "EDITED", EffectiveText: g03ptr("Giáo viên đã đối chiếu, cần thêm một bài kiểm tra mới."), Reason: "Đối chiếu nguồn", ExpectedVersion: 0, ExpectedAnalysisVersion: analysis.Version}
 		call(t, "PATCH", teacherPath+"/review", "teacher", in, 200, nil)
@@ -847,6 +1061,12 @@ func (p *g11Provider) Generate(ctx context.Context, prompt string, schema any) (
 	if strings.Contains(prompt, "Viết activity") {
 		return json.RawMessage(`{"activity":"Có hoạt động luyện tập được ghi nhận.","trend":"Chưa đủ dữ liệu kết luận xu hướng.","nextStep":"Đối chiếu với giáo viên và thử câu mới."}`), ai.Usage{Input: 20, Output: 20}, nil
 	}
+	if strings.Contains(prompt, "Trả lời câu hỏi của học sinh") {
+		return g11QAOutput(prompt, schema)
+	}
+	if strings.Contains(prompt, "chỉ từ chính bài thi đã nộp") {
+		return g11ExamOnlyOutput(prompt, schema)
+	}
 	marker := "\nNguồn:\n"
 	parts := strings.Split(prompt, marker)
 	if len(parts) != 2 {
@@ -898,4 +1118,74 @@ func (p *g11Provider) Generate(ctx context.Context, prompt string, schema any) (
 	}
 	b, e := json.Marshal(map[string]any{"summary": "Có nội dung cần ôn tập theo nguồn, chưa thể kết luận mức thành thạo.", "areas": rows})
 	return b, ai.Usage{Input: 30, Output: 40}, e
+}
+
+// g11ExamOnlyOutput answers the exam-only prompt the way a well-behaved model would:
+// no citations, questions that refer to the student's own wrong questions.
+func g11ExamOnlyOutput(prompt string, schema any) (json.RawMessage, ai.Usage, error) {
+	encodedSchema, err := json.Marshal(schema)
+	if err != nil {
+		return nil, ai.Usage{}, err
+	}
+	if strings.Contains(string(encodedSchema), `"maxItems"`) || strings.Contains(string(encodedSchema), `"minItems"`) || strings.Contains(string(encodedSchema), "sourceReferences") {
+		return nil, ai.Usage{}, &ai.Error{Code: "AI_HTTP_400"}
+	}
+	_, data, ok := strings.Cut(prompt, "Dữ liệu: ")
+	if !ok {
+		return nil, ai.Usage{}, fmt.Errorf("fixture exam data missing")
+	}
+	var input struct {
+		Areas []struct {
+			ID             uuid.UUID `json:"id"`
+			WrongQuestions []struct {
+				QuestionID uuid.UUID `json:"questionId"`
+			} `json:"wrongQuestions"`
+		} `json:"areas"`
+	}
+	if err := json.Unmarshal([]byte(data), &input); err != nil {
+		return nil, ai.Usage{}, err
+	}
+	rows := []any{}
+	for _, a := range input.Areas {
+		rows = append(rows, map[string]any{
+			"id": a.ID, "diagnosis": "Có thể bạn đã nhầm quy tắc đạo hàm với phép cộng.", "reviewSummary": "Đạo hàm của x theo x bằng 1; hãy tự giải thích từng bước.",
+			"keyPoints": []string{"Quy tắc đạo hàm của x"}, "questionIds": []uuid.UUID{a.WrongQuestions[0].QuestionID},
+			"questions": []any{map[string]any{"content": "Đạo hàm của 2x theo x là bao nhiêu? " + a.ID.String(), "options": []any{map[string]string{"id": "a", "label": "A", "text": "2"}, map[string]string{"id": "b", "label": "B", "text": "0"}, map[string]string{"id": "c", "label": "C", "text": "x"}, map[string]string{"id": "d", "label": "D", "text": "1"}}, "correctOptionIds": []string{"a"}, "explanation": "Hệ số được giữ nguyên nên đạo hàm của 2x bằng 2."}},
+		})
+	}
+	b, err := json.Marshal(map[string]any{"summary": "Bạn cần ôn lại quy tắc đạo hàm cơ bản từ chính các câu đã sai.", "areas": rows})
+	return b, ai.Usage{Input: 30, Output: 40}, err
+}
+
+// g11QAOutput plays a model answering from retrieved passages. Questions containing NOANSWER
+// get an honest refusal; FORGED gets a citation that is not in the source.
+func g11QAOutput(prompt string, schema any) (json.RawMessage, ai.Usage, error) {
+	encodedSchema, err := json.Marshal(schema)
+	if err != nil {
+		return nil, ai.Usage{}, err
+	}
+	if strings.Contains(string(encodedSchema), `"maxItems"`) || strings.Contains(string(encodedSchema), `"minItems"`) {
+		return nil, ai.Usage{}, &ai.Error{Code: "AI_HTTP_400"}
+	}
+	head, sources, ok := strings.Cut(prompt, "\nNguồn:\n")
+	if !ok {
+		return nil, ai.Usage{}, fmt.Errorf("fixture source marker missing")
+	}
+	var chunks []ailearning.RAGChunk
+	if err := json.Unmarshal([]byte(sources), &chunks); err != nil || len(chunks) == 0 {
+		return nil, ai.Usage{}, fmt.Errorf("fixture chunks missing")
+	}
+	// Only the new question (the last thing in the prompt) decides the reply, not the earlier turns.
+	_, asked, _ := strings.Cut(head, "Câu hỏi của học sinh (JSON): ")
+	var out map[string]any
+	switch {
+	case strings.Contains(asked, "NOANSWER"):
+		out = map[string]any{"answerable": false, "answer": "Tôi đoán là 42.", "citations": []any{}}
+	case strings.Contains(asked, "FORGED"):
+		out = map[string]any{"answerable": true, "answer": "Đạo hàm của x bằng hai [1].", "citations": []any{map[string]any{"chunkIndex": chunks[0].Index, "excerpt": "The derivative of x is two, says nobody."}}}
+	default:
+		out = map[string]any{"answerable": true, "answer": "Đạo hàm của x bằng một [1].", "citations": []any{map[string]any{"chunkIndex": chunks[0].Index, "excerpt": "The derivative of x is one."}}}
+	}
+	b, err := json.Marshal(out)
+	return b, ai.Usage{Input: 30, Output: 40}, err
 }

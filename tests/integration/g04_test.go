@@ -463,7 +463,7 @@ func TestG04Content(t *testing.T) {
 		bLogin, e := auth.Login(ctx, b, "teacher", "b.teacher", password, "g04", "127.0.0.1")
 		must(t, e)
 		req := httptest.NewRequest("GET", "http://school.localhost/api/v1/teacher/class-topics/"+top.ID.String()+"/preview", nil)
-		req.Host = "teacher." + b.Slug + ".localhost"
+		req.Host = "teacher-" + b.Slug + ".localhost"
 		req.RemoteAddr = "192.0.2.200:4321"
 		req.Header.Set("Authorization", "Bearer "+bLogin.AccessToken)
 		w := httptest.NewRecorder()

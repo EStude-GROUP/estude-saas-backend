@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
@@ -50,7 +51,11 @@ func run() error {
 	defer cache.Close()
 	inspector := asynq.NewInspector(queueOpt)
 	defer inspector.Close()
-	app := &httpapi.Server{Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
+	billingService, err := billing.NewFromEnv(db, cfg.Environment == "production", true)
+	if err != nil {
+		return err
+	}
+	app := &httpapi.Server{Billing: billingService, Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
 	address := os.Getenv("CONTROL_HTTP_ADDR")
 	if address == "" {
 		address = ":8092"

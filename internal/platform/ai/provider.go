@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,7 +63,9 @@ func Retryable(err error) bool {
 
 type Gemini struct {
 	Key, GenerationModel, EmbedModel string
-	Client                           *http.Client
+	// MaxConcurrent bounds simultaneous provider calls from this process (default 2).
+	MaxConcurrent int
+	Client        *http.Client
 	// BaseURL is only injectable by Go callers (fixtures), never request input.
 	BaseURL string
 	once    sync.Once
@@ -83,7 +86,11 @@ func FromEnv() Provider {
 	if embedding == "" {
 		embedding = "gemini-embedding-001"
 	}
-	return &Gemini{Key: os.Getenv("GEMINI_API_KEY"), GenerationModel: model, EmbedModel: embedding}
+	concurrent, _ := strconv.Atoi(os.Getenv("AI_PROVIDER_CONCURRENCY"))
+	if concurrent < 1 || concurrent > 32 {
+		concurrent = 2
+	}
+	return &Gemini{Key: os.Getenv("GEMINI_API_KEY"), GenerationModel: model, EmbedModel: embedding, MaxConcurrent: concurrent}
 }
 func (g *Gemini) Model() string          { return g.GenerationModel }
 func (g *Gemini) EmbeddingModel() string { return g.EmbedModel }
@@ -103,7 +110,13 @@ func (g *Gemini) call(ctx context.Context, model, action string, in, out any, ti
 	if !modelName.MatchString(model) {
 		return &Error{Code: "AI_MODEL_INVALID"}
 	}
-	g.once.Do(func() { g.slots = make(chan struct{}, 2) })
+	g.once.Do(func() {
+		n := g.MaxConcurrent
+		if n < 1 {
+			n = 2
+		}
+		g.slots = make(chan struct{}, n)
+	})
 	select {
 	case g.slots <- struct{}{}:
 		defer func() { <-g.slots }()

@@ -16,6 +16,8 @@ Quyết định đã chốt với chủ project:
 - Modular monolith; API, control API, scheduler, outbox dispatcher và Asynq worker là các process cùng codebase.
 - Một PostgreSQL database, schema `platform` dùng chung và schema `tenant_<uuid>` riêng cho từng tenant.
 
+Tự động thiết lập DNS Cloudflare (proxy cam), gắn domain Vercel và sửa proxy đăng nhập: xem [hướng dẫn domain](docs/domains/README.md). Cần migration control `015_domain_automation` và `PORTAL_PROXY_SECRET` dùng chung giữa backend với hai frontend.
+
 ## Đã triển khai
 
 - Tenant provisioning nguyên tử: tạo registry, schema, role, chạy migration, seed nhóm quyền, tạo admin, tạo domain và event trong một transaction.
@@ -33,6 +35,8 @@ Quyết định đã chốt với chủ project:
 - G02: cấp tài khoản, default password hashes, OTP/first login/reset, profile/avatar, import/export XLSX nguyên tử tối đa 10.000 dòng, actor audit và phiên nhiều tab.
 - G04: nội dung nháp/công bố/lưu trữ, bài học/tài nguyên có lịch mở, thư viện và file riêng tư tối đa 50 MiB, signed preview/download, raw access revision history; `make test-g04` / Pipeline RAG đã nối ở G10 và completion ở G08.
 - G03: năm học/học kỳ, môn học/thành phần điểm, XLSX môn tối đa 1.000 dòng, lớp/phân công/ghi danh có lịch sử interval, scope giáo viên và liên kết phụ huynh; audit/outbox/inbox nguyên tử. CourseOffering giữ đủ 15 route ở trạng thái pause.
+
+Bán gói SaaS qua PayOS (trang giá/mua công khai, webhook, gia hạn tháng/năm, nâng cấp có khấu trừ, tạo trường tự động sau thanh toán): xem [docs/billing](docs/billing/README.md); cần migration control `012_billing` và giá mẫu phải được thay trước khi bán.
 
 Sổ điểm và kết quả học sinh/phụ huynh đã có ở G08; dashboard phụ huynh và AI tiếp tục theo các gate sau. Frontend chỉ dùng Go qua same-origin `/api/v1`; không còn biến chọn backend. Những module chưa chuyển xong được kiểm soát theo trạng thái trong `lib/features.ts`. Adapter S3-compatible và SMTP đã có; credential/provider thật chưa được kiểm trên production. [Giao diện quản trị SaaS](docs/saas-console/README.md) đã được bổ sung sớm theo yêu cầu; payment provider, Sentry và các dashboard liên module tiếp tục theo lộ trình. Không có fallback gọi backend NestJS cho route chưa port.
 
@@ -66,7 +70,7 @@ make logs SERVICES="api control"
 
 Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make start` để build và chạy cả backend nghiệp vụ lẫn control API/provisioner trong một lệnh; lệnh này không tự chạy migration hoặc frontend. Có thể chạy riêng bằng `make up` và `make control-up`. Thiết lập control local lần đầu theo [hướng dẫn SaaS Console](docs/saas-console/README.md). `make down` giữ volume dữ liệu.
 
-SaaS admin hỗ trợ sửa tên trường, subdomain và tên miền gốc tại **Quản lý → Thông tin trường** qua `GET/PUT /api/platform/v1/tenants/:tenantId/profile`. Cần migration control `008_tenant_profiles`; sau khi migrate, chạy các service Go cùng phiên bản. Thay đổi có revision, audit trước/sau và cập nhật bốn địa chỉ portal trong một transaction, giữ nguyên UUID/schema và dữ liệu học tập. Địa chỉ cũ ngừng truy cập sau khi lưu; DNS/HTTPS và domain frontend được cấu hình riêng trước khi chuyển.
+SaaS admin hỗ trợ sửa tên trường, subdomain và tên miền gốc tại **Quản lý → Thông tin trường** qua `GET/PUT /api/platform/v1/tenants/:tenantId/profile`. Cần migration control `008_tenant_profiles`; sau khi migrate, chạy các service Go cùng phiên bản. Thay đổi có revision, audit trước/sau và cập nhật bốn địa chỉ portal trong một transaction, giữ nguyên UUID/schema và dữ liệu học tập. Địa chỉ cũ ngừng truy cập sau khi lưu; DNS/HTTPS và domain frontend được tự thiết lập khi bật kết nối Cloudflare/Vercel; xem hướng dẫn domain ở trên.
 
 SaaS Admin tự refresh access token 15 phút trong phiên 7 ngày. Cần migration control `009_operator_refresh` và cập nhật backend/frontend admin; phiên cũ cần đăng nhập lại một lần để nhận refresh cookie. Xem [luồng phiên quản trị](docs/saas-console/README.md).
 

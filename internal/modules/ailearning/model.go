@@ -9,10 +9,12 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"os"
 	"sync"
 	"time"
 )
@@ -25,8 +27,9 @@ type Service struct {
 	Provider ai.Provider
 	// Hooks are for fault injection and are never configured by request input.
 	BeforePublish func(*gorm.DB) error
-	once          sync.Once
-	slots         chan struct{}
+	// Queue schedules AI work per school; nil means a queue built from the environment.
+	Queue     *aiqueue.Queue
+	queueOnce sync.Once
 }
 type Generated struct {
 	ID                 uuid.UUID
@@ -146,12 +149,14 @@ func (s *Service) within(ctx context.Context, t tenancy.Tenant, p identity.Princ
 func audit(tx *gorm.DB, actor, id uuid.UUID, action string) error {
 	return tx.Exec("INSERT INTO ai_audits(id,actor_id,aggregate_id,action) VALUES(?,?,?,?)", uuid.New(), actor, id, action).Error
 }
-func (s *Service) acquire(ctx context.Context) (func(), error) {
-	s.once.Do(func() { s.slots = make(chan struct{}, 2) })
-	select {
-	case s.slots <- struct{}{}:
-		return func() { <-s.slots }, nil
-	default:
-		return nil, &academic.Error{Status: 429, Message: "Hệ thống AI đang bận, vui lòng thử lại"}
-	}
+
+// Slot waits in the school's AI queue. A *aiqueue.BusyError means "try again
+// shortly": the caller keeps its place in line for a few minutes.
+func (s *Service) Slot(ctx context.Context, t tenancy.Tenant, owner uuid.UUID, kind string, lane aiqueue.Lane, hold time.Duration) (*aiqueue.Lease, error) {
+	s.queueOnce.Do(func() {
+		if s.Queue == nil {
+			s.Queue = aiqueue.New(s.Store, aiqueue.ConfigFromEnv(os.Getenv))
+		}
+	})
+	return s.Queue.Acquire(ctx, t, aiqueue.Request{Owner: owner, Kind: kind, Lane: lane, Hold: hold})
 }

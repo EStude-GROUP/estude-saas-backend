@@ -602,7 +602,7 @@ func TestG12ControlJobs(t *testing.T) {
 		l, e := auth.Login(ctx, a, "admin", "admin", password, "g12", "127.0.0.1")
 		must(t, e)
 		check(call("GET", path, l.AccessToken, nil, "platform.localhost"), 401)
-		check(call("GET", path, token, nil, "admin."+a.Slug+".localhost"), 404)
+		check(call("GET", path, token, nil, "admin-"+a.Slug+".localhost"), 404)
 		check(call("POST", path+"/"+event.String()+"/replay", token, control.ReplayJob{ExpectedDeadLetterAt: dead, Reason: "short"}, "platform.localhost"), 400)
 	})
 	t.Run("SC066_cross_tenant_job_and_CAS_denied", func(t *testing.T) {

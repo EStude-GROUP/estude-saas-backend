@@ -765,4 +765,55 @@ func TestG07Exams(t *testing.T) {
 		}))
 	})
 
+	t.Run("g072_attempt_exposes_server_clock_for_countdown", func(t *testing.T) {
+		clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
+		q := newBank(t, "SINGLE_CHOICE")
+		in := freshInput(t, "Đồng hồ server", []exams.ItemInput{{QuestionID: q.ID, Points: 10, Order: 0}})
+		var v exams.Exam
+		var at exams.Attempt
+		call(t, "POST", "/exams", "teacher", in, 201, &v)
+		call(t, "POST", "/exams/"+v.ID.String()+"/publish", "teacher", nil, 201, nil)
+		call(t, "POST", "/exams/"+v.ID.String()+"/attempts", "student", map[string]any{}, 201, &at)
+		var view struct {
+			ServerNow time.Time `json:"serverNow"`
+			ExpiresAt time.Time `json:"expiresAt"`
+		}
+		call(t, "GET", "/exam-attempts/"+at.ID.String(), "student", nil, 200, &view)
+		if want := time.UnixMicro(clock.Load()).UTC(); !view.ServerNow.Equal(want) {
+			t.Fatalf("serverNow %v, want the service clock %v", view.ServerNow, want)
+		}
+		if !view.ExpiresAt.After(view.ServerNow) {
+			t.Fatal("deadline must be measurable against serverNow")
+		}
+	})
+
+	// Kept last: it forces the term to COMPLETED behind the closure validators'
+	// back, which no later subtest should have to live with.
+	t.Run("g072_expired_attempt_is_scored_even_if_term_completed_meanwhile", func(t *testing.T) {
+		clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
+		q := newBank(t, "SINGLE_CHOICE")
+		in := freshInput(t, "Học kỳ đóng khi đang làm", []exams.ItemInput{{QuestionID: q.ID, Points: 10, Order: 0}})
+		in.Settings.DurationMinutes = 1
+		var v exams.Exam
+		var at exams.Attempt
+		call(t, "POST", "/exams", "teacher", in, 201, &v)
+		call(t, "POST", "/exams/"+v.ID.String()+"/publish", "teacher", nil, 201, nil)
+		call(t, "POST", "/exams/"+v.ID.String()+"/attempts", "student", map[string]any{}, 201, &at)
+		call(t, "PATCH", "/exam-attempts/"+at.ID.String()+"/answer", "student", exams.Answer{QuestionID: q.ID, SelectedOptionIDs: []string{"a"}}, 200, nil)
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Exec("UPDATE terms SET status='COMPLETED', is_active=false WHERE id=?", term.ID).Error
+		}))
+		clock.Store(at.ExpiresAt.UnixMicro())
+		changed, e := svc.Expire(ctx, a, at.ID)
+		must(t, e)
+		if !changed {
+			t.Fatal("expired attempt was left IN_PROGRESS after the term completed")
+		}
+		var got exams.Attempt
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Where("id=?", at.ID).Take(&got).Error }))
+		if got.Status != "SUBMITTED" || got.Score == nil || *got.Score != 10 {
+			t.Fatal("autosaved answer was not scored", got.Status, got.Score)
+		}
+	})
+
 }

@@ -26,7 +26,7 @@ func PortalDomains(slug, base string) (map[string]string, error) {
 	}
 	domains := make(map[string]string, 4)
 	for _, portal := range []string{"admin", "teacher", "student", "parent"} {
-		host, err := Hostname(portal + "." + slug + "." + base)
+		host, err := Hostname(portal + "-" + slug + "." + base)
 		if err != nil {
 			return nil, err
 		}

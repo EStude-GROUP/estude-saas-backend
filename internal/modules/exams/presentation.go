@@ -46,6 +46,8 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	m["passed"] = nil
 	canResume := a.Status == "IN_PROGRESS" && s.now().Before(a.ExpiresAt) && s.continuation(tx, v, a) == nil
 	m["canResume"] = canResume
+	// The client countdown follows the server clock that enforces the deadline.
+	m["serverNow"] = s.now()
 	if s.LearningReviewProjection != nil {
 		review, e := s.LearningReviewProjection(tx, v.ID, a.StudentID, teacher)
 		if e != nil {

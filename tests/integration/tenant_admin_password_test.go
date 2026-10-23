@@ -129,7 +129,7 @@ func TestSaaSTenantAdminPasswords(t *testing.T) {
 	check(call("POST", resetPath, adminLogin.AccessToken, origin, "platform.localhost", input, platform), 401)
 	check(call("POST", resetPath, operatorLogin.AccessToken, "", "platform.localhost", input, platform), 403)
 	check(call("POST", resetPath, operatorLogin.AccessToken, "http://evil.test", "platform.localhost", input, platform), 403)
-	check(call("POST", resetPath, operatorLogin.AccessToken, "http://admin."+a.Slug+".localhost", "admin."+a.Slug+".localhost", input, platform), 404)
+	check(call("POST", resetPath, operatorLogin.AccessToken, "http://admin-"+a.Slug+".localhost", "admin-"+a.Slug+".localhost", input, platform), 404)
 	for _, bad := range []control.ResetTenantAdminPasswordInput{
 		{NewPassword: "weak", ConfirmNewPassword: "weak"},
 		{NewPassword: input.NewPassword, ConfirmNewPassword: "mismatch"},
@@ -155,9 +155,9 @@ func TestSaaSTenantAdminPasswords(t *testing.T) {
 	}); err == nil {
 		t.Fatal("tenant runtime can execute SaaS password reset")
 	}
-	check(call("PATCH", "/api/v1/auth/admin/change-password", adminLogin.AccessToken, "", "admin."+a.Slug+".localhost", map[string]string{"currentPassword": "WrongCurrent123!", "newPassword": input.NewPassword, "confirmNewPassword": input.NewPassword}, school), 400)
-	check(call("POST", "/api/v1/auth/admin/password-reset/request", "", "", "admin."+a.Slug+".localhost", map[string]string{"accountName": "admin"}, school), 403)
-	check(call("POST", "/api/v1/auth/admin/password-reset/confirm", "", "", "admin."+a.Slug+".localhost", identity.ConfirmOTPInput{ChallengeID: uuid.New(), Code: "123456", NewPassword: input.NewPassword, ConfirmNewPassword: input.NewPassword}, school), 403)
+	check(call("PATCH", "/api/v1/auth/admin/change-password", adminLogin.AccessToken, "", "admin-"+a.Slug+".localhost", map[string]string{"currentPassword": "WrongCurrent123!", "newPassword": input.NewPassword, "confirmNewPassword": input.NewPassword}, school), 400)
+	check(call("POST", "/api/v1/auth/admin/password-reset/request", "", "", "admin-"+a.Slug+".localhost", map[string]string{"accountName": "admin"}, school), 403)
+	check(call("POST", "/api/v1/auth/admin/password-reset/confirm", "", "", "admin-"+a.Slug+".localhost", identity.ConfirmOTPInput{ChallengeID: uuid.New(), Code: "123456", NewPassword: input.NewPassword, ConfirmNewPassword: input.NewPassword}, school), 403)
 	check(call("POST", resetPath, operatorLogin.AccessToken, origin, "platform.localhost", input, platform), 200)
 	for _, session := range []identity.LoginResult{adminLogin, secondLogin} {
 		if _, err := ids.Authenticate(ctx, a, session.AccessToken); !errors.Is(err, identity.ErrSession) {
@@ -175,7 +175,7 @@ func TestSaaSTenantAdminPasswords(t *testing.T) {
 	// Knowing the current password still allows the school admin to self-change.
 	selfLogin, err := ids.Login(ctx, a, "admin", extra.AccountName, password, "", "")
 	must(t, err)
-	check(call("PATCH", "/api/v1/auth/admin/change-password", selfLogin.AccessToken, "", "admin."+a.Slug+".localhost", map[string]string{"currentPassword": password, "newPassword": "SelfChanged123!", "confirmNewPassword": "SelfChanged123!"}, school), 200)
+	check(call("PATCH", "/api/v1/auth/admin/change-password", selfLogin.AccessToken, "", "admin-"+a.Slug+".localhost", map[string]string{"currentPassword": password, "newPassword": "SelfChanged123!", "confirmNewPassword": "SelfChanged123!"}, school), 200)
 	if _, err := ids.Authenticate(ctx, a, selfLogin.AccessToken); !errors.Is(err, identity.ErrSession) {
 		t.Fatal("self-change did not revoke the old access session", err)
 	}

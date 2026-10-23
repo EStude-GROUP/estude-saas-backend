@@ -67,7 +67,7 @@ func (s *Service) RequestTenant(ctx context.Context, p Principal, in ProvisionIn
 				return saas.ErrInvalid
 			}
 		}
-		if _, err := tenancy.PortalDomains(in.Slug, base); err != nil {
+		if _, err := tenancy.PortalDomains(in.Slug, base); err != nil || !managedBaseAllowed(base) {
 			return saas.ErrInvalid
 		}
 		result.BaseDomain = &base
@@ -172,6 +172,14 @@ func (s *Service) Plans(ctx context.Context) ([]Plan, error) {
 		}
 		var limits []limit
 		var features []feature
+		var prices []struct {
+			PlanID    uuid.UUID
+			Cycle     string
+			AmountVnd int64
+		}
+		if err := tx.Table("platform.plan_prices").Where("active").Find(&prices).Error; err != nil {
+			return err
+		}
 		if err := tx.Table("platform.plan_limits").Find(&limits).Error; err != nil {
 			return err
 		}
@@ -181,6 +189,12 @@ func (s *Service) Plans(ctx context.Context) ([]Plan, error) {
 		for i := range plans {
 			plans[i].Limits = map[string]int64{}
 			plans[i].Features = map[string]bool{}
+			plans[i].Prices = map[string]int64{}
+			for _, price := range prices {
+				if price.PlanID == plans[i].ID {
+					plans[i].Prices[price.Cycle] = price.AmountVnd
+				}
+			}
 			for _, l := range limits {
 				if l.PlanID == plans[i].ID {
 					plans[i].Limits[l.Resource] = l.MaxAmount

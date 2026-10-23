@@ -25,13 +25,26 @@ func (s *Service) ensureAttemptTx(tx *gorm.DB, set *PracticeSet) (PracticeAttemp
 	if e != nil {
 		return a, e
 	}
-	a = PracticeAttempt{ID: stable("practice-attempt", set.ID, 1), PracticeSetID: set.ID, StudentID: set.StudentID, AttemptNumber: 1, QuestionSnapshot: qs, SnapshotVersion: digest(qs), GradingVersion: gradingVersion, Answers: []exams.Answer{}, Status: "READY", Assistance: "NO_SYSTEM_HINTS", Mode: "UNSPECIFIED", PracticeType: "SOURCE_REGION", HintQuestionIDs: []uuid.UUID{}, CreatedAt: s.now()}
+	a = PracticeAttempt{ID: stable("practice-attempt", set.ID, 1), PracticeSetID: set.ID, StudentID: set.StudentID, AttemptNumber: 1, QuestionSnapshot: qs, SnapshotVersion: digest(qs), GradingVersion: gradingVersion, Answers: []exams.Answer{}, Status: "READY", Assistance: "NO_SYSTEM_HINTS", Mode: "UNSPECIFIED", PracticeType: practiceTypeFor(qs), HintQuestionIDs: []uuid.UUID{}, CreatedAt: s.now()}
 	if e = tx.Create(&a).Error; e != nil {
 		return a, e
 	}
 	set.ActiveAttemptID = &a.ID
 	e = tx.Model(set).Update("active_attempt_id", a.ID).Error
 	return a, e
+}
+
+// practiceTypeFor: a set made only of the student's own mistakes is WRONG_QUESTIONS.
+func practiceTypeFor(qs []Question) string {
+	if len(qs) == 0 {
+		return "SOURCE_REGION"
+	}
+	for _, q := range qs {
+		if q.SourceType != sourceExamMistake {
+			return "SOURCE_REGION"
+		}
+	}
+	return "WRONG_QUESTIONS"
 }
 func (s *Service) effectivePracticeTx(tx *gorm.DB, set PracticeSet) ([]Question, error) {
 	qs := append([]Question{}, set.Questions...)
@@ -73,6 +86,19 @@ func practiceQuestions(qs []Question, answers []exams.Answer, show bool) []map[s
 	}
 	return out
 }
+
+// wrongQuestions keeps the auto-graded questions the student really got wrong.
+// Questions the teacher excluded or credited in full (FaultPolicy) were not the
+// student's mistake, so they are never practised.
+func wrongQuestions(qs []Question, answers []exams.Answer) []Question {
+	out := []Question{}
+	for _, q := range qs {
+		if q.Type != "ESSAY" && q.FaultPolicy == "" && !correct(q, answers) {
+			out = append(out, q)
+		}
+	}
+	return out
+}
 func feedbackFor(a PracticeAttempt) []map[string]any {
 	out := []map[string]any{}
 	if a.SubmittedAt == nil {
@@ -89,6 +115,10 @@ func feedbackFor(a PracticeAttempt) []map[string]any {
 	for _, id := range keys {
 		qs := groups[id]
 		_, correct, acc, _, _ := summarize(qs, a.Answers)
+		if acc == nil {
+			// Nothing in this group is auto-gradable, so there is no accuracy to report.
+			continue
+		}
 		days := 7
 		if *acc < 50 {
 			days = 1
@@ -280,12 +310,7 @@ func (s *Service) MutatePractice(ctx context.Context, t tenancy.Tenant, p identi
 				if e != nil {
 					return e
 				}
-				questions = []Question{}
-				for _, q := range qs {
-					if q.Type != "ESSAY" && !correct(q, source.Attempt.Answers) {
-						questions = append(questions, q)
-					}
-				}
+				questions = wrongQuestions(qs, source.Attempt.Answers)
 				if len(questions) == 0 {
 					return invalid("Không có câu sai chấm tự động")
 				}

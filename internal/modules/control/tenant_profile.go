@@ -37,9 +37,11 @@ func (s *Service) TenantProfile(ctx context.Context, id uuid.UUID) (TenantProfil
 			return err
 		}
 		profile = TenantProfile{Name: row.Name, Slug: row.Slug, Revision: row.Revision}
-		prefix := "admin." + row.Slug + "."
-		if strings.HasPrefix(row.Hostname, prefix) {
-			profile.BaseDomain = strings.TrimPrefix(row.Hostname, prefix)
+		for _, prefix := range []string{"admin-" + row.Slug + ".", "admin." + row.Slug + "."} {
+			if strings.HasPrefix(row.Hostname, prefix) {
+				profile.BaseDomain = strings.TrimPrefix(row.Hostname, prefix)
+				break
+			}
 		}
 		return nil
 	})
@@ -48,7 +50,7 @@ func (s *Service) TenantProfile(ctx context.Context, id uuid.UUID) (TenantProfil
 func (s *Service) SetTenantProfile(ctx context.Context, p Principal, id uuid.UUID, in TenantProfileInput) error {
 	in.Name = strings.TrimSpace(in.Name)
 	base, err := tenancy.BaseDomain(in.BaseDomain)
-	if err != nil || id == uuid.Nil || len([]rune(in.Name)) < 2 || len(in.Name) > 150 || in.ExpectedRevision < 0 {
+	if err != nil || id == uuid.Nil || len([]rune(in.Name)) < 2 || len(in.Name) > 150 || in.ExpectedRevision < 0 || !managedBaseAllowed(base) {
 		return saas.ErrInvalid
 	}
 	if _, err := tenancy.PortalDomains(in.Slug, base); err != nil {

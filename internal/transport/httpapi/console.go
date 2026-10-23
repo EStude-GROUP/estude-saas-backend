@@ -14,6 +14,14 @@ import (
 )
 
 func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.POST("/tenants/:tenantId/domains/sync", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		err := s.Control.RetryDomains(c.Request.Context(), c.MustGet("operator").(control.Principal), id)
+		replyResult(c, 202, gin.H{}, err)
+	})
 	g.GET("/tenants/:tenantId/admin-accounts", func(c *gin.Context) {
 		id, ok := consoleID(c)
 		if !ok {
@@ -138,10 +146,13 @@ func (s *Server) consoleRoutes(g *gin.RouterGroup) {
 			return
 		}
 		domains := []struct {
-			Hostname string `json:"hostname"`
-			Portal   string `json:"portal"`
+			Hostname  string  `json:"hostname"`
+			Portal    string  `json:"portal"`
+			Status    string  `json:"status"`
+			LastError *string `json:"lastError,omitempty"`
+			Attempts  int     `json:"attempts"`
 		}{}
-		if err := db.Table("platform.tenant_domains").Where("tenant_id=?", id).Order("portal").Find(&domains).Error; err != nil {
+		if err := db.Table("platform.tenant_domains d").Select("d.hostname,d.portal,coalesce(j.status,'MANUAL') AS status,j.last_error,coalesce(j.attempts,0) AS attempts").Joins("LEFT JOIN platform.domain_provision_jobs j ON j.hostname=d.hostname AND j.tenant_id=d.tenant_id").Where("d.tenant_id=?", id).Order("d.portal").Find(&domains).Error; err != nil {
 			HandleError(c, err)
 			return
 		}

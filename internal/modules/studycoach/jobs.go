@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
-	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
@@ -49,6 +49,15 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	}
 	if e = s.Recover(ctx, t); e != nil {
 		return e
+	}
+	// Take a turn in the school's AI queue before claiming: when the school is busy the job
+	// stays PENDING and is retried later, without spending one of its three attempts.
+	if s.AI != nil {
+		slot, e := s.AI.Slot(ctx, t, job.OwnerID, "STUDY_MATERIAL", aiqueue.Background, studyLeaseDuration)
+		if e != nil {
+			return e
+		}
+		defer slot.Release()
 	}
 	e = s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
 		if e := tx.Where("id=?", ref.JobID).Take(&job).Error; e != nil {
@@ -133,9 +142,6 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	e = s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
 		if e := tx.Where("id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, token).Take(&Job{}).Error; e != nil {
 			return conflict("Tác vụ mất quyền xử lý")
-		}
-		if e := ailearning.CapacityTx(tx); e != nil {
-			return e
 		}
 		entitled, e := saas.Entitled(tx, "ai")
 		if e != nil {

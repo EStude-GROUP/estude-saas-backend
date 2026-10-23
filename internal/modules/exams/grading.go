@@ -216,7 +216,7 @@ func (s *Service) Submissions(ctx context.Context, t tenancy.Tenant, p identity.
 			return e
 		}
 		for _, a := range rows {
-			if a.Status == "IN_PROGRESS" && !s.now().Before(a.ExpiresAt) && s.continuation(tx, v, a) == nil {
+			if a.Status == "IN_PROGRESS" && !s.now().Before(a.ExpiresAt) && s.expiredContinuation(tx, v, a) == nil {
 				if e = s.finalizeTx(tx, v, &a, nil, uuid.Nil); e != nil {
 					return e
 				}

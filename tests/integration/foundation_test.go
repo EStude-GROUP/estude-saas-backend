@@ -238,7 +238,7 @@ func TestSaaSFoundation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cache.Close()
-	cfg.CORSOrigins = []string{"http://admin." + tenantB.Slug + ".localhost"}
+	cfg.CORSOrigins = []string{"http://admin-" + tenantB.Slug + ".localhost"}
 	server := (&httpapi.Server{Config: cfg, DB: api, Redis: cache, Tenants: store, Identity: auth}).Router()
 	request := func(host, path, token string, extra map[string]string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -255,19 +255,19 @@ func TestSaaSFoundation(t *testing.T) {
 	}
 
 	t.Run("http_host_spoofing_cross_tenant_and_permission_revocation", func(t *testing.T) {
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, map[string]string{"Origin": "http://admin." + tenantB.Slug + ".localhost"}); w.Code != 403 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, map[string]string{"Origin": "http://admin-" + tenantB.Slug + ".localhost"}); w.Code != 403 {
 			t.Fatal("cross-tenant Origin accepted", w.Code)
 		}
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 200 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 200 {
 			t.Fatal(w.Code, w.Body.String())
 		}
-		if w := request("admin."+tenantB.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 401 {
+		if w := request("admin-"+tenantB.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 401 {
 			t.Fatal("HTTP cross-tenant access accepted", w.Code)
 		}
-		if w := request("attacker.localhost", "/api/v1/auth/me", loginA.AccessToken, map[string]string{"X-Forwarded-Host": "admin." + tenantA.Slug + ".localhost", "X-Tenant-Slug": tenantA.Slug}); w.Code != 404 {
+		if w := request("attacker.localhost", "/api/v1/auth/me", loginA.AccessToken, map[string]string{"X-Forwarded-Host": "admin-" + tenantA.Slug + ".localhost", "X-Tenant-Slug": tenantA.Slug}); w.Code != 404 {
 			t.Fatal("untrusted tenant headers accepted", w.Code)
 		}
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/permissions/catalog", loginA.AccessToken, nil); w.Code != 200 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/permissions/catalog", loginA.AccessToken, nil); w.Code != 200 {
 			t.Fatal("default admin missing permissions", w.Code, w.Body.String())
 		}
 		if err := store.Within(ctx, tenantA, func(tx *gorm.DB) error {
@@ -275,10 +275,10 @@ func TestSaaSFoundation(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/permissions/catalog", loginA.AccessToken, nil); w.Code != 403 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/permissions/catalog", loginA.AccessToken, nil); w.Code != 403 {
 			t.Fatal("permission revocation not immediate", w.Code)
 		}
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/auth/sessions", loginA.AccessToken, nil); w.Code != 200 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/auth/sessions", loginA.AccessToken, nil); w.Code != 200 {
 			t.Fatal("self-service blocked after permissions removed", w.Code)
 		}
 	})
@@ -286,7 +286,7 @@ func TestSaaSFoundation(t *testing.T) {
 	t.Run("http_login_cookie_contract_and_strict_json", func(t *testing.T) {
 		doLogin := func(body string) *httptest.ResponseRecorder {
 			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/admin/login", strings.NewReader(body))
-			req.Host = "admin." + tenantB.Slug + ".localhost:8091"
+			req.Host = "admin-" + tenantB.Slug + ".localhost:8091"
 			req.Header.Set("Origin", "http://"+req.Host)
 			req.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
@@ -396,7 +396,7 @@ func TestSaaSFoundation(t *testing.T) {
 		if err := tenancy.SetStatus(ctx, owner, tenantA.Slug, "SUSPENDED", "integration"); err != nil {
 			t.Fatal(err)
 		}
-		if w := request("admin."+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 404 {
+		if w := request("admin-"+tenantA.Slug+".localhost", "/api/v1/auth/me", loginA.AccessToken, nil); w.Code != 404 {
 			t.Fatal("suspended tenant accepted HTTP", w.Code)
 		}
 		if err := consumer.ProcessTask(ctx, makeTask(tenantA.ID, first.ID)); !errors.Is(err, tenancy.ErrUnavailable) {

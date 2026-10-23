@@ -49,6 +49,8 @@ type WeakArea struct {
 	ReviewSummary    string      `json:"reviewSummary"`
 	KeyPoints        []string    `json:"keyPoints"`
 	SourceReferences []Reference `json:"sourceReferences"`
+	// QuestionIDs are the student's wrong questions this area was built from.
+	QuestionIDs []uuid.UUID `json:"questionIds,omitempty"`
 }
 type LearningPath struct {
 	TotalDurationMinutes int        `json:"totalDurationMinutes"`
@@ -165,6 +167,7 @@ func (s *Service) reportTx(tx *gorm.DB, source exams.LearningSource, qs []Questi
 		}
 		groups[q.ObjectiveID] = append(groups[q.ObjectiveID], q)
 	}
+	wrong := wrongByObjective(qs, source.Attempt.Answers)
 	for _, id := range order {
 		items := groups[id]
 		n, c, acc, earned, total := summarize(items, source.Attempt.Answers)
@@ -173,7 +176,9 @@ func (s *Service) reportTx(tx *gorm.DB, source exams.LearningSource, qs []Questi
 			a = *acc
 		}
 		r.TopicPerformance = append(r.TopicPerformance, TopicPerformance{id, items[0].TopicName, n, c, n - c, earned, total, a})
-		if n > c && len(materials) > 0 {
+		if n > c && len(materials) == 0 && len(wrong[id]) > 0 {
+			r.WeakAreas = append(r.WeakAreas, examReviewArea(source.Attempt.ID, id, items[0].TopicName, wrong[id], n, a))
+		} else if n > c && len(materials) > 0 {
 			r.WeakAreas = append(r.WeakAreas, WeakArea{ID: stable("area", source.Attempt.ID, id), ObjectiveID: id, TopicName: items[0].TopicName, SourceType: "SOURCE_UNAVAILABLE", MissedCount: n - c, TotalQuestions: n, Accuracy: a, Diagnosis: fmt.Sprintf("Chưa đúng %d/%d câu chấm tự động thuộc phần này; dữ liệu còn có độ bất định.", n-c, n), ReviewSummary: "Đối chiếu tài liệu và hỏi giáo viên trước khi kết luận về kiến thức.", KeyPoints: []string{}, SourceReferences: []Reference{}})
 		}
 	}
@@ -199,6 +204,17 @@ func (s *Service) reportTx(tx *gorm.DB, source exams.LearningSource, qs []Questi
 		r.AIStatus = "FALLBACK"
 		r.MaterialContext["reason"] = nil
 		r.Summary = "Có tài liệu nguồn nhưng chưa có nhận định AI được kiểm chứng. Kết quả số liệu không khẳng định năng lực hay sự cải thiện."
+	} else {
+		// No course material: the report stands on the exam alone, and says so.
+		r.AnalysisScope = scopeExamGrounded
+		r.LearningPath = pathFor(r.WeakAreas)
+		if len(r.WeakAreas) == 0 {
+			r.AIStatus = "READY"
+			r.Summary = "Không phát hiện câu sai ở phần chấm tự động của bài này. Môn học chưa có tài liệu PDF nên báo cáo chỉ dựa trên bài thi."
+		} else {
+			r.AIStatus = "FALLBACK"
+			r.Summary = "Môn học chưa có tài liệu PDF nên phân tích chỉ dựa trên chính bài thi của bạn và không trích dẫn tài liệu. Nếu có điểm nghi ngờ, hãy hỏi giáo viên."
+		}
 	}
 	return r, nil
 }
@@ -402,6 +418,12 @@ func (s *Service) Analyze(ctx context.Context, t tenancy.Tenant, p identity.Prin
 				if _, e := s.ensureAttemptTx(tx, &set); e != nil {
 					return e
 				}
+			} else if examOnlySet(prior.Questions) && !examOnlySet(newQuestions) {
+				// Course material arrived after an exam-only analysis: practise the
+				// grounded questions instead, unless an attempt is already in progress.
+				if e := s.upgradeSetTx(tx, &prior, newQuestions); e != nil {
+					return e
+				}
 			}
 		}
 		return s.before(tx, "ANALYSIS_PUBLISHED")
@@ -454,6 +476,58 @@ func (s *Service) Analyze(ctx context.Context, t tenancy.Tenant, p identity.Prin
 				return publish(tx)
 			})
 		}
+	} else if len(materials) == 0 && len(report.WeakAreas) > 0 {
+		// No course material: explain and practise from the student's own exam. The
+		// deterministic report and a practice set of their own mistakes are always
+		// published; AI only improves on them when it succeeds.
+		mistakes := mistakePractice(qs, source.Attempt.Answers)
+		baseline, baseSummary, baseStatus, basePath := append([]WeakArea(nil), report.WeakAreas...), report.Summary, report.AIStatus, report.LearningPath
+		publishDeterministic := func() error {
+			report.WeakAreas, report.Summary, report.AIStatus, report.LearningPath = baseline, baseSummary, baseStatus, basePath
+			newQuestions = mistakes
+			return s.within(ctx, t, p, permission, func(tx *gorm.DB, p identity.Principal) error {
+				if e := guard(tx, p); e != nil {
+					return e
+				}
+				return publish(tx)
+			})
+		}
+		input, usable := examStudyInput(report.WeakAreas, qs, source.Attempt.Answers)
+		if s.AI == nil || len(usable) == 0 {
+			e = publishDeterministic()
+		} else {
+			_, e = s.AI.JSONPrepared(ctx, t, p, permission, p.User.Role, "EXAM_REVIEW", "review:"+row.ID.String()+":"+uuid.NewString(), examStudyPrompt(input), examStudySchema(false), guard, func(b json.RawMessage) error {
+				g, e := validateExamStudyOutput(b, usable, qs, source.Exam.SubjectID)
+				if e != nil {
+					return e
+				}
+				report.Summary = g.Summary
+				report.AIStatus = "READY"
+				generated := []Question{}
+				for i, area := range g.Areas {
+					for j := range report.WeakAreas {
+						if report.WeakAreas[j].ID != area.ID {
+							continue
+						}
+						r := &report.WeakAreas[j]
+						r.Diagnosis, r.ReviewSummary, r.KeyPoints = area.Diagnosis, area.ReviewSummary, area.KeyPoints
+						for k, q := range area.Questions {
+							generated = append(generated, Question{Question: exams.Question{QuestionID: stable("study-question", row.ID, area.ID, i, k, q.Content), Content: q.Content, Type: "SINGLE_CHOICE", Difficulty: "EASY", Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, Explanation: q.Explanation, Points: 1, Order: len(generated) + 1, SubjectID: row.SubjectID, TopicName: r.TopicName}, ObjectiveID: r.ObjectiveID, SourceType: sourceExamReview})
+						}
+					}
+				}
+				newQuestions = generated
+				report.LearningPath = pathFor(report.WeakAreas)
+				return nil
+			}, func(tx *gorm.DB, _ json.RawMessage) error { return publish(tx) }, nil)
+			if e != nil {
+				var providerError *ai.Error
+				if !errors.As(e, &providerError) {
+					return nil, e
+				}
+				e = publishDeterministic()
+			}
+		}
 	} else {
 		e = s.within(ctx, t, p, permission, func(tx *gorm.DB, p identity.Principal) error {
 			if e := guard(tx, p); e != nil {
@@ -492,7 +566,11 @@ func promptQuestions(qs []Question, answers []exams.Answer) []map[string]any {
 func pathFor(areas []WeakArea) LearningPath {
 	p := LearningPath{Steps: []PathStep{}}
 	for _, a := range areas {
-		p.Steps = append(p.Steps, PathStep{a.ObjectiveID, len(p.Steps) + 1, a.TopicName, "Ôn " + a.TopicName, a.ReviewSummary, []string{"Đọc tài liệu nguồn và tự giải thích", "Làm câu hỏi mới và đối chiếu phản hồi"}, 15})
+		activities := []string{"Đọc tài liệu nguồn và tự giải thích", "Làm câu hỏi mới và đối chiếu phản hồi"}
+		if a.SourceType == sourceExamReview {
+			activities = []string{"Xem lại các câu đã sai và lời giải", "Tự giải thích vì sao đáp án đúng là đúng, không nhìn đáp án", "Làm bộ luyện tập rồi hỏi giáo viên phần chưa chắc"}
+		}
+		p.Steps = append(p.Steps, PathStep{a.ObjectiveID, len(p.Steps) + 1, a.TopicName, "Ôn " + a.TopicName, a.ReviewSummary, activities, 15})
 		p.TotalDurationMinutes += 15
 	}
 	return p

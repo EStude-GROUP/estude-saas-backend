@@ -250,3 +250,11 @@ docker inspect --format '{{.Id}} {{.RestartCount}}' estude-backend-dev
 sudo sha256sum /etc/nginx/conf.d/estude-backend.conf
 curl -f https://api.estude.io.vn/api/v1/health
 ```
+
+## Cloudflare proxy cam và tự thiết lập domain trường
+
+Xem [hướng dẫn domain](../../docs/domains/README.md) cho migration `015`, shared
+`PORTAL_PROXY_SECRET`, Cloudflare/Vercel token và thứ tự deploy. Các proxy mới dùng
+Host của `saas-api` để kết nối qua Cloudflare, còn hostname trường/quản trị được ký
+riêng. Địa chỉ mới dùng `admin-<slug>.estude.io.vn`; trường cũ có thể chuyển trong
+chi tiết trường. Compose production chỉ truyền provider token cho provisioner.

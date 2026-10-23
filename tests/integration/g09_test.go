@@ -535,7 +535,7 @@ func TestG09Engagement(t *testing.T) {
 				t.Fatal(v)
 			}
 		}
-		host := "student." + a.Slug + ".localhost"
+		host := "student-" + a.Slug + ".localhost"
 		bad, e := websocket.NewConfig("ws://"+host+"/api/v1/class-chat/ws", "http://student.other.localhost")
 		must(t, e)
 		conn, e := net.Dial("tcp", strings.TrimPrefix(server.URL, "http://"))

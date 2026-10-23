@@ -13,6 +13,9 @@ x-runtime-environment: &runtime
   GOMEMLIMIT: 256MiB
   HTTP_ADDR: ":8090"
   BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+  PORTAL_PROXY_SECRET: ${PORTAL_PROXY_SECRET:-}
+  DOMAIN_AUTO_ENABLED: ${DOMAIN_AUTO_ENABLED:-false}
+  DOMAIN_ZONE_NAME: ${DOMAIN_ZONE_NAME:-}
   REDIS_URL: redis://redis:6379/0
   JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET before starting Compose}
   JWT_ISSUER: ${JWT_ISSUER:-estude-saas}
@@ -41,6 +44,11 @@ x-runtime-environment: &runtime
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
   GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+  AI_TENANT_CONCURRENCY: ${AI_TENANT_CONCURRENCY:-2}
+  AI_PROVIDER_CONCURRENCY: ${AI_PROVIDER_CONCURRENCY:-2}
+  AI_QUEUE_MAX_WAIT: ${AI_QUEUE_MAX_WAIT:-30s}
+  AI_QUEUE_BACKGROUND_WAIT: ${AI_QUEUE_BACKGROUND_WAIT:-30s}
+  AI_QUEUE_OWNER_LIMIT: ${AI_QUEUE_OWNER_LIMIT:-3}
 services:
   postgres:
     image: estude-postgres-vector:17-0.8.2
@@ -81,6 +89,11 @@ services:
       <<: *runtime
       DATABASE_USER: ${DATABASE_USER:-estude_api}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
+      # PayOS (see docs/billing/README.md). Empty = online payments disabled.
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
     ports: ["127.0.0.1:8090:8090"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -137,10 +150,18 @@ services:
       REDIS_URL: redis://redis:6379/0
       PLATFORM_HOST: platform.localhost
       BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      PORTAL_PROXY_SECRET: ${PORTAL_PROXY_SECRET:-}
+      DOMAIN_AUTO_ENABLED: ${DOMAIN_AUTO_ENABLED:-false}
+      DOMAIN_ZONE_NAME: ${DOMAIN_ZONE_NAME:-}
       PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:-}
       COOKIE_SECURE: "false"
       JWT_ISSUER: estude-saas
       METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # PayOS (see docs/billing/README.md). Empty = online payments disabled.
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
     ports: ["127.0.0.1:8092:8092"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -153,11 +174,21 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      PORTAL_PROXY_SECRET: ${PORTAL_PROXY_SECRET:-}
+      DOMAIN_AUTO_ENABLED: ${DOMAIN_AUTO_ENABLED:-false}
+      DOMAIN_ZONE_NAME: ${DOMAIN_ZONE_NAME:-}
       <<: *database
       DATABASE_USER: ${DATABASE_USER:-estude_api}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local_api_password}
       # Legacy override for existing deployments.
       MIGRATION_DATABASE_URL: ${PROVISIONER_DATABASE_URL:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_DNS_PROXIED: ${CLOUDFLARE_DNS_PROXIED:-true}
+      VERCEL_ACCESS_TOKEN: ${VERCEL_ACCESS_TOKEN:-}
+      VERCEL_PROJECT_ID: ${VERCEL_PROJECT_ID:-}
+      VERCEL_TEAM_ID: ${VERCEL_TEAM_ID:-}
+      VERCEL_CNAME_TARGET: ${VERCEL_CNAME_TARGET:-}
       MIGRATION_DATABASE_USER: ${MIGRATION_DATABASE_USER:-estude_owner}
       MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD:-${DATABASE_PASSWORD:-local_owner_password}}
     depends_on:

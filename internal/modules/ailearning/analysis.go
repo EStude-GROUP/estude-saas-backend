@@ -8,6 +8,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
@@ -19,6 +20,7 @@ import (
 	"time"
 )
 
+const maxAnalysisBacklog = 200
 const ClassAnalysis = "assessment.class-analysis.v1"
 const ClassAnalysisConsumer = "assessment.class-analysis.v1"
 
@@ -91,8 +93,9 @@ func (s *Service) Analysis(ctx context.Context, t tenancy.Tenant, p identity.Pri
 			if e = tx.Model(&classAnalysis{}).Where("status IN('QUEUED','PROCESSING')").Count(&pending).Error; e != nil {
 				return e
 			}
-			if pending >= 2 {
-				return &academic.Error{Status: 429, Message: "Trường đang có hai báo cáo chờ phân tích"}
+			// Reports wait their turn in the AI queue; this only stops an unbounded backlog.
+			if pending >= maxAnalysisBacklog {
+				return &academic.Error{Status: 429, Message: "Hàng đợi phân tích của trường đang đầy, vui lòng thử lại sau"}
 			}
 			encoded, _ := json.Marshal(snapshot)
 			row.ExamID = id
@@ -217,6 +220,14 @@ func (s *Service) HandleClassAnalysis(ctx context.Context, t tenancy.Tenant, eve
 	if e = s.RecoverAnalyses(ctx, t); e != nil {
 		return e
 	}
+	// Wait for a turn before claiming: when the school is busy the report stays QUEUED and the
+	// event is retried later, without spending one of its three attempts.
+	slot, e := s.Slot(ctx, t, row.TeacherID, "CLASS_ANALYSIS", aiqueue.Background, 3*time.Minute)
+	if e != nil {
+		return e
+	}
+	defer slot.Release()
+	ctx = aiqueue.WithHeld(ctx)
 	token := uuid.New()
 	var prompt string
 	e = s.within(ctx, t, row.principal(), "exams.submissions", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {

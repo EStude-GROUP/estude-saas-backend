@@ -233,7 +233,7 @@ func TestG03Academic(t *testing.T) {
 		_, e = file.Write(w.Body.Bytes())
 		must(t, e)
 		must(t, writer.Close())
-		req := httptest.NewRequest("POST", "http://admin."+a.Slug+".localhost/api/v1/subjects/import", &upload)
+		req := httptest.NewRequest("POST", "http://admin-"+a.Slug+".localhost/api/v1/subjects/import", &upload)
 		req.Header.Set("Content-Type", writer.FormDataContentType())
 		req.Header.Set("Authorization", "Bearer "+logins["admin"].AccessToken)
 		wrongExtension := httptest.NewRecorder()
