@@ -110,7 +110,7 @@ func TestG02Identity(t *testing.T) {
 				portal = parts[2]
 			}
 		}
-		req.Host = portal + "." + tenant.Slug + ".localhost"
+		req.Host = portal + "-" + tenant.Slug + ".localhost"
 		w := httptest.NewRecorder()
 		server.ServeHTTP(w, req)
 		return w
@@ -808,7 +808,7 @@ func TestG02Identity(t *testing.T) {
 		if err := store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Exec("DELETE FROM permission_policy_audits").Error }); err == nil {
 			t.Fatal("runtime erased policy audit")
 		}
-		req := httptest.NewRequest("GET", "http://teacher."+a.Slug+".localhost/api/v1/users", nil)
+		req := httptest.NewRequest("GET", "http://teacher-"+a.Slug+".localhost/api/v1/users", nil)
 		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
 		w := httptest.NewRecorder()
 		server.ServeHTTP(w, req)

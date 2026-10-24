@@ -122,7 +122,7 @@ func TestG05Assignments(t *testing.T) {
 		if actor != "admin" && actor != "" {
 			role = strings.ToLower(users[actor].Role)
 		}
-		r.Host = role + "." + tenant.Slug + ".localhost"
+		r.Host = role + "-" + tenant.Slug + ".localhost"
 		r.RemoteAddr = fmt.Sprintf("192.0.2.%d:3210", seq.Add(1)%250+1)
 		r.Header.Set("Content-Type", "application/json")
 		if actor != "" {

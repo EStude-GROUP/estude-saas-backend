@@ -148,7 +148,7 @@ func TestG03Academic(t *testing.T) {
 		if user, ok := users[actor]; ok {
 			portal = strings.ToLower(user.Role)
 		}
-		req.Host = portal + "." + tenant.Slug + ".localhost"
+		req.Host = portal + "-" + tenant.Slug + ".localhost"
 		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:4321", sequence.Add(1)%250+1)
 		req.Header.Set("Content-Type", contentType)
 		if actor != "" {
@@ -184,7 +184,7 @@ func TestG03Academic(t *testing.T) {
 	var class, classB academic.Class
 	var assignment academic.Assignment
 
-	t.Run("calendar_local_boundaries_unique_active_and_crud", func(t *testing.T) {
+	if !t.Run("calendar_local_boundaries_unique_active_and_crud", func(t *testing.T) {
 		call(t, "POST", "/academic-years", "admin", yearBody("2026–2027", "ACTIVE"), 201, &year)
 		if year.StartsAt.Format(time.RFC3339) != "2026-07-31T17:00:00Z" || year.EndsAt.Format(time.RFC3339) != "2027-07-31T17:00:00Z" {
 			t.Fatal("Vietnam date boundary wrong")
@@ -208,7 +208,11 @@ func TestG03Academic(t *testing.T) {
 		call(t, "DELETE", "/terms/"+tt[1].ID.String(), "admin", nil, 200, nil)
 		call(t, "POST", "/terms", "admin", map[string]any{"academicYearId": temp.ID, "name": "Học kỳ 2", "startsAt": "2027-01-01", "endsAt": "2027-05-31", "displayOrder": 2}, 201, nil)
 		call(t, "DELETE", "/academic-years/"+temp.ID.String(), "admin", nil, 200, nil)
-	})
+	}) {
+		// Later scenarios require the year and terms created above. Preserve the
+		// original failure instead of cascading into an empty-slice panic.
+		return
+	}
 	t.Run("subjects_thpt_components_and_atomic_import_effects", func(t *testing.T) {
 		call(t, "POST", "/subjects", "admin", map[string]any{"code": "TOAN-G03", "name": "Mathematics", "vietnameseName": "Toán học"}, 201, &subject)
 		call(t, "POST", "/subjects", "admin", map[string]any{"code": "VAN-G03", "name": "Ngữ văn"}, 201, &subjectB)

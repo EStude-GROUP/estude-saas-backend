@@ -138,7 +138,7 @@ func TestCourseWorkspace(t *testing.T) {
 		}
 		req := httptest.NewRequest(method, "http://school.localhost/api/v1"+path, bytes.NewReader(data))
 		role := strings.ToLower(ps[actor].User.Role)
-		req.Host = role + "." + tenant.Slug + ".localhost"
+		req.Host = role + "-" + tenant.Slug + ".localhost"
 		seq++
 		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:3000", seq%250+1)
 		req.Header.Set("Content-Type", "application/json")

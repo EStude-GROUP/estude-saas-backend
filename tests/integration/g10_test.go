@@ -215,7 +215,7 @@ func TestG10Learning(t *testing.T) {
 		if actor != "admin" && actor != "" {
 			role = strings.ToLower(users[actor].Role)
 		}
-		req.Host = role + "." + tenant.Slug + ".localhost"
+		req.Host = role + "-" + tenant.Slug + ".localhost"
 		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:3210", seq.Add(1)%250+1)
 		req.Header.Set("Content-Type", "application/json")
 		if key, ok := body.(g10Keyed); ok {

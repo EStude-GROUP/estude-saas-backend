@@ -110,7 +110,7 @@ func TestOnlineSessions(t *testing.T) {
 		t.Helper()
 		data, _ := json.Marshal(body)
 		r := httptest.NewRequest(method, "http://school.localhost/api/v1"+path, bytes.NewReader(data))
-		r.Host = strings.ToLower(ps[actor].User.Role) + "." + tenant.Slug + ".localhost"
+		r.Host = strings.ToLower(ps[actor].User.Role) + "-" + tenant.Slug + ".localhost"
 		r.RemoteAddr = "192.0.2.20:3000"
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Authorization", "Bearer "+tokens[actor])
