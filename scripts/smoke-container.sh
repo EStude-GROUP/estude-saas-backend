@@ -10,6 +10,7 @@ cleanup() {
 }
 test_tmp="$(mktemp -d)"
 trap cleanup EXIT
+trap 'echo "Container smoke test failed at line $LINENO" >&2' ERR
 docker compose -p "$test_project" -f compose.test.yml up -d --wait
 test_network="${test_project}_default"
 test_owner_url="postgres://estude_owner:local_owner_password@postgres:5432/estude_saas_test?sslmode=disable"
@@ -45,7 +46,7 @@ for attempt in {1..40}; do
   sleep 0.25
 done
 if [ "$test_ready" != true ]; then echo 'Container API failed readiness' >&2; exit 1; fi
-curl --fail --silent -H 'Host: admin.smoke-school.localhost' -H 'Content-Type: application/json' \
+curl --fail --silent --show-error -H 'Host: admin-smoke-school.localhost' -H 'Content-Type: application/json' \
   --data '{"accountName":"admin","password":"ContainerSmoke123!"}' \
   "http://${test_http_address}/api/v1/auth/admin/login" > "$test_tmp/login.json"
 # Assert the CLI, API and queue processes in the built image worked together.
@@ -63,12 +64,12 @@ if [ "$test_delivered" != true ]; then echo 'Container worker failed delivery' >
 test_runtime_user="$(docker image inspect "$test_image" --format '{{.Config.User}}')"
 if [ "$test_runtime_user" != 10001 ]; then echo 'Image runtime is not the expected unprivileged user' >&2; exit 1; fi
 test_control_address="$(docker port "$test_project-control" 8092/tcp)"
-curl --fail --silent -H 'Host: platform.localhost' -H 'Content-Type: application/json' --data '{"accountName":"smoke-operator","password":"OperatorSmoke123!"}' "http://${test_control_address}/api/platform/v1/login" > "$test_tmp/operator-login.json"
+curl --fail --silent --show-error -H 'Host: platform.localhost' -H 'Content-Type: application/json' --data '{"accountName":"smoke-operator","password":"OperatorSmoke123!"}' "http://${test_control_address}/api/platform/v1/login" > "$test_tmp/operator-login.json"
 test_control_token="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["data"]["accessToken"])' "$test_tmp/operator-login.json")"
 test_school_token="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["data"]["accessToken"])' "$test_tmp/login.json")"
-test_status="$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: admin.smoke-school.localhost' -H "Authorization: Bearer $test_control_token" "http://${test_http_address}/api/v1/auth/me")"
+test_status="$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: admin-smoke-school.localhost' -H "Authorization: Bearer $test_control_token" "http://${test_http_address}/api/v1/auth/me")"
 test "$test_status" = 401
 test_status="$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: platform.localhost' -H "Authorization: Bearer $test_school_token" "http://${test_control_address}/api/platform/v1/me")"
 test "$test_status" = 401
-curl --fail --silent "http://${test_http_address}/api/v1/health" > "$test_tmp/health.json"
+curl --fail --silent --show-error "http://${test_http_address}/api/v1/health" > "$test_tmp/health.json"
 echo 'PASS: container CLI, API, control API, scheduler, dispatcher, worker, notification, separate credentials and non-root runtime' 
