@@ -6,6 +6,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TenantQuota struct {
@@ -57,5 +58,16 @@ func (s *Service) SetTenantQuota(ctx context.Context, p Principal, id uuid.UUID,
 		}
 		plan, status, revision = subscription.PlanID, subscription.Status, subscription.ExpectedRevision
 	}
-	return s.DB.WithContext(ctx).Exec(`SELECT platform.console_set_quota_additions(?,?,?,?,?,?,?,?,?)`, id, in.Additional["ai_tokens"], in.Additional["email_messages"], in.Additional["storage_bytes"], in.ExpectedRevision, p.Session.ID, plan, status, revision).Error
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if subscription != nil {
+			var current Subscription
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("tenant_id=?", id).Take(&current).Error; err != nil {
+				return err
+			}
+			if err := validateManualSubscription(current, *subscription); err != nil {
+				return err
+			}
+		}
+		return tx.Exec(`SELECT platform.console_set_quota_additions(?,?,?,?,?,?,?,?,?)`, id, in.Additional["ai_tokens"], in.Additional["email_messages"], in.Additional["storage_bytes"], in.ExpectedRevision, p.Session.ID, plan, status, revision).Error
+	})
 }

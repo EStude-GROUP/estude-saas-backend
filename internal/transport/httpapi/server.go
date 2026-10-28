@@ -160,6 +160,8 @@ func HandleError(c *gin.Context, err error) {
 		Fail(c, 409, closureError.Error())
 	case errors.As(err, &academicError):
 		Fail(c, academicError.Status, academicError.Message)
+	case errors.Is(err, control.ErrManualPlanChange):
+		Fail(c, 403, control.ErrManualPlanChange.Error())
 	case errors.Is(err, control.ErrAuth):
 		Fail(c, 401, "Phiên quản trị không hợp lệ")
 	case errors.Is(err, storage.ErrPublicAccess):
@@ -178,6 +180,8 @@ func HandleError(c *gin.Context, err error) {
 			Fail(c, 409, "Thao tác trùng hoặc dữ liệu đã thay đổi")
 		case "40001":
 			Fail(c, 409, "Dữ liệu đã thay đổi; hãy tải lại")
+		case "P0103":
+			Fail(c, 409, "Mỗi trường chỉ được cấp tối đa 3 tài khoản quản trị, bao gồm tài khoản đang khóa")
 		case "P0101":
 			Fail(c, 422, "Hạn mức sau lưu không đủ cho lượng đã dùng hoặc đang giữ. Khi đổi gói, cần chờ tác vụ đang giữ hoàn tất.")
 		case "P0002":

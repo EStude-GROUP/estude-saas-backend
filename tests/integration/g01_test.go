@@ -118,6 +118,11 @@ func TestG01Platform(t *testing.T) {
 		var e error
 		plan, e = controlService.CreatePlan(ctx, operator, control.PlanInput{Code: "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8], Name: "G01 Test", Limits: map[string]int64{"ai_tokens": 3, "storage_bytes": 1048576, "email_messages": 100}, Features: map[string]bool{"ai": true}})
 		must(t, e)
+		if err := controlService.SetSubscription(ctx, operator, a.ID, control.SubscriptionInput{PlanID: plan.ID, Status: "ACTIVE", ExpectedRevision: 0}); !errors.Is(err, control.ErrManualPlanChange) {
+			t.Fatal("manual plan change accepted", err)
+		}
+		// Owner fixture assigns a plan; console may only change its status.
+		must(t, owner.Exec(`UPDATE platform.tenant_subscriptions SET plan_id=? WHERE tenant_id=?`, plan.ID, a.ID).Error)
 		must(t, controlService.SetSubscription(ctx, operator, a.ID, control.SubscriptionInput{PlanID: plan.ID, Status: "ACTIVE", ExpectedRevision: 0}))
 		if err := controlService.SetSubscription(ctx, operator, a.ID, control.SubscriptionInput{PlanID: plan.ID, Status: "SUSPENDED", ExpectedRevision: 0}); !errors.Is(err, saas.ErrConflict) {
 			t.Fatal("stale subscription accepted", err)

@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"github.com/jackc/pgx/v5/pgconn"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -191,6 +194,129 @@ func TestSaaSTenantAdminPasswords(t *testing.T) {
 	if n != 1 {
 		t.Fatal("reset audit missing or failed resets left an audit", n)
 	}
+
+	t.Run("directory_creation_status_and_three_admin_limit", func(t *testing.T) {
+		directoryPath := "/api/platform/v1/admin-accounts?limit=20&tenantId=" + a.ID.String()
+		check(call("GET", directoryPath, "", "", "platform.localhost", nil, platform), 401)
+		check(call("GET", directoryPath+"&status=BOGUS", operatorLogin.AccessToken, "", "platform.localhost", nil, platform), 400)
+		check(call("GET", directoryPath+"&offset=bad", operatorLogin.AccessToken, "", "platform.localhost", nil, platform), 400)
+		decodePage := func(rec *httptest.ResponseRecorder) control.AdminDirectoryPage {
+			t.Helper()
+			check(rec, 200)
+			var payload struct{ Data control.AdminDirectoryPage }
+			must(t, json.Unmarshal(rec.Body.Bytes(), &payload))
+			return payload.Data
+		}
+		page := decodePage(call("GET", directoryPath, operatorLogin.AccessToken, "", "platform.localhost", nil, platform))
+		if page.Total != 2 || len(page.Items) != 2 {
+			t.Fatal("directory did not isolate school", page)
+		}
+		for _, row := range page.Items {
+			if row.TenantID != a.ID || row.SchoolName != a.Name {
+				t.Fatal("incorrect school projection", row)
+			}
+		}
+		if strings.Contains(rec.Body.String(), "passwordHash") {
+			t.Fatal("credential leak")
+		}
+		empty := decodePage(call("GET", directoryPath+"&q="+url.QueryEscape("' UNION SELECT"), operatorLogin.AccessToken, "", "platform.localhost", nil, platform))
+		if empty.Total != 0 {
+			t.Fatal("literal search matched unrelated accounts")
+		}
+		matches := decodePage(call("GET", directoryPath+"&q=extra.admin", operatorLogin.AccessToken, "", "platform.localhost", nil, platform))
+		if matches.Total != 1 || matches.Items[0].ID != extra.ID {
+			t.Fatal("directory search failed")
+		}
+		createInput := control.CreateTenantAdminInput{FullName: "Third Admin", AccountName: "third.admin", NewPassword: password, ConfirmNewPassword: password}
+		check(call("POST", path, "", origin, "platform.localhost", createInput, platform), 401)
+		check(call("POST", path, operatorLogin.AccessToken, "http://evil.test", "platform.localhost", createInput, platform), 403)
+		var wg sync.WaitGroup
+		results := make(chan error, 4)
+		for i := 0; i < 4; i++ {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				in := createInput
+				in.AccountName = fmt.Sprintf("third.admin.%d", i)
+				_, err := svc.CreateTenantAdmin(ctx, operator, a.ID, in)
+				results <- err
+			}(i)
+		}
+		wg.Wait()
+		close(results)
+		accepted := 0
+		for err := range results {
+			if err == nil {
+				accepted++
+			} else {
+				var pg *pgconn.PgError
+				if !errors.As(err, &pg) || pg.Code != "P0103" {
+					t.Fatal("unexpected create error", err)
+				}
+			}
+		}
+		if accepted != 1 {
+			t.Fatal("concurrent creates exceeded limit", accepted)
+		}
+		check(call("POST", path, operatorLogin.AccessToken, origin, "platform.localhost", createInput, platform), 409)
+		page = decodePage(call("GET", directoryPath, operatorLogin.AccessToken, "", "platform.localhost", nil, platform))
+		if page.Total != 3 {
+			t.Fatal("expected exactly three admins", page.Total)
+		}
+		// Promotions bypass the SaaS create endpoint but still obey the database cap.
+		err := store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Model(&identity.User{}).Where("id=?", teacher.ID).Update("role", "ADMIN").Error
+		})
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "P0103" {
+			t.Fatal("promotion bypassed limit", err)
+		}
+		// The narrow functions are unavailable to tenant runtime and need live SaaS sessions.
+		if err := ctl.Exec(`SELECT platform.console_set_admin_status(?,?,'ACTIVE','LOCKED',?)`, a.ID, extra.ID, uuid.New()).Error; err == nil {
+			t.Fatal("fabricated operator locked admin")
+		}
+		if err := store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Exec(`SELECT platform.console_set_admin_status(?,?,'ACTIVE','LOCKED',?)`, a.ID, extra.ID, operator.Session.ID).Error
+		}); err == nil {
+			t.Fatal("school runtime has SaaS status privileges")
+		}
+		statusPath := path + "/" + extra.ID.String() + "/status"
+		login, err := ids.Login(ctx, a, "admin", extra.AccountName, "SelfChanged123!", "lock-device", "")
+		must(t, err)
+		change := control.TenantAdminStatusInput{Status: "LOCKED", ExpectedStatus: "ACTIVE"}
+		check(call("PUT", statusPath, operatorLogin.AccessToken, "", "platform.localhost", change, platform), 403)
+		check(call("PUT", statusPath, operatorLogin.AccessToken, origin, "platform.localhost", change, platform), 200)
+		check(call("PUT", statusPath, operatorLogin.AccessToken, origin, "platform.localhost", change, platform), 409)
+		if _, err := ids.Authenticate(ctx, a, login.AccessToken); !errors.Is(err, identity.ErrSession) {
+			t.Fatal("locked session survived", err)
+		}
+		if _, err := ids.Refresh(ctx, a, "admin", login.RefreshToken); !errors.Is(err, identity.ErrSession) {
+			t.Fatal("locked refresh survived", err)
+		}
+		if _, err := ids.Login(ctx, a, "admin", extra.AccountName, "SelfChanged123!", "", ""); err == nil {
+			t.Fatal("locked account logged in")
+		}
+		check(call("POST", path, operatorLogin.AccessToken, origin, "platform.localhost", createInput, platform), 409)
+		check(call("PUT", path+"/"+otherLogin.User.ID.String()+"/status", operatorLogin.AccessToken, origin, "platform.localhost", change, platform), 404)
+		check(call("PUT", path+"/"+teacher.ID.String()+"/status", operatorLogin.AccessToken, origin, "platform.localhost", change, platform), 404)
+		locked := decodePage(call("GET", directoryPath+"&status=LOCKED", operatorLogin.AccessToken, "", "platform.localhost", nil, platform))
+		if locked.Total != 1 || locked.Items[0].ID != extra.ID {
+			t.Fatal("status filter wrong", locked)
+		}
+		change = control.TenantAdminStatusInput{Status: "ACTIVE", ExpectedStatus: "LOCKED"}
+		check(call("PUT", statusPath, operatorLogin.AccessToken, origin, "platform.localhost", change, platform), 200)
+		_, err = ids.Login(ctx, a, "admin", extra.AccountName, "SelfChanged123!", "", "")
+		must(t, err)
+		// Unlock never restores revoked refresh sessions.
+		if _, err := ids.Refresh(ctx, a, "admin", login.RefreshToken); !errors.Is(err, identity.ErrSession) {
+			t.Fatal("old refresh restored on unlock", err)
+		}
+		var auditCount int64
+		must(t, owner.Table("platform.operator_audits").Where("tenant_id=? AND action IN ('TENANT_ADMIN_CREATED','TENANT_ADMIN_STATUS:ACTIVE','TENANT_ADMIN_STATUS:LOCKED')", a.ID).Count(&auditCount).Error)
+		if auditCount != 3 {
+			t.Fatal("missing audits or failed writes audited", auditCount)
+		}
+	})
 	// Recovery remains possible for a suspended school and does not unlock it.
 	must(t, svc.SetTenantStatus(ctx, operator, a.ID, control.StatusInput{Status: "SUSPENDED", ExpectedStatus: "ACTIVE"}))
 	check(call("POST", path+"/"+extra.ID.String()+"/password", operatorLogin.AccessToken, origin, "platform.localhost", input, platform), 200)

@@ -14,6 +14,59 @@ import (
 )
 
 func (s *Server) consoleRoutes(g *gin.RouterGroup) {
+	g.GET("/admin-accounts", func(c *gin.Context) {
+		limit, err := strconv.Atoi(c.DefaultQuery("limit", "20"))
+		if err != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		offset, err := strconv.Atoi(c.DefaultQuery("offset", "0"))
+		if err != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		filter := control.AdminDirectoryFilter{Search: c.Query("q"), Status: c.Query("status"), Limit: limit, Offset: offset}
+		if value := c.Query("tenantId"); value != "" {
+			id, err := uuid.Parse(value)
+			if err != nil || id == uuid.Nil {
+				HandleError(c, saas.ErrInvalid)
+				return
+			}
+			filter.TenantID = &id
+		}
+		v, err := s.Control.AdminDirectory(c.Request.Context(), c.MustGet("operator").(control.Principal), filter)
+		replyResult(c, 200, v, err)
+	})
+	g.POST("/tenants/:tenantId/admin-accounts", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		var in control.CreateTenantAdminInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, err := s.Control.CreateTenantAdmin(c.Request.Context(), c.MustGet("operator").(control.Principal), id, in)
+		replyResult(c, 201, v, err)
+	})
+	g.PUT("/tenants/:tenantId/admin-accounts/:userId/status", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		user, err := uuid.Parse(c.Param("userId"))
+		if err != nil {
+			HandleError(c, saas.ErrInvalid)
+			return
+		}
+		var in control.TenantAdminStatusInput
+		if !Decode(c, &in) {
+			return
+		}
+		err = s.Control.SetTenantAdminStatus(c.Request.Context(), c.MustGet("operator").(control.Principal), id, user, in)
+		replyResult(c, 200, gin.H{}, err)
+	})
+
 	g.POST("/tenants/:tenantId/domains/sync", func(c *gin.Context) {
 		id, ok := consoleID(c)
 		if !ok {

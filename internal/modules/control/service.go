@@ -19,6 +19,7 @@ import (
 )
 
 var ErrAuth = errors.New("invalid platform session")
+var ErrManualPlanChange = errors.New("Không thể đổi gói trực tiếp trong cấu hình trường; vui lòng sử dụng quy trình đăng ký và thanh toán")
 
 const AccessTTL = 15 * time.Minute
 const SessionTTL = 7 * 24 * time.Hour
@@ -312,27 +313,30 @@ func (s *Service) SetSubscription(ctx context.Context, p Principal, tenant uuid.
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("tenant_id=?", tenant).Take(&sub).Error; err != nil {
 			return err
 		}
-		if sub.Revision != in.ExpectedRevision {
-			return saas.ErrConflict
+		if err := validateManualSubscription(sub, in); err != nil {
+			return err
 		}
 		var plan Plan
 		if err := tx.Where("id=? AND active", in.PlanID).Take(&plan).Error; err != nil {
 			return err
 		}
-		if sub.PlanID != in.PlanID {
-			var n int64
-			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=platform.quota_bucket(?::date,current_date)) AND (u.reserved>0 OR u.used>coalesce(platform.quota_limit(u.tenant_id,?,u.resource),0))`, tenant, sub.PeriodStart, in.PlanID).Scan(&n).Error; err != nil {
-				return err
-			}
-			if n > 0 {
-				return saas.ErrConflict
-			}
-		}
-		if err := tx.Model(&sub).Where("tenant_id=?", tenant).Updates(map[string]any{"plan_id": in.PlanID, "status": in.Status, "revision": sub.Revision + 1}).Error; err != nil {
+
+		if err := tx.Model(&sub).Where("tenant_id=?", tenant).Updates(map[string]any{"status": in.Status, "revision": sub.Revision + 1}).Error; err != nil {
 			return err
 		}
 		return audit(tx, p.Operator.ID, tenant, "SUBSCRIPTION_UPDATE")
 	})
+}
+
+// Manual console edits may change lifecycle status, never the purchased plan.
+func validateManualSubscription(current Subscription, in SubscriptionInput) error {
+	if current.Revision != in.ExpectedRevision {
+		return saas.ErrConflict
+	}
+	if current.PlanID != in.PlanID {
+		return ErrManualPlanChange
+	}
+	return nil
 }
 
 type SettingsInput struct {

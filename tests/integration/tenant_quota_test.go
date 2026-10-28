@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -179,7 +180,7 @@ func TestTenantQuota(t *testing.T) {
 		}
 	})
 
-	t.Run("combined_plan_and_addition_validates_final_configuration", func(t *testing.T) {
+	t.Run("combined_update_cannot_bypass_manual_plan_lock", func(t *testing.T) {
 		plan := uuid.New()
 		must(t, owner.Exec(`INSERT INTO platform.plans(id,code,name,active) VALUES(?,?,?,true)`, plan, "quota-"+suffix, "Quota fixture").Error)
 		for resource, limit := range base.Limits {
@@ -189,9 +190,16 @@ func TestTenantQuota(t *testing.T) {
 		must(t, err)
 		in := input(101, 3, 1025, 1)
 		in.Subscription = &control.SubscriptionInput{PlanID: plan, Status: "ACTIVE", ExpectedRevision: sub.Revision}
+		if err := svc.UpdateTenant(ctx, p, a.ID, in); !errors.Is(err, control.ErrManualPlanChange) {
+			t.Fatal("combined update changed plan", err)
+		}
+		if quota(a.ID).Revision != 1 {
+			t.Fatal("rejected plan update changed quota")
+		}
+		in.Subscription.PlanID = sub.PlanID
 		must(t, svc.UpdateTenant(ctx, p, a.ID, in))
 		q := quota(a.ID)
-		if q.Revision != 2 || q.Limits["ai_tokens"] != base.Limits["ai_tokens"]+100 {
+		if q.Revision != 2 || q.Limits["ai_tokens"] != base.Limits["ai_tokens"]+101 {
 			t.Fatalf("final configuration not applied: %+v", q)
 		}
 		// Without changing additions, the existing subscription endpoint also uses them.
@@ -261,6 +269,11 @@ func TestTenantQuota(t *testing.T) {
 		must(t, err)
 		in := input(100, 100, 100, 0)
 		in.Subscription = &control.SubscriptionInput{PlanID: empty, Status: "ACTIVE", ExpectedRevision: sub.Revision}
+		if err := svc.UpdateTenant(ctx, p, b.ID, in); !errors.Is(err, control.ErrManualPlanChange) {
+			t.Fatal("manual plan replacement accepted", err)
+		}
+		// Owner fixture installs a plan without resources.
+		must(t, owner.Exec(`UPDATE platform.tenant_subscriptions SET plan_id=? WHERE tenant_id=?`, empty, b.ID).Error)
 		must(t, svc.UpdateTenant(ctx, p, b.ID, in))
 		if _, err := reserve(b, "email_messages", 1, "missing-resource"); err == nil {
 			t.Fatal("addition introduced missing resource")
