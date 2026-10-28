@@ -42,6 +42,7 @@ Mỗi mutation dùng revision CAS, stale trả 409; kiểm lại phiên và quy�
 
 ## Native student SaaS authentication
 
+- `GET /api/v1/public/schools` runs on the ordinary school API host before tenant resolution and needs no auth. It accepts `q` (up to 100 characters, Vietnamese accent-insensitive name/slug search), `limit` (1–50, default 20), `offset` (0–100000) and `baseDomain` (default configured base domain). It returns `{items:[{id,slug,name,portalUrl,logoUrl}],hasMore,nextOffset}` inside the usual envelope. Only ACTIVE tenants with a registered current `student-<slug>.<baseDomain>` portal are listed. No control-plane settings or account data are exposed. Rate limit: 60 requests/minute/IP; no new DB migration. Clients must verify `/tenant` matches the chosen ID before login; listing alone does not guarantee DNS/HTTPS readiness.
 - `POST /auth/student/mobile/login` accepts the same `{accountName,password}` as student web login.
 - `POST /auth/student/mobile/refresh-token` accepts `{refreshToken}`.
 - Both return `{accessToken,refreshToken,refreshExpiresAt,user}` in the existing success envelope, set `Cache-Control: no-store`, and do not issue cookies. These routes only support STUDENT; tenant/portal resolve before authentication exactly as other school routes.

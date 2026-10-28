@@ -843,13 +843,29 @@ func TestG02Identity(t *testing.T) {
 		}
 		t.Logf("Imported 10000 accounts with audit/outbox in %s", time.Since(start))
 		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
-			for _, query := range []string{`SELECT count(*) FROM users WHERE account_name LIKE 'bulk.%'`, `SELECT count(*) FROM identity_audits a JOIN users u ON u.id=a.target_id WHERE u.account_name LIKE 'bulk.%' AND a.action='ACCOUNT_CREATED'`, `SELECT count(*) FROM outbox_events e JOIN users u ON u.id=e.aggregate_id WHERE u.account_name LIKE 'bulk.%' AND e.event_type='identity.user-created.v1'`} {
-				var n int64
-				if err := tx.Raw(query).Scan(&n).Error; err != nil {
+			// A freshly imported fixture may not have planner statistics yet. Read
+			// the three bounded sets separately, then verify every imported ID;
+			// this avoids a large join depending on autovacuum timing on CI.
+			var users []struct{ ID uuid.UUID }
+			if err := tx.Raw(`SELECT id FROM users WHERE account_name LIKE 'bulk.%'`).Scan(&users).Error; err != nil {
+				return err
+			}
+			if len(users) != 10000 {
+				return fmt.Errorf("incomplete atomic batch: %d accounts", len(users))
+			}
+			for _, query := range []string{`SELECT target_id AS id FROM identity_audits WHERE action='ACCOUNT_CREATED'`, `SELECT aggregate_id AS id FROM outbox_events WHERE event_type='identity.user-created.v1'`} {
+				var refs []struct{ ID uuid.UUID }
+				if err := tx.Raw(query).Scan(&refs).Error; err != nil {
 					return err
 				}
-				if n != 10000 {
-					return fmt.Errorf("incomplete atomic batch: %d", n)
+				counts := make(map[uuid.UUID]int, len(refs))
+				for _, ref := range refs {
+					counts[ref.ID]++
+				}
+				for _, user := range users {
+					if counts[user.ID] != 1 {
+						return fmt.Errorf("atomic batch account %s has %d references: %s", user.ID, counts[user.ID], query)
+					}
 				}
 			}
 			return nil

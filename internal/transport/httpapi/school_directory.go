@@ -76,7 +76,8 @@ func (s *Server) schoolDirectory(c *gin.Context) {
 		plain.WriteString(schoolSearch(string(r)))
 	}
 	for _, word := range strings.Fields(schoolSearch(query)) {
-		q = q.Where("regexp_replace(translate(lower(t.name || ' ' || t.slug), ?, ?), '[^a-z0-9]+', ' ', 'g') LIKE ?", vietnameseAccents, plain.String(), "%"+word+"%")
+		// Remove decomposed accents too: registry names may use either NFC or NFD.
+		q = q.Where("regexp_replace(regexp_replace(translate(lower(t.name || ' ' || t.slug), ?, ?), '[\u0300-\u036f]', '', 'g'), '[^a-z0-9]+', ' ', 'g') LIKE ?", vietnameseAccents, plain.String(), "%"+word+"%")
 	}
 	if err = q.Order("lower(t.name),t.id").Limit(limit + 1).Offset(offset).Scan(&rows).Error; err != nil {
 		HandleError(c, err)
