@@ -84,3 +84,12 @@ ESTUDE_TEST_RUN='TestCourseWorkspace|TestG0[3-9]|TestG12' bash scripts/test-g01.
 ```
 
 `TestCourseWorkspace` dùng PostgreSQL/Redis fixture cô lập với runtime role hạn chế, kiểm tra API quản lý, hai nhóm song song, dữ liệu nguồn và việc nâng cấp từ schema 016. Có kiểm tra giữ nguyên snapshot bài tập, cấp/rút quyền, giáo viên thay thế, tenant khác, sổ điểm riêng, recipients phát bài/đề/điểm danh và tiến độ. Bộ G03–G09/G12 đối soát hồi quy nghiệp vụ cũ. Không tạo dữ liệu kiểm thử trong database người dùng.
+
+
+## Kiểm tra trước khi lưu trữ (28/10/2026)
+
+Cả endpoint `/course-offerings/:id/archive` và lưu cấu hình với trạng thái ARCHIVED đều kiểm tra nguồn dữ liệu trong transaction giữ khóa học vụ. Chỉ kiểm môn đang thao tác: điểm danh chưa chốt, bài tập còn nhận bài/chưa trả kết quả, lượt thi/lịch thi/chấm thi/công bố, điểm/nhận xét nháp và nguồn điểm thiếu sổ cấu hình đều chặn lưu trữ. HTTP 409 có code `ACADEMIC_CLOSURE_BLOCKED`, `issues` chứa nguồn cụ thể và `errors` chứa mô tả hiển thị trong popup.
+
+Giữ CLOSED khi giáo viên còn hoàn tất chấm, trả điểm hoặc chốt điểm danh; ARCHIVED chỉ đọc. Nguồn thiếu cấu hình sổ điểm phải xử lý trước khi đóng môn, khi quyền cấu hình vẫn còn hiệu lực. Kiểm tra cùng khóa với writer học vụ để archive không chạy xuyên qua một lần ghi đang thực hiện. Học kỳ khóa vẫn giữ các quy tắc khóa hiện tại.
+
+Bộ chọn giáo viên và bộ chọn học sinh trong popup phụ huynh tải đủ các trang API tài khoản (100 người/trang, tối đa 4 request song song). Tìm kiếm hiện tại vì vậy dùng đầy đủ danh sách được cấp quyền, không bỏ người thứ 101. Lỗi tải trang bất kỳ không nhận tập dữ liệu một phần là danh sách đầy đủ.

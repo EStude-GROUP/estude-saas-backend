@@ -432,8 +432,16 @@ func (s *Service) History(ctx context.Context, t tenancy.Tenant, p identity.Prin
 	return out, e
 }
 func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
+	return closureValidator(tx, term, target, nil)
+}
+
+// Run under the exclusive academic gate; unrelated courses do not block archive.
+func CourseArchiveValidator(tx *gorm.DB, term, course uuid.UUID) error {
+	return closureValidator(tx, term, "LOCKED", &course)
+}
+func closureValidator(tx *gorm.DB, term uuid.UUID, target string, course *uuid.UUID) error {
 	rows := []Session{}
-	if e := tx.Where("term_id=? AND status<>'FINALIZED'", term).Order("id").Find(&rows).Error; e != nil {
+	if e := tx.Where("term_id=? AND status<>'FINALIZED'", term).Where("(?::uuid IS NULL OR course_offering_id=?)", course, course).Order("id").Find(&rows).Error; e != nil {
 		return e
 	}
 	sources := []any{}

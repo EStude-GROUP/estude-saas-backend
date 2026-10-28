@@ -17,6 +17,7 @@
         "create",
         "update",
         "status",
+        "reset_password",
         "import",
         "export"
       ]
@@ -299,6 +300,7 @@
     "manage": "Quản lý quyền",
     "enroll": "Ghi danh học sinh",
     "lifecycle": "Mở, đóng và lưu trữ",
+    "reset_password": "Đặt lại mật khẩu",
     "cancel": "Hủy buổi"
   },
   "defaultGroups": [
@@ -312,6 +314,7 @@
         "accounts.create",
         "accounts.update",
         "accounts.status",
+        "accounts.reset_password",
         "accounts.import",
         "accounts.export",
         "parent_links.read",

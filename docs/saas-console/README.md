@@ -78,6 +78,7 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | POST | /tenants | 202 và yêu cầu tạo trường |
 | GET | /provision-requests | Trạng thái 100 yêu cầu gần nhất |
 | GET | /tenants/:id | Metadata/domain |
+| PUT | /tenants/:id | Lưu nguyên tử profile/settings/subscription/status/renewal/quota cùng expectedRevision của từng phần |
 | GET | /tenants/:id/admin-accounts | Tài khoản ADMIN chưa xóa của trường; không trả hash |
 | POST | /tenants/:id/admin-accounts/:userId/password | Đổi mật khẩu admin trường, thu hồi mọi phiên cũ |
 | PUT | /tenants/:id/status | status + expectedStatus |
@@ -86,6 +87,7 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | GET/PUT | /tenants/:id/subscription | Gói và revision |
 | POST | /tenants/:id/subscription/renew | Gia hạn kỳ đã hết |
 | GET | /tenants/:id/usage?current=true | Kỳ hiện tại và storage tích lũy |
+| GET | /tenants/:id/quota | Phần bổ sung riêng, hạn mức hiệu lực và revision |
 | GET | /audits?tenantId= | Lịch sử quản trị |
 | GET | /tenants/:id/jobs?limit=20&offset=0 | Metadata job, không payload/PII |
 | POST | /tenants/:id/jobs/:eventId/replay | expectedDeadLetterAt + reason 10–500 ký tự, chỉ DEAD chưa ack |
@@ -95,6 +97,16 @@ POST /tenants nhận `slug`, `name`, `adminAccount`, `adminPassword`. Slug 3–5
 Đặt lại mật khẩu quản trị trường tại cửa sổ quản lý trường, mục **Tài khoản quản trị trường**. Body gồm `newPassword` và `confirmNewPassword`, không cần mật khẩu cũ. Chỉ phiên SaaS operator đang hoạt động được phép đặt lại; API kiểm tra user thuộc đúng trường, có role ADMIN và chưa xóa. Tài khoản/trường đang khóa vẫn đặt lại được mật khẩu, trạng thái khóa được giữ nguyên. Admin trường tự đổi mật khẩu tại **Cài đặt → Bảo mật & phiên đăng nhập**, bắt buộc mật khẩu hiện tại qua `PATCH /api/v1/auth/admin/change-password`. OTP reset của ADMIN trường trả 403 và hướng dẫn liên hệ SaaS; giáo viên, học sinh, phụ huynh giữ luồng hiện tại.
 
 Cần migration control `010_tenant_admin_password` trước khi chạy bản backend mới. Hàm SECURITY DEFINER chỉ cấp cho `estude_control`, không mở quyền đọc/ghi trực tiếp bảng users. Hash Argon2id được tạo trong backend; đổi mật khẩu, thu hồi access/refresh session, hủy OTP cũ và ghi audit (operator, trường, user) cùng một transaction. Không lưu mật khẩu hoặc hash vào audit.
+
+## Hạn mức bổ sung cho từng trường
+
+SaaS operator nhập phần **Bổ sung** trong mục **Mức sử dụng** cho AI tokens, email và dung lượng, rồi bấm **Lưu thay đổi**. Cột **Hạn mức sau lưu** hiển thị hạn mức của gói đang chọn cộng phần bổ sung. Dung lượng nhập theo MiB (1 MiB = 1.048.576 byte); API lưu byte nguyên. Các giá trị là tổng phần bổ sung của trường, không cộng lặp lại sau mỗi lần lưu. Nhập 0 để trở về hạn mức gói.
+
+Phần bổ sung áp dụng riêng cho trường, được giữ khi đổi gói/gia hạn và không sửa gói chung. AI/email tiếp tục tính theo các bucket tháng hiện có; dung lượng tích lũy. Bổ sung không cấp quyền AI hay tài nguyên mà gói không có. Backend áp dụng hạn mức hiệu lực cho mọi reservation, đổi gói và billing; trang thanh toán trường cũng hiển thị tổng hạn mức hiệu lực.
+
+`PUT /tenants/:id` nhận thêm `quota: {additional: {ai_tokens, email_messages, storage_bytes}, expectedRevision}`; phải đủ ba tài nguyên, mỗi giá trị nguyên trong khoảng 0–1.000.000.000.000. Khi cùng đổi subscription, kiểm tra trên gói và phần bổ sung sau lưu trong cùng transaction. Không được hạ hạn mức dưới tổng đã dùng + đang giữ (422); revision cũ trả 409. Trình duyệt giữ bản nháp để người dùng chỉnh lại hạn mức hoặc tải lại dữ liệu, không gửi lại một thay đổi đã lưu nếu chỉ lỗi refresh.
+
+Cần migration control **017_tenant_quota_additions.sql**, sau đó cập nhật các backend/worker dùng manifest mới và `estude-saas-admin`. Migration khởi tạo phần bổ sung 0 cho trường cũ và mới. Chỉ hàm console xác thực phiên operator được ghi; role runtime không có quyền ghi trực tiếp bảng bổ sung. Mỗi thay đổi ghi lịch sử trước/sau theo revision và audit `QUOTA_UPDATE`; lỗi ở phần khác của popup rollback cả quota và lịch sử.
 
 ## Logo nhận diện trường
 

@@ -16,3 +16,14 @@ Frontend giữ UI và API mặc định cũ. `NEXT_PUBLIC_BACKEND=go` bật bả
 Các thay đổi chủ đích so với source cũ: import nguyên tử toàn tệp để đáp ứng gate G00/G02; default password phải đạt cùng policy mật khẩu mạnh; đọc policy không âm thầm cấp lại quyền đã bị admin gỡ; ảnh đại diện không cache public một năm vì URL theo user có thể đổi/xóa; OTP challenge ID dùng UUID. Chi tiết và phạm vi tương thích ở [API.md](API.md).
 
 Chỉ dùng PostgreSQL/Redis/container tạm, S3 protocol fixture và email fixture. Không nhập MongoDB, không gửi email thật, không dùng credential provider thật, không triển khai production. Provider/TLS/load/restore và bàn giao đầy đủ các trang nhiều module tiếp tục ở G13.
+
+
+## Cấp lại mật khẩu khi không có email (28/10/2026)
+
+Admin trường mở **Tài khoản**, bấm biểu tượng chìa khóa ở tài khoản giáo viên/học sinh/phụ huynh, nhập mật khẩu tạm và xác nhận. Hủy hoặc đóng popup không ghi dữ liệu. Nhà trường xác minh người nhận và chuyển mật khẩu tạm cho đúng người qua kênh hỗ trợ đang sử dụng.
+
+`POST /api/v1/users/:id/password` nhận `{newPassword, confirmNewPassword}`. Chỉ ADMIN của đúng tenant có quyền `accounts.reset_password` được dùng; không đặt lại ADMIN qua endpoint này. Tài khoản đích đang khóa vẫn cấp lại được mật khẩu nhưng giữ nguyên khóa. Backend kiểm tra phiên/quyền hiện tại, giới hạn vai trò, tài khoản chưa xóa và quy tắc bảo vệ người có quyền quản lý phân quyền.
+
+Cùng transaction: lưu hash, thu hồi toàn bộ phiên, vô hiệu hóa OTP cũ, bật `password_reset_required` và ghi audit `ACCOUNT_PASSWORD_RESET`. Không trả/lưu mật khẩu vào audit hoặc log. Người nhận dùng mật khẩu tạm chỉ được vào bước đổi mật khẩu, kể cả PARENT; sau khi hoàn tất phải đăng nhập bằng mật khẩu riêng. Cờ khôi phục độc lập với thiết lập tùy chọn đổi mật khẩu lần đầu của trường, nên tắt thiết lập đó không bỏ qua bước khôi phục. Phụ huynh thông thường không bị bắt đổi mật khẩu khi chưa được admin cấp lại.
+
+Cần migration tenant **025_account_password_recovery.sql**, cập nhật backend/worker cùng manifest rồi frontend. Migration chỉ thêm cột mặc định false và quyền vào nhóm mặc định ADMIN; nhóm tùy chỉnh giữ nguyên. Chủ trường gán quyền mới cho nhóm ADMIN tùy chỉnh nếu cần. Vẫn dùng SaaS Console để khôi phục mật khẩu admin trường.

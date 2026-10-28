@@ -167,6 +167,18 @@ func (s *Server) consoleRoutes(g *gin.RouterGroup) {
 		}
 		Reply(c, 200, gin.H{"tenant": tenant, "domains": domains, "domainCleanup": cleanup})
 	})
+	g.GET("/tenants/:tenantId/quota", func(c *gin.Context) {
+		id, ok := consoleID(c)
+		if !ok {
+			return
+		}
+		quota, err := s.Control.TenantQuota(c.Request.Context(), id)
+		if err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, quota)
+	})
 	g.PUT("/tenants/:tenantId/status", func(c *gin.Context) {
 		id, ok := consoleID(c)
 		if !ok {

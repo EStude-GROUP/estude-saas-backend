@@ -13,7 +13,7 @@ import (
 // CompleteFirstLogin uses the authenticated session established with the issued
 // password. Email and mail delivery are not prerequisites for using an account.
 func (s *Service) CompleteFirstLogin(ctx context.Context, t tenancy.Tenant, portal string, p Principal, password, confirmation string) error {
-	if PortalRole(portal) != p.User.Role || !requiresFirstLogin(p.User.Role, true) {
+	if PortalRole(portal) != p.User.Role || !createRole(p.User.Role) {
 		return ErrForbidden
 	}
 	if password != confirmation || !security.ValidPassword(password) {
@@ -39,7 +39,7 @@ func (s *Service) CompleteFirstLogin(ctx context.Context, t tenancy.Tenant, port
 		}
 		now := time.Now().UTC()
 		if err := tx.Model(&User{}).Where("id=?", actor.User.ID).Updates(map[string]any{
-			"password_hash": hash, "must_change_password": false, "first_login_completed_at": now, "updated_at": now,
+			"password_hash": hash, "must_change_password": false, "password_reset_required": false, "first_login_completed_at": now, "updated_at": now,
 		}).Error; err != nil {
 			return err
 		}

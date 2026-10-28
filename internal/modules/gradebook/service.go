@@ -407,8 +407,16 @@ func (s *Service) viewTx(tx *gorm.DB, p identity.Principal, scope Scope) (map[st
 	return map[string]any{"schoolClass": c.Class, "subject": c.Subject, "term": c.Term, "year": c.Year, "book": book, "pendingGradeItemCount": pending, "requiredRegular": count, "items": itemViews, "students": students}, nil
 }
 func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
+	return closureValidator(tx, term, target, nil)
+}
+
+// Run under the exclusive academic gate; unrelated courses do not block archive.
+func CourseArchiveValidator(tx *gorm.DB, term, course uuid.UUID) error {
+	return closureValidator(tx, term, "LOCKED", &course)
+}
+func closureValidator(tx *gorm.DB, term uuid.UUID, target string, course *uuid.UUID) error {
 	var items []Item
-	if e := tx.Where("term_id=? AND EXISTS(SELECT 1 FROM student_grades g WHERE g.grade_item_id=grade_items.id AND g.publication_status='DRAFT')", term).Order("id").Find(&items).Error; e != nil {
+	if e := tx.Where("(?::uuid IS NULL OR course_offering_id=?)", course, course).Where("term_id=? AND EXISTS(SELECT 1 FROM student_grades g WHERE g.grade_item_id=grade_items.id AND g.publication_status='DRAFT')", term).Order("id").Find(&items).Error; e != nil {
 		return e
 	}
 	issues := []academic.ClosureIssue{}
@@ -418,7 +426,7 @@ func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
 	}
 	academic.AddClosureIssue(&issues, "GRADE_DRAFTS", "Điểm hoặc điều chỉnh điểm chưa công bố", sources)
 	var draftComments []Comment
-	if e := tx.Joins("JOIN gradebooks b ON b.id=gradebook_student_comments.gradebook_id").Where("b.term_id=? AND (published_comment IS NULL OR published_comment<>comment)", term).Find(&draftComments).Error; e != nil {
+	if e := tx.Joins("JOIN gradebooks b ON b.id=gradebook_student_comments.gradebook_id").Where("(?::uuid IS NULL OR b.course_offering_id=?)", course, course).Where("b.term_id=? AND (published_comment IS NULL OR published_comment<>comment)", term).Find(&draftComments).Error; e != nil {
 		return e
 	}
 	sources = []any{}
@@ -430,7 +438,7 @@ func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
 	if target == "LOCKED" {
 		items = nil
 		sources = []any{}
-		if e := tx.Where("term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", term).Order("id").Find(&items).Error; e != nil {
+		if e := tx.Where("(?::uuid IS NULL OR course_offering_id=?)", course, course).Where("term_id=? AND gradebook_id IS NULL AND status='PENDING_GRADEBOOK_CONFIGURATION'", term).Order("id").Find(&items).Error; e != nil {
 			return e
 		}
 		for _, i := range items {

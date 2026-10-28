@@ -542,7 +542,7 @@ func (s *Service) ChangePassword(ctx context.Context, t tenancy.Tenant, p Princi
 			return ErrInvalid
 		}
 		now := time.Now().UTC()
-		if err := tx.Model(&User{}).Where("id=?", actor.User.ID).Updates(map[string]any{"password_hash": hash, "must_change_password": false, "first_login_completed_at": now, "updated_at": now}).Error; err != nil {
+		if err := tx.Model(&User{}).Where("id=?", actor.User.ID).Updates(map[string]any{"password_hash": hash, "must_change_password": false, "password_reset_required": false, "first_login_completed_at": now, "updated_at": now}).Error; err != nil {
 			return err
 		}
 		if err := revokeAll(tx, actor.User.ID); err != nil {

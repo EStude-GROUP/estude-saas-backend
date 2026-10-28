@@ -2,6 +2,7 @@ package academic
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -86,7 +87,7 @@ func (s *Service) ConfigureCourse(ctx context.Context, t tenancy.Tenant, p ident
 			if action == "" {
 				return invalid("Trạng thái môn học không hợp lệ")
 			}
-			if err := transitionCourseTx(tx, actor, &row, action, "", at); err != nil {
+			if err := s.transitionCourseTx(tx, actor, &row, action, "", at); err != nil {
 				return err
 			}
 		}
@@ -213,7 +214,7 @@ func replaceCourseStudentsTx(tx *gorm.DB, actor identity.Principal, course Cours
 	return nil
 }
 
-func transitionCourseTx(tx *gorm.DB, actor identity.Principal, row *Course, action, reason string, at time.Time) error {
+func (s *Service) transitionCourseTx(tx *gorm.DB, actor identity.Principal, row *Course, action, reason string, at time.Time) error {
 	expected := map[string]string{"open": "DRAFT", "close": "OPEN", "archive": "CLOSED"}[action]
 	if expected == "" || row.Status != expected {
 		return conflict("Chuyển trạng thái lớp môn học không hợp lệ")
@@ -244,9 +245,41 @@ func transitionCourseTx(tx *gorm.DB, actor identity.Principal, row *Course, acti
 		row.Status = "OPEN"
 		row.OpenedAt = &at
 	} else if action == "close" {
+		// A missing book must be configured while planning is still allowed.
+		// Grading and attendance may otherwise be completed while CLOSED.
+		issues := []ClosureIssue{}
+		for _, check := range s.CourseArchiveValidators {
+			if err := check(tx, row.TermID, row.ID); err != nil {
+				var blocked *ClosureBlockers
+				if !errors.As(err, &blocked) {
+					return err
+				}
+				for _, issue := range blocked.Issues {
+					if issue.Code == "GRADEBOOK_CONFIGURATION" {
+						issues = append(issues, issue)
+					}
+				}
+			}
+		}
+		if err := ClosureResult(issues); err != nil {
+			return err
+		}
 		row.Status = "CLOSED"
 		row.ClosedAt = &at
 	} else {
+		issues := []ClosureIssue{}
+		for _, check := range s.CourseArchiveValidators {
+			if err := check(tx, row.TermID, row.ID); err != nil {
+				var blocked *ClosureBlockers
+				if !errors.As(err, &blocked) {
+					return err
+				}
+				issues = append(issues, blocked.Issues...)
+			}
+		}
+		if err := ClosureResult(issues); err != nil {
+			return err
+		}
 		row.Status = "ARCHIVED"
 		row.ArchivedAt = &at
 	}

@@ -17,10 +17,11 @@ type TenantUpdateInput struct {
 	Subscription *SubscriptionInput  `json:"subscription"`
 	Status       *StatusInput        `json:"status"`
 	Renewal      *RenewInput         `json:"renewal"`
+	Quota        *TenantQuotaInput   `json:"quota"`
 }
 
 func (s *Service) UpdateTenant(ctx context.Context, p Principal, id uuid.UUID, in TenantUpdateInput) error {
-	if id == uuid.Nil || (in.Profile == nil && in.Settings == nil && in.Subscription == nil && in.Status == nil && in.Renewal == nil) {
+	if id == uuid.Nil || (in.Profile == nil && in.Settings == nil && in.Subscription == nil && in.Status == nil && in.Renewal == nil && in.Quota == nil) {
 		return saas.ErrInvalid
 	}
 	if in.Renewal != nil && in.Subscription != nil && (in.Subscription.Status != "ACTIVE" || in.Subscription.ExpectedRevision != in.Renewal.ExpectedRevision) {
@@ -73,7 +74,11 @@ func (s *Service) UpdateTenant(ctx context.Context, p Principal, id uuid.UUID, i
 				return err
 			}
 		}
-		if in.Subscription != nil {
+		if in.Quota != nil {
+			if err := scoped.SetTenantQuota(ctx, p, id, *in.Quota, in.Subscription); err != nil {
+				return err
+			}
+		} else if in.Subscription != nil {
 			if err := scoped.SetSubscription(ctx, p, id, *in.Subscription); err != nil {
 				return err
 			}

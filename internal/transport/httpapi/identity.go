@@ -39,6 +39,17 @@ func (s *Server) identityRoutes(api, protected *gin.RouterGroup) {
 	protected.POST("/users", Require("accounts.create"), s.createUser)
 	protected.GET("/users", Require("accounts.read"), s.listUsers)
 	protected.GET("/users/:id", Require("accounts.read"), s.getUser)
+	protected.POST("/users/:id/password", Require("accounts.reset_password"), func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		var in identity.ResetAccountPasswordInput
+		if !Decode(c, &in) {
+			return
+		}
+		replyResult(c, 200, gin.H{}, s.Identity.ResetAccountPassword(c.Request.Context(), resolved(c).Tenant, principal(c), id, in))
+	})
 	protected.PATCH("/users/:id", Require("accounts.update"), s.updateUser)
 	protected.PATCH("/users/:id/status", Require("accounts.status"), s.updateUser)
 	protected.PATCH("/users/:id/role", Require("authorization.manage"), s.updateUser)

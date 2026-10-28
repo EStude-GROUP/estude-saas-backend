@@ -321,7 +321,7 @@ func (s *Service) SetSubscription(ctx context.Context, p Principal, tenant uuid.
 		}
 		if sub.PlanID != in.PlanID {
 			var n int64
-			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u LEFT JOIN platform.plan_limits l ON l.plan_id=? AND l.resource=u.resource WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=platform.quota_bucket(?::date,current_date)) AND (u.reserved>0 OR u.used>coalesce(l.max_amount,0))`, in.PlanID, tenant, sub.PeriodStart).Scan(&n).Error; err != nil {
+			if err := tx.Raw(`SELECT count(*) FROM platform.quota_usage u WHERE u.tenant_id=? AND (u.resource='storage_bytes' OR u.period_start=platform.quota_bucket(?::date,current_date)) AND (u.reserved>0 OR u.used>coalesce(platform.quota_limit(u.tenant_id,?,u.resource),0))`, tenant, sub.PeriodStart, in.PlanID).Scan(&n).Error; err != nil {
 				return err
 			}
 			if n > 0 {

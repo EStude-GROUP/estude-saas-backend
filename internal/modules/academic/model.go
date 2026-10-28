@@ -161,8 +161,9 @@ func (Settings) TableName() string { return "system_parent_link_settings" }
 // before enabling their writes. Checks run under the SAME exclusive gate and tx.
 type ClosureValidator func(*gorm.DB, uuid.UUID, string) error
 type Service struct {
-	Store             *tenancy.Store
-	ClosureValidators []ClosureValidator
+	Store                   *tenancy.Store
+	ClosureValidators       []ClosureValidator
+	CourseArchiveValidators []func(*gorm.DB, uuid.UUID, uuid.UUID) error
 }
 
 // A tenant-local module gate deliberately serializes academic mutations in G03.

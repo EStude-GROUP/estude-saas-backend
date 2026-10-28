@@ -319,8 +319,16 @@ func ActivityGuard(tx *gorm.DB, lessons []uuid.UUID, action string) error {
 	return unsettled(tx, ids)
 }
 func ClosureValidator(tx *gorm.DB, term uuid.UUID, target string) error {
+	return closureValidator(tx, term, target, nil)
+}
+
+// Run under the exclusive academic gate; unrelated courses do not block archive.
+func CourseArchiveValidator(tx *gorm.DB, term, course uuid.UUID) error {
+	return closureValidator(tx, term, "LOCKED", &course)
+}
+func closureValidator(tx *gorm.DB, term uuid.UUID, target string, course *uuid.UUID) error {
 	var rows []Assignment
-	if e := tx.Where("term_id=? AND deleted_at IS NULL", term).Order("id").Find(&rows).Error; e != nil {
+	if e := tx.Where("term_id=? AND deleted_at IS NULL", term).Where("(?::uuid IS NULL OR course_offering_id=?)", course, course).Order("id").Find(&rows).Error; e != nil {
 		return e
 	}
 	issues := []academic.ClosureIssue{}

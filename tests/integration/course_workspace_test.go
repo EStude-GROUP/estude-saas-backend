@@ -431,7 +431,8 @@ func TestCourseWorkspace(t *testing.T) {
 		}
 		request("POST", path+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID}, 200, nil)
 		request("POST", path+"/close", "admin", uuid.Nil, map[string]any{}, 200, nil)
-		request("POST", path+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		// The open attendance session must be settled before this workspace can be archived.
+		request("POST", path+"/archive", "admin", uuid.Nil, map[string]any{}, 409, nil)
 	})
 	t.Run("primary_replacement_and_closed_course_revoke_new_learning", func(t *testing.T) {
 		request("POST", firstPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID}, 200, nil)
@@ -444,8 +445,15 @@ func TestCourseWorkspace(t *testing.T) {
 		if len(history) != 2 || (history[0].ID != first.ID && history[1].ID != first.ID) || (history[0].ID != calendarCourseID && history[1].ID != calendarCourseID) {
 			t.Fatal(history)
 		}
-		request("POST", firstPath+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)
-		request("POST", firstPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID}, 409, nil)
+		// This workspace still has unsettled activities; CLOSED preserves grading.
+		request("POST", firstPath+"/archive", "admin", uuid.Nil, map[string]any{}, 409, nil)
+		empty := create("ARCHIVE_EMPTY", "MANUAL")
+		emptyPath := "/course-offerings/" + empty.ID.String()
+		request("POST", emptyPath+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		request("POST", emptyPath+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", emptyPath+"/close", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", emptyPath+"/archive", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		request("POST", emptyPath+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID}, 409, nil)
 	})
 	t.Run("class_roster_snapshots_join_leave_history_and_tenant_isolation", func(t *testing.T) {
 		c := create("ALL", "CLASS_ROSTER")

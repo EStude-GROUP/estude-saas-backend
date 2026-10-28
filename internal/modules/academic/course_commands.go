@@ -332,7 +332,7 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 				err = courseAuditTx(tx, actor, id, "STUDENT_ENROLLED", "", nil, next)
 			}
 		case "open", "close", "archive":
-			err = transitionCourseTx(tx, actor, &row, action, in.Reason, at)
+			err = s.transitionCourseTx(tx, actor, &row, action, in.Reason, at)
 		}
 		if err != nil {
 			return err

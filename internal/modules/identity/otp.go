@@ -264,7 +264,7 @@ func (s *Service) ConfirmOTP(ctx context.Context, t tenancy.Tenant, portal strin
 			return nil
 		}
 		now := time.Now().UTC()
-		changes := map[string]any{"password_hash": hash, "updated_at": now, "email_verified_at": now}
+		changes := map[string]any{"password_hash": hash, "updated_at": now, "email_verified_at": now, "password_reset_required": false}
 		if purpose == "FIRST_LOGIN" {
 			changes["email"] = email
 			changes["must_change_password"] = false

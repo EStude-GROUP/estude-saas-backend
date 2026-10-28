@@ -48,6 +48,7 @@ type User struct {
 	Grade                   *string    `json:"grade"`
 	Keyword                 string     `json:"keyword"`
 	AvatarObjectID          *uuid.UUID `json:"-"`
+	PasswordResetRequired   bool       `json:"-"`
 	MustChangePassword      bool       `json:"-"`
 	RequiresFirstLoginSetup bool       `json:"requiresFirstLoginSetup" gorm:"-"`
 	EmailVerifiedAt         *time.Time `json:"emailVerifiedAt"`
@@ -66,9 +67,13 @@ type User struct {
 }
 
 func (u *User) AfterFind(*gorm.DB) error {
-	u.RequiresFirstLoginSetup = requiresFirstLogin(u.Role, u.MustChangePassword)
+	u.RequiresFirstLoginSetup = requiresAccountSetup(*u)
 	u.AssignedClasses = []any{}
 	return nil
+}
+
+func requiresAccountSetup(u User) bool {
+	return requiresFirstLogin(u.Role, u.MustChangePassword) || createRole(u.Role) && u.PasswordResetRequired
 }
 
 func requiresFirstLogin(role string, mustChange bool) bool {

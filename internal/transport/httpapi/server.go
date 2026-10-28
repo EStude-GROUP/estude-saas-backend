@@ -84,7 +84,7 @@ func Reply(c *gin.Context, status int, data any) {
 }
 
 func Fail(c *gin.Context, status int, message string) {
-	codes := map[int]string{400: "VALIDATION_FAILED", 401: "AUTH_REQUIRED", 403: "FORBIDDEN", 404: "RESOURCE_UNAVAILABLE", 409: "REVISION_CONFLICT", 413: "PAYLOAD_TOO_LARGE", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR", 503: "DEPENDENCY_UNAVAILABLE"}
+	codes := map[int]string{400: "VALIDATION_FAILED", 401: "AUTH_REQUIRED", 403: "FORBIDDEN", 404: "RESOURCE_UNAVAILABLE", 409: "REVISION_CONFLICT", 413: "PAYLOAD_TOO_LARGE", 422: "BUSINESS_RULE_FAILED", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR", 503: "DEPENDENCY_UNAVAILABLE"}
 	code := codes[status]
 	if code == "" {
 		code = "INTERNAL_ERROR"
@@ -92,7 +92,12 @@ func Fail(c *gin.Context, status int, message string) {
 	if override := c.GetString("error_code"); override != "" {
 		code = override
 	}
-	c.AbortWithStatusJSON(status, gin.H{"success": false, "statusCode": status, "message": message, "errors": []string{}, "path": c.Request.URL.Path, "requestId": c.GetString("request_id"), "code": code, "timestamp": time.Now().UTC().Format(time.RFC3339Nano)})
+	body := gin.H{"success": false, "statusCode": status, "message": message, "errors": []string{}, "path": c.Request.URL.Path, "requestId": c.GetString("request_id"), "code": code, "timestamp": time.Now().UTC().Format(time.RFC3339Nano)}
+	if issues, ok := c.Get("closure_issues"); ok {
+		body["issues"] = issues
+		body["errors"] = c.GetStringSlice("closure_details")
+	}
+	c.AbortWithStatusJSON(status, body)
 }
 
 // busyMessage tells the user where they are in the AI line and that the place is kept.
@@ -106,6 +111,7 @@ func busyMessage(b *aiqueue.BusyError) string {
 func HandleError(c *gin.Context, err error) {
 	var pg *pgconn.PgError
 	var academicError *academic.Error
+	var closureError *academic.ClosureBlockers
 	var contentError *content.Error
 	var aiError *ai.Error
 	var busy *aiqueue.BusyError
@@ -135,6 +141,23 @@ func HandleError(c *gin.Context, err error) {
 		Fail(c, status, message)
 	case errors.As(err, &contentError):
 		Fail(c, contentError.Status, contentError.Message)
+	case errors.As(err, &closureError):
+		c.Set("closure_issues", closureError.Issues)
+		details := []string{}
+		for _, issue := range closureError.Issues {
+			for index, source := range issue.Sources {
+				if index >= 10 {
+					details = append(details, fmt.Sprintf("%s: còn %d mục khác", issue.Message, len(issue.Sources)-10))
+					break
+				}
+				if row, ok := source.(map[string]any); ok {
+					details = append(details, fmt.Sprintf("%s: %v", issue.Message, row["title"]))
+				}
+			}
+		}
+		c.Set("closure_details", details)
+		c.Set("error_code", "ACADEMIC_CLOSURE_BLOCKED")
+		Fail(c, 409, closureError.Error())
 	case errors.As(err, &academicError):
 		Fail(c, academicError.Status, academicError.Message)
 	case errors.Is(err, control.ErrAuth):
@@ -155,6 +178,8 @@ func HandleError(c *gin.Context, err error) {
 			Fail(c, 409, "Thao tác trùng hoặc dữ liệu đã thay đổi")
 		case "40001":
 			Fail(c, 409, "Dữ liệu đã thay đổi; hãy tải lại")
+		case "P0101":
+			Fail(c, 422, "Hạn mức sau lưu không đủ cho lượng đã dùng hoặc đang giữ. Khi đổi gói, cần chờ tác vụ đang giữ hoàn tất.")
 		case "P0002":
 			Fail(c, 404, "Tài nguyên không khả dụng")
 		case "23503":
@@ -269,6 +294,7 @@ func (s *Server) Router() *gin.Engine {
 		r.NoRoute(func(c *gin.Context) { Fail(c, 404, "Không tìm thấy API") })
 		return r
 	}
+	r.GET("/api/v1/public/schools", s.publicLimit(60, 60, "school-directory"), s.schoolDirectory)
 	r.GET("/api/v1/health", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 		defer cancel()
@@ -306,6 +332,8 @@ func (s *Server) Router() *gin.Engine {
 	})
 	api.POST("/auth/:portal/login", s.rateLimit(5, "login"), s.login)
 	api.POST("/auth/:portal/refresh-token", s.refresh)
+	api.POST("/auth/:portal/mobile/login", s.rateLimit(5, "login"), s.mobileLogin)
+	api.POST("/auth/:portal/mobile/refresh-token", s.mobileRefresh)
 	protected := api.Group("", s.authenticate())
 	protected.Use(func(c *gin.Context) {
 		raw := c.GetHeader("X-Course-Offering-ID")
@@ -354,6 +382,7 @@ func (s *Server) Router() *gin.Engine {
 	}
 	s.Content.ActivityGuards = append(s.Content.ActivityGuards, assignments.ActivityGuard)
 	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, assignments.ClosureValidator)
+	s.Academic.CourseArchiveValidators = append(s.Academic.CourseArchiveValidators, assignments.CourseArchiveValidator)
 	s.assignmentRoutes(protected)
 	if s.QuestionBank == nil {
 		s.QuestionBank = &questionbank.Service{Store: s.Tenants, Storage: s.Storage}
@@ -364,6 +393,7 @@ func (s *Server) Router() *gin.Engine {
 	}
 	s.Content.ActivityGuards = append(s.Content.ActivityGuards, exams.ActivityGuard)
 	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, exams.ClosureValidator)
+	s.Academic.CourseArchiveValidators = append(s.Academic.CourseArchiveValidators, exams.CourseArchiveValidator)
 	if s.Gradebook == nil {
 		s.Gradebook = &gradebook.Service{Store: s.Tenants}
 	}
@@ -386,6 +416,7 @@ func (s *Server) Router() *gin.Engine {
 		return identity.ErrInvalid
 	}
 	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, gradebook.ClosureValidator)
+	s.Academic.CourseArchiveValidators = append(s.Academic.CourseArchiveValidators, gradebook.CourseArchiveValidator)
 	if s.Progress == nil {
 		s.Progress = &progress.Service{Store: s.Tenants}
 	}
@@ -399,6 +430,7 @@ func (s *Server) Router() *gin.Engine {
 		s.Notifications = &notifications.Service{Store: s.Tenants}
 	}
 	s.Academic.ClosureValidators = append(s.Academic.ClosureValidators, attendance.ClosureValidator)
+	s.Academic.CourseArchiveValidators = append(s.Academic.CourseArchiveValidators, attendance.CourseArchiveValidator)
 	if s.OnlineSessions == nil {
 		s.OnlineSessions = &onlinesessions.Service{Store: s.Tenants}
 	}
@@ -499,7 +531,7 @@ func (s *Server) authenticate() gin.HandlerFunc {
 		if p.User.RequiresFirstLoginSetup {
 			allowed := map[string]bool{"/api/v1/auth/me": true, "/api/v1/auth/sessions": true, "/api/v1/auth/:portal/logout": true, "/api/v1/auth/:portal/logout-all": true, "/api/v1/auth/:portal/sessions/:sessionId": true, "/api/v1/auth/:portal/first-login/request-otp": true, "/api/v1/auth/:portal/first-login/complete": true}
 			if !allowed[c.FullPath()] {
-				Fail(c, 403, "Cần hoàn tất xác thực email và đổi mật khẩu lần đầu")
+				Fail(c, 403, "Cần đổi mật khẩu để tiếp tục sử dụng tài khoản")
 				return
 			}
 		}

@@ -751,7 +751,7 @@ func (s *Service) Overview(ctx context.Context, tenant uuid.UUID) (Overview, err
 		Resource  string
 		MaxAmount int64
 	}
-	if err := s.DB.WithContext(ctx).Raw(`SELECT resource,max_amount FROM platform.plan_limits WHERE plan_id=?`, sub.PlanID).Scan(&limitRows).Error; err != nil {
+	if err := s.DB.WithContext(ctx).Raw(`SELECT resource,platform.quota_limit(?,plan_id,resource) AS max_amount FROM platform.plan_limits WHERE plan_id=?`, tenant, sub.PlanID).Scan(&limitRows).Error; err != nil {
 		return out, err
 	}
 	for _, l := range limitRows {

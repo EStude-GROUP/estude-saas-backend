@@ -39,3 +39,11 @@ Account editor thiếu `authorization.manage` không được sửa/khóa manage
 `POST /permissions/groups` nhận revision bắt buộc, id? UUID, name, category, permissions (unique, tối đa 200). Group tối đa 200, tên unique không phân biệt hoa thường; quyền phải có trong catalog, write thêm read khi feature có read. `DELETE /permissions/groups/:id` nhận `{revision}`; cấm xóa nhóm mặc định/đang được gán. `PATCH /permissions/users/:id` nhận `{revision,groupIds?}`: null/omitted phục hồi mặc định, [] gán không quyền, các nhóm còn lại hợp quyền duy nhất. Không tự cấp lại quyền mặc định trên GET.
 
 Mỗi mutation dùng revision CAS, stale trả 409; kiểm lại phiên và quyền actor dưới tenant lock, bảo vệ actor không mất `authorization.manage`. Policy, audit, revision và notification tới tài khoản ACTIVE bị ảnh hưởng cùng commit; `automaticNotification.delivered=true` nghĩa đã ghi notification trong DB, chưa có realtime G09. Không gán quyền quản lý chỉ vì role ADMIN.
+
+## Native student SaaS authentication
+
+- `POST /auth/student/mobile/login` accepts the same `{accountName,password}` as student web login.
+- `POST /auth/student/mobile/refresh-token` accepts `{refreshToken}`.
+- Both return `{accessToken,refreshToken,refreshExpiresAt,user}` in the existing success envelope, set `Cache-Control: no-store`, and do not issue cookies. These routes only support STUDENT; tenant/portal resolve before authentication exactly as other school routes.
+- Native clients keep rotating refresh credentials in device secure storage scoped to the verified tenant. The same identity service enforces absolute session expiry, replay revocation, account status and tenant isolation. Existing web endpoints continue using HttpOnly cookies and never return refresh credentials in JSON.
+- Logout, session/device revocation and first-login completion retain existing endpoints. Mandatory setup can submit `{newPassword,confirmNewPassword}` without an OTP or email. No new DB migration is needed for native transport.

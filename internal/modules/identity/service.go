@@ -67,7 +67,7 @@ func (s *Service) Login(ctx context.Context, tenant tenancy.Tenant, portal, acco
 		if err != nil {
 			return err
 		}
-		user.RequiresFirstLoginSetup = requiresFirstLogin(user.Role, user.MustChangePassword)
+		user.RequiresFirstLoginSetup = requiresAccountSetup(user)
 		user.AssignedClasses = []any{}
 		if err := s.hydrate(tx, &user); err != nil {
 			return err
@@ -133,7 +133,7 @@ func (s *Service) Refresh(ctx context.Context, tenant tenancy.Tenant, portal, to
 		if err != nil {
 			return err
 		}
-		user.RequiresFirstLoginSetup = requiresFirstLogin(user.Role, user.MustChangePassword)
+		user.RequiresFirstLoginSetup = requiresAccountSetup(user)
 		user.AssignedClasses = []any{}
 		if err := s.hydrate(tx, &user); err != nil {
 			return err
