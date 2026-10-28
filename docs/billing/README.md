@@ -18,7 +18,27 @@ migration `migrations/control/012_billing.sql`, route `internal/transport/httpap
    và proxy `/api/platform/v1/*` tới control API (`CONTROL_API_URL`).
 6. Đặt `TRUSTED_PROXY_CIDRS` chứa địa chỉ proxy phía trước control API để giới hạn tốc độ theo IP thật của khách.
 
+Khi bật `DOMAIN_AUTO_ENABLED=true`, trường mới sau thanh toán và trường tạo từ console dùng
+`DOMAIN_ZONE_NAME` làm tên miền gốc (ví dụ `estude.io.vn`), kể cả khi `BASE_DOMAIN` hoặc mặc định
+đã lưu còn là `saas.estude.io.vn`. Địa chỉ sinh ra có dạng `admin-<slug>.estude.io.vn`.
+Local với tên miền gốc `localhost` vẫn giữ nguyên. Trường đã tạo trước đó cần chuyển địa chỉ
+trong console; đổi cấu hình không tự chuyển các địa chỉ đang sử dụng.
+
 ## 2. Biến môi trường
+
+### Tra cứu khi khách đã đóng trang thanh toán
+
+Trang công khai `/orders/lookup` cho phép nhập **email hoặc số điện thoại đặt hàng**, không yêu cầu mã đơn hay OTP.
+Danh sách chỉ có thông tin giao dịch, không chứa thông tin liên hệ, tài khoản hoặc mật khẩu.
+Khách chọn đơn để quay lại `/payment/result`: đơn đã trả tiền và chưa thiết lập sẽ mở form thông tin trường;
+đơn đã tạo trường sẽ hiện link đăng nhập khi domain sẵn sàng. Đơn chưa trả tiền vẫn phải được PayOS xác nhận.
+
+Deploy backend kèm migration `019_billing_lookup.sql`, sau đó deploy `estude-saas-admin`.
+Control API ký quyền mở lại riêng cho từng đơn, có hạn 24 giờ, bằng khoá máy chủ hiện có;
+link PayOS và các tab đang mở trước đó vẫn dùng được. Không cần thêm biến môi trường.
+Hai endpoint `POST /api/platform/v1/public/billing/orders/lookup` (`contact`, `page`) và
+`POST /api/platform/v1/public/billing/orders/:code/resume` (`contact`) giới hạn tần suất theo IP;
+email/SĐT nằm trong request body, không nằm trên URL.
 
 | Biến | Dịch vụ | Ý nghĩa |
 |---|---|---|

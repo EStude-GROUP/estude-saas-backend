@@ -121,8 +121,27 @@ func TestDomainAutomation(t *testing.T) {
 		t.Setenv("DOMAIN_ZONE_NAME", " Example.Test. ")
 		settings, err = op.DomainSettings(ctx)
 		must(t, err)
-		if settings.BaseDomain != "saas.example.test" || settings.AutomationBaseDomain != "example.test" || !settings.AutomationEnabled {
+		if settings.BaseDomain != "example.test" || settings.AutomationBaseDomain != "example.test" || !settings.AutomationEnabled {
 			t.Fatalf("managed zone must be independent of the old default: %+v", settings)
+		}
+		request, err := op.RequestTenant(ctx, principal, control.ProvisionInput{Slug: "new-" + suffix, Name: "New managed school", AdminAccount: "admin", AdminPassword: "Domain-Fixture-123!"})
+		must(t, err)
+		if request.BaseDomain == nil || *request.BaseDomain != "example.test" {
+			t.Fatalf("new school kept the old default: %+v", request)
+		}
+		// Requests queued before automation also use the current managed zone.
+		must(t, owner.Model(&control.ProvisionRequest{}).Where("id=?", request.ID).Update("base_domain", "saas.example.test").Error)
+		worked, err := control.ProcessProvision(ctx, owner, "saas.example.test")
+		must(t, err)
+		if !worked {
+			t.Fatal("new school was not provisioned")
+		}
+		var queuedTenant uuid.UUID
+		must(t, owner.Table("platform.provision_requests").Select("tenant_id").Where("id=? AND status='SUCCEEDED'", request.ID).Row().Scan(&queuedTenant))
+		queuedProfile, err := op.TenantProfile(ctx, queuedTenant)
+		must(t, err)
+		if queuedProfile.BaseDomain != "example.test" {
+			t.Fatalf("queued request kept the old default: %+v", queuedProfile)
 		}
 		legacy, err := tenancy.Provision(ctx, owner, tenancy.ProvisionInput{Slug: "legacy-" + suffix, Name: "Legacy school", BaseDomain: "saas.example.test", Operator: "fixture"}, func(tx *gorm.DB, _ tenancy.Tenant) error {
 			return identity.Bootstrap(tx, "Admin", "admin", "Domain-Fixture-123!")

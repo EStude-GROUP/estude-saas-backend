@@ -5,6 +5,7 @@ import (
 	"github.com/google/uuid"
 	"os"
 
+	"github.com/EStude-IUH/estude-backend/internal/platform/domainprovision"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"gorm.io/gorm"
@@ -39,6 +40,10 @@ func (s *Service) domainSettings(tx *gorm.DB) (DomainSettings, error) {
 		base = *row.BaseDomain
 	}
 	base, err := tenancy.BaseDomain(base)
+	if err != nil {
+		return DomainSettings{}, err
+	}
+	base, err = domainprovision.NewSchoolBase(base)
 	if err != nil {
 		return DomainSettings{}, err
 	}

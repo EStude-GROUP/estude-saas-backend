@@ -923,6 +923,135 @@ func TestBillingPayOS(t *testing.T) {
 		decode(pub("POST", fmt.Sprintf("/orders/%d/setup", late.OrderCode), body), 409, nil)
 	})
 
+	t.Run("paid_school_setup_uses_managed_zone_despite_legacy_defaults", func(t *testing.T) {
+		t.Setenv("DOMAIN_AUTO_ENABLED", "true")
+		t.Setenv("DOMAIN_ZONE_NAME", "example.test")
+		var original struct{ BaseDomain *string }
+		must(t, owner.Table("platform.domain_settings").Where("id='current'").Take(&original).Error)
+		t.Cleanup(func() {
+			must(t, owner.Exec(`UPDATE platform.domain_settings SET base_domain=? WHERE id='current'`, original.BaseDomain).Error)
+		})
+		for i, storedBase := range []any{nil, "saas.example.test"} {
+			must(t, owner.Exec(`UPDATE platform.domain_settings SET base_domain=? WHERE id='current'`, storedBase).Error)
+			var created billing.Created
+			decode(pub("POST", "/orders", map[string]any{
+				"planCode": "basic", "cycle": "MONTH", "contactName": "Managed Buyer",
+				"contactEmail": "managed@example.com", "idempotencyKey": fmt.Sprintf("managed-%s-%d", suffix, i),
+			}), 201, &created)
+			decode(payByWebhook(created.OrderCode), 200, nil)
+			slug := fmt.Sprintf("managed-%s-%d", suffix, i)
+			decode(pub("POST", fmt.Sprintf("/orders/%d/setup", created.OrderCode), map[string]any{
+				"token": created.AccessToken, "schoolName": "Managed school", "slug": slug,
+				"adminAccount": "admin", "adminPassword": buyerPassword,
+			}), 200, nil)
+			worked, err := billing.ProcessPaidOrders(ctx, owner, "saas.example.test")
+			must(t, err)
+			r := row(created.OrderCode)
+			if !worked || r.FulfilmentStatus != "DONE" || r.TenantID == nil {
+				t.Fatalf("paid school not created: %+v", r)
+			}
+			for _, portal := range []string{"admin", "teacher", "student", "parent"} {
+				var hostname string
+				must(t, owner.Table("platform.tenant_domains").Select("hostname").Where("tenant_id=? AND portal=?", *r.TenantID, portal).Row().Scan(&hostname))
+				if hostname != portal+"-"+slug+".example.test" {
+					t.Fatalf("paid school kept legacy base %v: %s", storedBase, hostname)
+				}
+			}
+			var queued int64
+			must(t, owner.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='PENDING'", *r.TenantID).Count(&queued).Error)
+			if queued != 4 {
+				t.Fatalf("expected four managed hostname jobs, got %d", queued)
+			}
+			var view billing.StatusView
+			decode(pub("GET", fmt.Sprintf("/orders/%d?token=%s", created.OrderCode, created.AccessToken), nil), 200, &view)
+			if view.FulfilmentStatus != "DONE" || view.PortalURL != "" || view.DomainStatus != "PENDING" {
+				t.Fatalf("buyer must wait for the new hostname HTTPS: %+v", view)
+			}
+		}
+	})
+
+	t.Run("lookup_email_or_phone_resumes_paid_school_setup_without_original_tab", func(t *testing.T) {
+		ctlSvc.LookupSecret = strings.Repeat("lookup-test-secret", 3)
+		defer func() { ctlSvc.LookupSecret = "" }()
+		email := "lookup-" + suffix + "@example.com"
+		phone := fmt.Sprintf("09%08d", time.Now().UnixNano()%100000000)
+		create := func() billing.Created {
+			created, err := ctlSvc.CreateOrder(ctx, billing.CreateInput{PlanCode: "basic", Cycle: "MONTH", Contact: billing.Contact{Name: "Lookup buyer", Email: email, Phone: phone}})
+			must(t, err)
+			return created
+		}
+		created := create()
+		other := create()
+		for _, contact := range []string{strings.ToUpper(email), phone, "+84 " + phone[1:]} {
+			var result billing.LookupResult
+			response := pub("POST", "/orders/lookup", map[string]any{"contact": contact})
+			decode(response, 200, &result)
+			if len(result.Orders) != 2 || result.HasMore {
+				t.Fatalf("lookup %q: %+v", contact, result)
+			}
+			for _, sensitive := range []string{"accessToken", "contactEmail", "contactPhone", "adminAccount", "password"} {
+				if strings.Contains(response.Body.String(), sensitive) {
+					t.Fatalf("lookup leaked %s", sensitive)
+				}
+			}
+		}
+		var empty billing.LookupResult
+		decode(pub("POST", "/orders/lookup", map[string]any{"contact": "absent@example.com"}), 200, &empty)
+		if len(empty.Orders) != 0 {
+			t.Fatal("unrelated orders exposed")
+		}
+		decode(pub("POST", "/orders/lookup", map[string]any{"contact": ""}), 400, nil)
+		path := fmt.Sprintf("/orders/%d/resume", created.OrderCode)
+		decode(pub("POST", path, map[string]string{"contact": "absent@example.com"}), 404, nil)
+		var resumed billing.ResumedOrder
+		decode(pub("POST", path, map[string]string{"contact": phone}), 200, &resumed)
+		if resumed.AccessToken == "" || resumed.AccessToken == created.AccessToken {
+			t.Fatal("resume must issue a separate token")
+		}
+		statusPath := fmt.Sprintf("/orders/%d?token=%s", created.OrderCode, resumed.AccessToken)
+		decode(pub("GET", fmt.Sprintf("/orders/%d?token=%s", other.OrderCode, resumed.AccessToken), nil), 404, nil)
+		body := map[string]any{"token": resumed.AccessToken, "schoolName": "Recovered school", "slug": "lookup-" + suffix, "adminAccount": "admin", "adminPassword": buyerPassword}
+		setupPath := fmt.Sprintf("/orders/%d/setup", created.OrderCode)
+		decode(pub("POST", setupPath, body), 409, nil)
+		fake.SetStatus(created.OrderCode, "PAID")
+		var view billing.StatusView
+		decode(pub("GET", statusPath, nil), 200, &view)
+		if !view.SetupRequired {
+			t.Fatal("paid order did not unlock setup after lookup")
+		}
+		decode(pub("POST", setupPath, body), 200, nil)
+		worked, err := billing.ProcessPaidOrders(ctx, owner, "localhost")
+		must(t, err)
+		if !worked {
+			t.Fatal("recovered order did not create school")
+		}
+		decode(pub("GET", statusPath, nil), 200, &view)
+		if view.FulfilmentStatus != "DONE" || view.PortalURL == "" {
+			t.Fatalf("recovered school: %+v", view)
+		}
+		decode(pub("GET", fmt.Sprintf("/orders/%d?token=%s", created.OrderCode, created.AccessToken), nil), 200, nil)
+		body["slug"] = "cannot-recreate-" + suffix
+		decode(pub("POST", setupPath, body), 409, nil)
+		// Pagination remains complete and deterministic for customers with many orders.
+		for i := 0; i < 20; i++ {
+			create()
+		}
+		first, err := ctlSvc.LookupOrders(ctx, email, 0)
+		must(t, err)
+		second, err := ctlSvc.LookupOrders(ctx, email, 1)
+		must(t, err)
+		if len(first.Orders) != 20 || !first.HasMore || len(second.Orders) != 2 || second.HasMore {
+			t.Fatal("lookup pagination is incomplete")
+		}
+		seen := map[int64]bool{}
+		for _, item := range append(first.Orders, second.Orders...) {
+			if seen[item.OrderCode] {
+				t.Fatal("duplicate order across pages")
+			}
+			seen[item.OrderCode] = true
+		}
+	})
+
 	t.Run("fulfilment_failure_is_flagged_for_operators_not_lost", func(t *testing.T) {
 		slug := "late-" + suffix
 		created, rec := newOrder(slug, "basic", "MONTH", "late2@example.com")

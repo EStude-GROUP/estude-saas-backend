@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/domainprovision"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -60,6 +61,10 @@ func ProcessPaidOrders(ctx context.Context, db *gorm.DB, baseDomain string) (boo
 		base := baseDomain
 		if storedBase != nil {
 			base = *storedBase
+		}
+		base, err = domainprovision.NewSchoolBase(base)
+		if err != nil {
+			return err
 		}
 		tenant, provisionErr := tenancy.Provision(ctx, tx, tenancy.ProvisionInput{Slug: *order.Slug, Name: *order.SchoolName, BaseDomain: base, Operator: "billing"}, func(scoped *gorm.DB, _ tenancy.Tenant) error {
 			return identity.BootstrapHashed(scoped, "Quản trị trường", *order.AdminAccount, *order.AdminPasswordHash)

@@ -55,6 +55,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	billingService.LookupSecret = cfg.PlatformJWTSecret
 	app := &httpapi.Server{Billing: billingService, Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
 	address := os.Getenv("CONTROL_HTTP_ADDR")
 	if address == "" {

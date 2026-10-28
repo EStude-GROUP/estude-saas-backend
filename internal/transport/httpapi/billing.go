@@ -39,6 +39,8 @@ func billingFail(c *gin.Context, err error) {
 	case errors.Is(err, billing.ErrNotConfigured):
 		c.Set("error_code", "PAYMENTS_DISABLED")
 		Fail(c, 503, "Thanh toán chưa được cấu hình")
+	case errors.Is(err, billing.ErrLookupUnavailable):
+		Fail(c, 503, "Tra cứu đơn hàng chưa sẵn sàng, vui lòng thử lại sau")
 	case errors.Is(err, billing.ErrPaymentRequired):
 		c.Set("error_code", "PAYMENT_NOT_CONFIRMED")
 		Fail(c, 409, "Cần xác nhận thanh toán thành công trước khi tạo trường")
@@ -96,6 +98,41 @@ type newSchoolOrderBody struct {
 // routes trusts a client-supplied price, tenant or plan identifier.
 func (s *Server) billingPublicRoutes(group *gin.RouterGroup) {
 	pub := group.Group("/public/billing")
+	pub.POST("/orders/lookup", s.publicLimit(10, 60, "lookup-minute"), s.publicLimit(40, 3600, "lookup-hour"), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		var body struct {
+			Contact string `json:"contact"`
+			Page    int    `json:"page"`
+		}
+		if !Decode(c, &body) {
+			return
+		}
+		result, err := s.Billing.LookupOrders(c.Request.Context(), body.Contact, body.Page)
+		if err != nil {
+			billingFail(c, err)
+			return
+		}
+		Reply(c, 200, result)
+	})
+	pub.POST("/orders/:code/resume", s.publicLimit(10, 60, "resume-minute"), s.publicLimit(40, 3600, "resume-hour"), func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		code, ok := orderCodeParam(c)
+		if !ok {
+			return
+		}
+		var body struct {
+			Contact string `json:"contact"`
+		}
+		if !Decode(c, &body) {
+			return
+		}
+		result, err := s.Billing.ResumeOrder(c.Request.Context(), code, body.Contact)
+		if err != nil {
+			billingFail(c, err)
+			return
+		}
+		Reply(c, 200, result)
+	})
 	pub.GET("/plans", s.publicLimit(60, 60, "plans"), func(c *gin.Context) {
 		offers, err := s.Billing.Catalog(c.Request.Context())
 		replyResult(c, 200, gin.H{"plans": offers, "paymentsEnabled": s.Billing.Gateway != nil}, err)

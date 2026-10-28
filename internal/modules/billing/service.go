@@ -36,6 +36,8 @@ type Service struct {
 	// PortalScheme is "https" in production.
 	PortalScheme string
 	Now          func() time.Time
+	// LookupSecret signs short-lived, order-scoped resume links on the control API.
+	LookupSecret string
 }
 
 func (s *Service) now() time.Time {
@@ -582,7 +584,7 @@ func (s *Service) PublicStatus(ctx context.Context, code int64, token string) (S
 	if r.Error != nil {
 		return StatusView{}, r.Error
 	}
-	if r.RowsAffected != 1 || !tokenMatches(order, token) {
+	if r.RowsAffected != 1 || !s.orderTokenMatches(order, token) {
 		return StatusView{}, ErrNotFound
 	}
 	if order.Status != StatusPaid && s.Gateway != nil {
@@ -603,7 +605,7 @@ func (s *Service) CancelPublic(ctx context.Context, code int64, token string) (S
 	if r.Error != nil {
 		return StatusView{}, r.Error
 	}
-	if r.RowsAffected != 1 || !tokenMatches(order, token) {
+	if r.RowsAffected != 1 || !s.orderTokenMatches(order, token) {
 		return StatusView{}, ErrNotFound
 	}
 	return s.cancelAndView(ctx, order)

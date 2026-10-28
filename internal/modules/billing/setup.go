@@ -17,7 +17,7 @@ func (s *Service) CompleteSchool(ctx context.Context, code int64, token string, 
 	if r.Error != nil {
 		return StatusView{}, r.Error
 	}
-	if r.RowsAffected != 1 || !tokenMatches(order, token) {
+	if r.RowsAffected != 1 || !s.orderTokenMatches(order, token) {
 		return StatusView{}, ErrNotFound
 	}
 	if order.Kind != "NEW" || order.Status != StatusPaid {
@@ -36,7 +36,7 @@ func (s *Service) CompleteSchool(ctx context.Context, code int64, token string, 
 	if err != nil {
 		return StatusView{}, err
 	}
-	err = s.DB.WithContext(ctx).Exec(`SELECT platform.billing_complete_setup(?,?,?,?,?,?)`, code, hashToken(token), school.Slug, school.Name, school.AdminAccount, hash).Error
+	err = s.DB.WithContext(ctx).Exec(`SELECT platform.billing_complete_setup(?,?,?,?,?,?)`, code, order.AccessTokenHash, school.Slug, school.Name, school.AdminAccount, hash).Error
 	if err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.Code == "55000" {

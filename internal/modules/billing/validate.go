@@ -14,14 +14,15 @@ import (
 )
 
 var (
-	ErrNotFound        = errors.New("billing: order not found")
-	ErrSlugTaken       = errors.New("billing: school address unavailable")
-	ErrPendingExists   = errors.New("billing: an open order already exists")
-	ErrIdempotency     = errors.New("billing: idempotency key reused with different parameters")
-	ErrDowngrade       = errors.New("billing: downgrade is not available online")
-	ErrGateway         = errors.New("billing: payment provider unavailable")
-	ErrNotConfigured   = errors.New("billing: payments are not configured")
-	ErrPaymentRequired = errors.New("billing: payment must be confirmed before school setup")
+	ErrNotFound          = errors.New("billing: order not found")
+	ErrSlugTaken         = errors.New("billing: school address unavailable")
+	ErrPendingExists     = errors.New("billing: an open order already exists")
+	ErrIdempotency       = errors.New("billing: idempotency key reused with different parameters")
+	ErrDowngrade         = errors.New("billing: downgrade is not available online")
+	ErrGateway           = errors.New("billing: payment provider unavailable")
+	ErrNotConfigured     = errors.New("billing: payments are not configured")
+	ErrPaymentRequired   = errors.New("billing: payment must be confirmed before school setup")
+	ErrLookupUnavailable = errors.New("billing: order lookup is not configured")
 )
 
 var (

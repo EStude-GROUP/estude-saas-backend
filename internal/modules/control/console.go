@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/platform/domainprovision"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
@@ -114,6 +115,10 @@ func ProcessProvision(ctx context.Context, db *gorm.DB, baseDomain string) (bool
 		base := baseDomain // Compatibility for requests queued before migration 007.
 		if request.BaseDomain != nil {
 			base = *request.BaseDomain
+		}
+		base, err = domainprovision.NewSchoolBase(base)
+		if err != nil {
+			return err
 		}
 		tenant, provisionErr := tenancy.Provision(ctx, tx, tenancy.ProvisionInput{Slug: request.Slug, Name: request.Name, BaseDomain: base, Operator: request.OperatorID.String()}, func(scoped *gorm.DB, _ tenancy.Tenant) error {
 			if request.PasswordHash == nil {

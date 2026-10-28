@@ -20,6 +20,21 @@ type Config struct {
 	Proxied                           bool
 }
 
+// NewSchoolBase keeps local development local, but uses the managed zone for
+// new remote schools. BASE_DOMAIN and saved defaults may predate automation and
+// still contain an extra label such as saas; existing mappings are not changed.
+func NewSchoolBase(base string) (string, error) {
+	base, err := tenancy.BaseDomain(base)
+	if err != nil || os.Getenv("DOMAIN_AUTO_ENABLED") != "true" || base == "localhost" {
+		return base, err
+	}
+	zone, err := tenancy.BaseDomain(os.Getenv("DOMAIN_ZONE_NAME"))
+	if err != nil || zone == "localhost" {
+		return "", errors.New("domain automation requires a valid DOMAIN_ZONE_NAME")
+	}
+	return zone, nil
+}
+
 func FromEnv() (Config, error) {
 	c := Config{Enabled: os.Getenv("DOMAIN_AUTO_ENABLED") == "true", ZoneID: os.Getenv("CLOUDFLARE_ZONE_ID"), ZoneName: os.Getenv("DOMAIN_ZONE_NAME"), CloudflareToken: os.Getenv("CLOUDFLARE_API_TOKEN"), VercelToken: os.Getenv("VERCEL_ACCESS_TOKEN"), ProjectID: os.Getenv("VERCEL_PROJECT_ID"), TeamID: os.Getenv("VERCEL_TEAM_ID"), CNAMETarget: os.Getenv("VERCEL_CNAME_TARGET"), Proxied: os.Getenv("CLOUDFLARE_DNS_PROXIED") != "false"}
 	if !c.Enabled {
