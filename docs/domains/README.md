@@ -92,6 +92,14 @@ updated profile function. Existing DNS resources are not changed by migration.
 Run this migration before restarting API/control/provisioner and deploying the
 new admin/frontend. All running binaries must embed the same migrations.
 
+Migration `016_domain_cleanup.sql` adds automatic cleanup. It recovers removed
+addresses from profile history, including schools converted before the cleanup
+feature was deployed. It only queues work; migration itself makes no provider
+calls. Stop the old provisioner, run control migrations with the updated image,
+then restart all backend services with that image and deploy the admin frontend.
+The updated provisioner will start deleting eligible historical resources once
+the replacement school's four current portals are READY.
+
 Local, with existing configured services (back up PostgreSQL first):
 
 ```bash
@@ -124,6 +132,8 @@ redeploying their respective services. The API origin Nginx forwards the signed
 - Jobs lease rows with `SKIP LOCKED`, do network calls outside school/payment
   transactions, retry with backoff up to 15 minutes between attempts, and use
   revisions to prevent stale workers from changing current queue state.
+  Provisioning, cleanup and mapping changes share a hostname advisory lock;
+  provider work holds it in its own transaction so rollback/crash releases it.
 - The worker adds/reuses the project hostname, fetches the correct CNAME,
   creates/reconciles DNS, handles Vercel TXT ownership challenges inside the
   configured zone, and probes real HTTPS on the frontend readiness endpoint.
@@ -136,9 +146,23 @@ redeploying their respective services. The API origin Nginx forwards the signed
 - Existing unrelated DNS records are never overwritten. Matching CNAME records
   can be reused; conflicting unmanaged records produce `DNS_CONFLICT`. Only a
   record tagged with this tenant's management comment can be changed to a new
-  target/proxy mode. Old DNS/Vercel resources are retained after address changes;
-  backend mappings stop recognizing those old hostnames. Clean them up explicitly
-  after confirming no dependency still uses them.
+  target/proxy mode.
+- After all four current portal mappings become READY, the provisioner deletes
+  the old CNAME records from the configured Cloudflare zone and removes the
+  exact old hostnames from the configured Vercel project. Deep legacy hostnames
+  can be cleaned even though they are rejected for new Universal SSL setup.
+  An active hostname in any school is excluded. Reusing an address queues fresh
+  provisioning and cannot race with an in-flight delete.
+- Cleanup accepts CNAMEs with this tenant's management comment. For historical
+  records without comments, it additionally accepts an exact CNAME match to the
+  configured project's recommended target. Other owners' comments, different
+  targets, non-CNAME records or a Vercel project mismatch block deletion and are
+  shown in **Dọn địa chỉ cũ**. Shared `_vercel` TXT challenges are retained.
+- Removed work moves through REMOVED → CLEANING → CLEANED. Provider failures
+  become CLEANUP_ERROR and retry with backoff; already-absent resources succeed,
+  so a crash or partial deletion can be retried. Completed queue rows remain as
+  receipts and disappear from the admin's pending cleanup list. **Đồng bộ lại DNS
+  và Vercel** also retries failed cleanup after current portals become ready.
 - Local `*.localhost` jobs do not call providers. Billing login URLs include the
   local frontend proxy port (`TENANT_PORTAL_PORT`, default 8091).
 
@@ -161,4 +185,6 @@ admin, wait for all portal statuses to become READY, open HTTPS, and verify logi
 Official APIs: [Cloudflare DNS records](https://developers.cloudflare.com/api/resources/dns/subresources/records/methods/create/),
 [Vercel project domains](https://vercel.com/docs/rest-api/projects/add-a-domain-to-a-project),
 [Vercel recommended DNS configuration](https://vercel.com/docs/rest-api/domains/get-a-domain-s-configuration),
+[Cloudflare record deletion](https://developers.cloudflare.com/api/resources/dns/subresources/records/methods/delete/),
+[Vercel project domain removal](https://vercel.com/docs/domains/working-with-domains/remove-a-domain),
 [Cloudflare and Vercel proxy requirements](https://vercel.com/docs/security/reverse-proxy).

@@ -156,7 +156,16 @@ func (s *Server) consoleRoutes(g *gin.RouterGroup) {
 			HandleError(c, err)
 			return
 		}
-		Reply(c, 200, gin.H{"tenant": tenant, "domains": domains})
+		cleanup := []struct {
+			Hostname  string  `json:"hostname"`
+			Status    string  `json:"status"`
+			LastError *string `json:"lastError,omitempty"`
+		}{}
+		if err := db.Table("platform.domain_provision_jobs j").Select("j.hostname,j.status,j.last_error").Where("j.tenant_id=? AND j.status IN ('REMOVED','CLEANING','CLEANUP_ERROR')", id).Where("NOT EXISTS(SELECT 1 FROM platform.tenant_domains d WHERE d.hostname=j.hostname)").Order("j.hostname").Find(&cleanup).Error; err != nil {
+			HandleError(c, err)
+			return
+		}
+		Reply(c, 200, gin.H{"tenant": tenant, "domains": domains, "domainCleanup": cleanup})
 	})
 	g.PUT("/tenants/:tenantId/status", func(c *gin.Context) {
 		id, ok := consoleID(c)

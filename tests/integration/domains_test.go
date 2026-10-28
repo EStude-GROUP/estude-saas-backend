@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
+	"github.com/EStude-IUH/estude-backend/migrations"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -128,11 +130,17 @@ func TestDomainAutomation(t *testing.T) {
 		must(t, err)
 		profile, err := op.TenantProfile(ctx, legacy.ID)
 		must(t, err)
+		// Schools predating automation have mappings but no provider queue rows.
+		must(t, owner.Exec(`DELETE FROM platform.domain_provision_jobs WHERE tenant_id=?`, legacy.ID).Error)
 		must(t, op.UpdateTenant(ctx, principal, legacy.ID, control.TenantUpdateInput{Profile: &control.TenantProfileInput{Name: profile.Name, Slug: profile.Slug, BaseDomain: settings.AutomationBaseDomain, ExpectedRevision: profile.Revision}}))
 		profile, err = op.TenantProfile(ctx, legacy.ID)
 		must(t, err)
 		if profile.BaseDomain != "example.test" || profile.Revision != 1 {
 			t.Fatalf("legacy school was not converted: %+v", profile)
+		}
+		must(t, owner.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='REMOVED'", legacy.ID).Count(&count).Error)
+		if count != 4 {
+			t.Fatal("legacy addresses were not queued for cleanup", count)
 		}
 		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
 			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+legacy.Slug+".example.test", "")
@@ -156,6 +164,28 @@ func TestDomainAutomation(t *testing.T) {
 	if count != 4 {
 		t.Fatalf("new jobs not queued: %d", count)
 	}
+	t.Run("upgrade_recovers_old_addresses_without_queue_rows", func(t *testing.T) {
+		rollback := errors.New("rollback migration replay")
+		err := owner.Transaction(func(tx *gorm.DB) error {
+			must(t, tx.Exec(`DELETE FROM platform.domain_provision_jobs WHERE tenant_id=? AND status='REMOVED'`, tenant.ID).Error)
+			must(t, tx.Exec(`DROP INDEX platform.domain_cleanup_due`).Error)
+			body, err := migrations.Files.ReadFile("control/016_domain_cleanup.sql")
+			must(t, err)
+			must(t, tx.Exec(string(body)).Error)
+			must(t, tx.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='REMOVED'", tenant.ID).Count(&count).Error)
+			if count != 4 {
+				t.Fatalf("did not recover historical addresses: %d", count)
+			}
+			must(t, tx.Raw(`SELECT count(*) FROM platform.domain_provision_jobs j JOIN platform.tenant_domains d USING(hostname) WHERE j.status='REMOVED'`).Scan(&count).Error)
+			if count != 0 {
+				t.Fatal("backfill queued an active hostname for deletion")
+			}
+			return rollback
+		})
+		if !errors.Is(err, rollback) {
+			t.Fatal(err)
+		}
+	})
 	// Restrict due jobs to this fixture; no real provider network is used.
 	must(t, owner.Exec(`UPDATE platform.domain_provision_jobs SET next_attempt_at=now()+interval '1 day' WHERE tenant_id<>?`, tenant.ID).Error)
 	c := domainprovision.New(domainprovision.Config{Enabled: true, ZoneName: "example.test", ZoneID: "zone", ProjectID: "project", CNAMETarget: "project.vercel-dns.com", Proxied: true})
@@ -187,6 +217,11 @@ func TestDomainAutomation(t *testing.T) {
 	if count != 1 {
 		t.Fatal("premature readiness without HTTPS", count)
 	}
+	worked, err = domainprovision.ProcessCleanup(ctx, owner, c)
+	must(t, err)
+	if worked {
+		t.Fatal("cleanup ran before all replacement portals were ready")
+	}
 	must(t, op.RetryDomains(ctx, principal, tenant.ID))
 	ready = true
 	for i := 0; i < 4; i++ {
@@ -200,6 +235,144 @@ func TestDomainAutomation(t *testing.T) {
 	if count != 4 {
 		t.Fatal("domains not ready", count)
 	}
+	t.Run("cleanup_retries_provider_errors_and_finishes_all_old_addresses", func(t *testing.T) {
+		var old []string
+		must(t, owner.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='REMOVED'", tenant.ID).Order("hostname").Pluck("hostname", &old).Error)
+		failOnce := true
+		deleted := map[string]bool{}
+		c.HTTP.Transport = domainTransport(func(r *http.Request) (*http.Response, error) {
+			if r.Method == "DELETE" {
+				host := strings.TrimPrefix(r.URL.Path, "/v9/projects/project/domains/")
+				if host == old[0] && failOnce {
+					failOnce = false
+					return &http.Response{StatusCode: 503, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"secret":"must-not-be-stored"}`))}, nil
+				}
+				if !strings.Contains(host, "-"+slug+".") {
+					t.Error("deleted a current or unrelated hostname", host)
+				}
+				deleted[host] = true
+			}
+			body := `{"success":true,"result":[]}`
+			if r.URL.Host == "api.vercel.com" {
+				body = `{"name":"` + strings.TrimPrefix(r.URL.Path, "/v9/projects/project/domains/") + `"}`
+			}
+			return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+		})
+		for i := 0; i < 4; i++ {
+			worked, err := domainprovision.ProcessCleanup(ctx, owner, c)
+			must(t, err)
+			if !worked {
+				t.Fatal("missing cleanup job")
+			}
+		}
+		var job domainprovision.Job
+		must(t, owner.Table("platform.domain_provision_jobs").Where("hostname=?", old[0]).Take(&job).Error)
+		if job.Status != "CLEANUP_ERROR" || job.LastError == nil || *job.LastError != "VERCEL_HTTP_503" || job.Attempts != 1 {
+			t.Fatalf("cleanup error was not persisted safely: %+v", job)
+		}
+		worked, err := domainprovision.ProcessCleanup(ctx, owner, c)
+		must(t, err)
+		if worked {
+			t.Fatal("cleanup ignored retry backoff")
+		}
+		must(t, owner.Exec(`UPDATE platform.domain_provision_jobs SET next_attempt_at=now() WHERE hostname=?`, old[0]).Error)
+		worked, err = domainprovision.ProcessCleanup(ctx, owner, c)
+		must(t, err)
+		if !worked || len(deleted) != 4 {
+			t.Fatal("cleanup did not recover", worked, deleted)
+		}
+		must(t, owner.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='CLEANED'", tenant.ID).Count(&count).Error)
+		if count != 4 {
+			t.Fatal("cleanup receipts missing", count)
+		}
+		worked, err = domainprovision.ProcessCleanup(ctx, owner, c)
+		must(t, err)
+		if worked {
+			t.Fatal("completed cleanup was repeated")
+		}
+	})
+	t.Run("cleanup_serializes_with_hostname_reactivation_and_other_workers", func(t *testing.T) {
+		fixture, err := tenancy.Provision(ctx, owner, tenancy.ProvisionInput{Slug: "cleanup-" + suffix, Name: "Cleanup school", BaseDomain: "saas.example.test", Operator: "fixture"}, func(tx *gorm.DB, _ tenancy.Tenant) error {
+			return identity.Bootstrap(tx, "Admin", "admin", "Domain-Fixture-123!")
+		})
+		must(t, err)
+		must(t, op.SetTenantProfile(ctx, principal, fixture.ID, control.TenantProfileInput{Name: fixture.Name, Slug: fixture.Slug, BaseDomain: "example.test", ExpectedRevision: 0}))
+		must(t, owner.Exec(`UPDATE platform.domain_provision_jobs SET status='READY' WHERE tenant_id=? AND status='PENDING'`, fixture.ID).Error)
+		host := "admin-" + fixture.Slug + ".saas.example.test"
+		must(t, owner.Exec(`UPDATE platform.domain_provision_jobs SET next_attempt_at=now()+interval '1 day' WHERE hostname<>?`, host).Error)
+		started, release := make(chan struct{}), make(chan struct{})
+		t.Cleanup(func() {
+			select {
+			case <-release:
+			default:
+				close(release)
+			}
+		})
+		deletes := make(chan string, 1)
+		c.HTTP.Transport = domainTransport(func(r *http.Request) (*http.Response, error) {
+			body := `{"success":true,"result":[]}`
+			if r.URL.Host == "api.vercel.com" {
+				if r.Method == "GET" {
+					close(started)
+					select {
+					case <-release:
+					case <-r.Context().Done():
+						return nil, r.Context().Err()
+					}
+				}
+				if r.Method == "DELETE" {
+					deletes <- strings.TrimPrefix(r.URL.Path, "/v9/projects/project/domains/")
+				}
+				body = `{"name":"` + host + `"}`
+			}
+			return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+		})
+		jobCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		cleaned := make(chan error, 1)
+		go func() {
+			worked, err := domainprovision.ProcessCleanup(jobCtx, owner, c)
+			if err == nil && !worked {
+				err = errors.New("no cleanup was claimed")
+			}
+			cleaned <- err
+		}()
+		select {
+		case <-started:
+		case <-jobCtx.Done():
+			t.Fatal("cleanup did not start")
+		}
+		worked, err := domainprovision.ProcessCleanup(jobCtx, owner, c)
+		must(t, err)
+		if worked {
+			t.Fatal("a second worker claimed the same cleanup")
+		}
+		reactivated := make(chan error, 1)
+		go func() {
+			reactivated <- op.SetTenantProfile(jobCtx, principal, fixture.ID, control.TenantProfileInput{Name: fixture.Name, Slug: fixture.Slug, BaseDomain: "saas.example.test", ExpectedRevision: 1})
+		}()
+		select {
+		case err := <-reactivated:
+			t.Fatalf("hostname reactivated before cleanup released its lock: %v", err)
+		case <-time.After(100 * time.Millisecond):
+		}
+		close(release)
+		must(t, <-cleaned)
+		must(t, <-reactivated)
+		if deleted := <-deletes; deleted != host {
+			t.Fatal("wrong domain deleted", deleted)
+		}
+		var current domainprovision.Job
+		must(t, owner.Table("platform.domain_provision_jobs").Where("hostname=?", host).Take(&current).Error)
+		if current.Status != "PENDING" {
+			t.Fatal("reactivation did not enqueue fresh provisioning", current.Status)
+		}
+		worked, err = domainprovision.ProcessCleanup(jobCtx, owner, c)
+		must(t, err)
+		if worked {
+			t.Fatal("cleanup touched reactivated mappings or ran before new readiness")
+		}
+	})
 	// The restricted runtime must not be able to claim or mark provider jobs.
 	if err := ctl.Exec(`UPDATE platform.domain_provision_jobs SET status='READY' WHERE tenant_id=?`, tenant.ID).Error; err == nil {
 		t.Fatal("control can bypass provider checks")

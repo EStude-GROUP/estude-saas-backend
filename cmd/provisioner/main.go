@@ -67,6 +67,9 @@ func run() error {
 		if _, domainErr := domainprovision.Process(jobCtx, db, domains); domainErr != nil && ctx.Err() == nil {
 			slog.Error("domain provisioning database operation failed")
 		}
+		if _, cleanupErr := domainprovision.ProcessCleanup(jobCtx, db, domains); cleanupErr != nil && ctx.Err() == nil {
+			slog.Error("domain cleanup database operation failed")
+		}
 		if time.Since(lastSweep) > time.Minute {
 			lastSweep = time.Now()
 			if orders, subs, sweepErr := billing.Sweep(jobCtx, db); sweepErr != nil {

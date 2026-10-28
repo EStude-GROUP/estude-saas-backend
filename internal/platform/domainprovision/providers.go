@@ -93,7 +93,7 @@ func (c *Client) domain(ctx context.Context, host string) (vercelDomain, error) 
 
 func (c *Client) target(ctx context.Context, host string) (string, error) {
 	if c.Config.CNAMETarget != "" {
-		return strings.TrimSuffix(c.Config.CNAMETarget, "."), nil
+		return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(c.Config.CNAMETarget)), "."), nil
 	}
 	var config struct {
 		RecommendedCNAME []struct {

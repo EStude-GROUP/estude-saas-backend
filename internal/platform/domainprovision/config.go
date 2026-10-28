@@ -48,12 +48,19 @@ func New(c Config) *Client {
 }
 
 func (c *Client) validHost(host string) bool {
+	if !c.hostInZone(host) {
+		return false
+	}
+	// Orange-cloud defaults rely on Universal SSL, which covers one label.
+	return !c.Config.Proxied || !strings.Contains(strings.TrimSuffix(host, "."+c.Config.ZoneName), ".")
+}
+
+func (c *Client) hostInZone(host string) bool {
 	if host == "" || !strings.HasSuffix(host, "."+c.Config.ZoneName) {
 		return false
 	}
 	if _, err := tenancy.Hostname(host); err != nil {
 		return false
 	}
-	// Orange-cloud defaults rely on Universal SSL, which covers one label.
-	return !c.Config.Proxied || !strings.Contains(strings.TrimSuffix(host, "."+c.Config.ZoneName), ".")
+	return true
 }
