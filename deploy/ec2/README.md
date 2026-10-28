@@ -9,7 +9,7 @@ Backend Node `estude-backend-dev`, port 8080, database cũ và vhost
 | --- | --- |
 | SaaS API | `https://saas-api.estude.io.vn` |
 | SaaS Admin trên Vercel | `https://saas-admin.estude.io.vn` |
-| Portal trường | `https://<portal>.<slug>.saas.estude.io.vn` |
+| Portal trường | `https://<portal>-<slug>.estude.io.vn` |
 | Go API trên host EC2 | `127.0.0.1:8090` |
 | Go control trên host EC2 | `127.0.0.1:8092` |
 

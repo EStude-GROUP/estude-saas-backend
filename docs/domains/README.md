@@ -113,7 +113,12 @@ redeploying their respective services. The API origin Nginx forwards the signed
 - Creating a school in SaaS admin queues the same work. Saving a changed school
   profile replaces mappings and queues the new hostnames in the same transaction.
 - Existing multi-level schools can use **Chuyển địa chỉ sang một cấp và thiết
-  lập DNS** in school details. Correct their base to the zone apex first if needed.
+  lập DNS** in school details. The action previews all four new addresses and
+  uses `DOMAIN_ZONE_NAME`, even if the school's base or the saved default still
+  contains `saas.`. For example, `admin.school.saas.estude.io.vn` becomes
+  `admin-school.estude.io.vn` when the zone is `estude.io.vn`. Deploy the updated
+  control API before the admin frontend. Set the default base to `estude.io.vn`
+  separately for new schools; converting a school does not change that default.
 - **Đồng bộ lại DNS và Vercel** queues current mappings again without modifying
   the school. Operator authentication and an audit record are required.
 - Jobs lease rows with `SKIP LOCKED`, do network calls outside school/payment

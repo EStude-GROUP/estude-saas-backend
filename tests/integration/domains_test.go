@@ -105,6 +105,47 @@ func TestDomainAutomation(t *testing.T) {
 		}
 	})
 
+	t.Run("convert_legacy_school_uses_zone_instead_of_stale_default", func(t *testing.T) {
+		settings, err := op.DomainSettings(ctx)
+		must(t, err)
+		originalBase := settings.BaseDomain
+		must(t, op.SetDomainSettings(ctx, principal, control.DomainSettingsInput{BaseDomain: "saas.example.test", ExpectedRevision: settings.Revision}))
+		t.Cleanup(func() {
+			current, err := op.DomainSettings(ctx)
+			must(t, err)
+			must(t, op.SetDomainSettings(ctx, principal, control.DomainSettingsInput{BaseDomain: originalBase, ExpectedRevision: current.Revision}))
+		})
+		t.Setenv("DOMAIN_AUTO_ENABLED", "true")
+		t.Setenv("DOMAIN_ZONE_NAME", " Example.Test. ")
+		settings, err = op.DomainSettings(ctx)
+		must(t, err)
+		if settings.BaseDomain != "saas.example.test" || settings.AutomationBaseDomain != "example.test" || !settings.AutomationEnabled {
+			t.Fatalf("managed zone must be independent of the old default: %+v", settings)
+		}
+		legacy, err := tenancy.Provision(ctx, owner, tenancy.ProvisionInput{Slug: "legacy-" + suffix, Name: "Legacy school", BaseDomain: "saas.example.test", Operator: "fixture"}, func(tx *gorm.DB, _ tenancy.Tenant) error {
+			return identity.Bootstrap(tx, "Admin", "admin", "Domain-Fixture-123!")
+		})
+		must(t, err)
+		profile, err := op.TenantProfile(ctx, legacy.ID)
+		must(t, err)
+		must(t, op.UpdateTenant(ctx, principal, legacy.ID, control.TenantUpdateInput{Profile: &control.TenantProfileInput{Name: profile.Name, Slug: profile.Slug, BaseDomain: settings.AutomationBaseDomain, ExpectedRevision: profile.Revision}}))
+		profile, err = op.TenantProfile(ctx, legacy.ID)
+		must(t, err)
+		if profile.BaseDomain != "example.test" || profile.Revision != 1 {
+			t.Fatalf("legacy school was not converted: %+v", profile)
+		}
+		for _, portal := range []string{"admin", "teacher", "student", "parent"} {
+			resolved, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+legacy.Slug+".example.test", "")
+			must(t, err)
+			if resolved.Tenant.ID != legacy.ID || resolved.Portal != portal {
+				t.Fatal("conversion changed the tenant or portal")
+			}
+			if _, err := tenancy.NewStore(owner).Resolve(ctx, portal+"-"+legacy.Slug+".saas.example.test", ""); err == nil {
+				t.Fatal("old address still resolves after conversion")
+			}
+		}
+	})
+
 	// Profile updates schedule new hostnames in the very same transaction.
 	must(t, op.SetTenantProfile(ctx, principal, tenant.ID, control.TenantProfileInput{Name: "Updated school", Slug: slug + "-new", BaseDomain: "example.test", ExpectedRevision: 0}))
 	must(t, ctl.Table("platform.domain_provision_jobs").Where("tenant_id=? AND status='REMOVED'", tenant.ID).Count(&count).Error)

@@ -11,9 +11,10 @@ import (
 )
 
 type DomainSettings struct {
-	BaseDomain        string `json:"baseDomain"`
-	Revision          int64  `json:"revision"`
-	AutomationEnabled bool   `json:"automationEnabled"`
+	BaseDomain           string `json:"baseDomain"`
+	Revision             int64  `json:"revision"`
+	AutomationEnabled    bool   `json:"automationEnabled"`
+	AutomationBaseDomain string `json:"automationBaseDomain,omitempty"`
 }
 
 type DomainSettingsInput struct {
@@ -38,7 +39,16 @@ func (s *Service) domainSettings(tx *gorm.DB) (DomainSettings, error) {
 		base = *row.BaseDomain
 	}
 	base, err := tenancy.BaseDomain(base)
-	return DomainSettings{BaseDomain: base, Revision: row.Revision, AutomationEnabled: os.Getenv("DOMAIN_AUTO_ENABLED") == "true"}, err
+	if err != nil {
+		return DomainSettings{}, err
+	}
+	settings := DomainSettings{BaseDomain: base, Revision: row.Revision, AutomationEnabled: os.Getenv("DOMAIN_AUTO_ENABLED") == "true"}
+	if settings.AutomationEnabled {
+		// A legacy default may still contain an extra label such as saas.
+		// Expose the actual managed zone so explicit conversions use a valid base.
+		settings.AutomationBaseDomain, err = tenancy.BaseDomain(os.Getenv("DOMAIN_ZONE_NAME"))
+	}
+	return settings, err
 }
 
 func (s *Service) DomainSettings(ctx context.Context) (DomainSettings, error) {
