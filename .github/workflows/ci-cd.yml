@@ -172,10 +172,13 @@ jobs:
           repository="ghcr.io/${OWNER,,}/estude-saas-backend"
           tag="$repository:sha-$RELEASE_SHA"
           docker tag estude-go:local "$tag"
-          docker push "$tag"
-          image="$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')"
-          [[ "$image" == "$repository"@sha256:* ]]
-          [[ "${image##*@sha256:}" =~ ^[a-f0-9]{64}$ ]]
+          # Use the digest acknowledged by the registry. Local RepoDigests can
+          # contain an unrelated name (or be empty) after loading the CI archive.
+          push_log="$RUNNER_TEMP/saas-image-push.log"
+          docker push "$tag" | tee "$push_log"
+          digest="$(sed -nE 's/.*digest: (sha256:[a-f0-9]{64})( |$).*/\1/p' "$push_log" | tail -n 1)"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          image="$repository@$digest"
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
   deploy:
