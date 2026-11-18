@@ -1,15 +1,40 @@
 package ai
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
+
+func TestProviderDiagnosticsDoNotLogResponseMessages(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(400)
+		fmt.Fprint(w, `{"error":{"status":"INVALID_ARGUMENT","message":"private document and secret-key","details":[{"reason":"SCHEMA_REJECTED"}]}}`)
+	}))
+	defer server.Close()
+	g := &Gemini{Key: "secret-key", BaseURL: server.URL, GenerationModel: "fixture"}
+	_, _, err := g.Generate(context.Background(), "private document", nil)
+	if err == nil || err.Error() != "AI_HTTP_400" {
+		t.Fatal(err)
+	}
+	if !strings.Contains(logs.String(), "INVALID_ARGUMENT") || !strings.Contains(logs.String(), "SCHEMA_REJECTED") {
+		t.Fatal("provider diagnostic identifiers missing")
+	}
+	if strings.Contains(logs.String(), "private document") || strings.Contains(logs.String(), "secret-key") {
+		t.Fatal("provider diagnostics exposed response content")
+	}
+}
 
 func TestGeminiContractAndBoundaries(t *testing.T) {
 	mode := "ok"

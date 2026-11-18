@@ -18,11 +18,16 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"io"
+	"log/slog"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 )
+
+const questionBatchSize = 5
+const questionBatchTimeout = 60 * time.Second
 
 type candidate struct {
 	Content          string                `json:"content"`
@@ -42,17 +47,33 @@ func objectSchema(properties map[string]any) map[string]any {
 	for key := range properties {
 		required = append(required, key)
 	}
+	sort.Strings(required)
 	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
 }
 func stringSchema() map[string]any { return map[string]any{"type": "string"} }
-func questionSchema(n int) any {
+
+// Keep the provider grammar small; enforce exact counts locally after generation.
+func questionSchema(n int) any    { return questionSchemaWithBounds(n, true) }
+func questionProviderSchema() any { return questionSchemaWithBounds(0, false) }
+func questionSchemaWithBounds(n int, bounded bool) any {
+	list := func(item any, min, max int) any {
+		out := map[string]any{"type": "array", "items": item}
+		if bounded {
+			out["minItems"], out["maxItems"] = min, max
+		}
+		return out
+	}
 	option := objectSchema(map[string]any{"id": stringSchema(), "label": stringSchema(), "text": stringSchema()})
-	item := objectSchema(map[string]any{"content": stringSchema(), "type": stringSchema(), "difficulty": stringSchema(), "options": map[string]any{"type": "array", "items": option, "minItems": 2, "maxItems": 4}, "correctOptionIds": map[string]any{"type": "array", "items": stringSchema(), "minItems": 1, "maxItems": 1}, "explanation": stringSchema(), "source": objectSchema(map[string]any{"chunkIndex": map[string]any{"type": "integer"}, "excerpt": stringSchema()})})
-	return objectSchema(map[string]any{"questions": map[string]any{"type": "array", "items": item, "minItems": n, "maxItems": n}})
+	item := objectSchema(map[string]any{"content": stringSchema(), "type": stringSchema(), "difficulty": stringSchema(), "options": list(option, 2, 4), "correctOptionIds": list(stringSchema(), 1, 1), "explanation": stringSchema(), "source": objectSchema(map[string]any{"chunkIndex": map[string]any{"type": "integer"}, "excerpt": stringSchema()})})
+	return objectSchema(map[string]any{"questions": list(item, n, n)})
+}
+func invalidQuestionOutput(reason string) error {
+	slog.Warn("AI question validation failed", "reason", reason)
+	return ai.ErrOutput
 }
 func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([]candidate, error) {
 	if ai.ValidateShape(raw, questionSchema(n)) != nil {
-		return nil, ai.ErrOutput
+		return nil, invalidQuestionOutput("schema")
 	}
 	var out struct {
 		Questions []candidate `json:"questions"`
@@ -60,7 +81,7 @@ func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if dec.Decode(&out) != nil || dec.Decode(&struct{}{}) != io.EOF || len(out.Questions) != n {
-		return nil, ai.ErrOutput
+		return nil, invalidQuestionOutput("count_or_json")
 	}
 	sources := map[int]ai.Chunk{}
 	for _, c := range chunks {
@@ -72,29 +93,29 @@ func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([
 		q.Content = strings.TrimSpace(q.Content)
 		key := ai.Digest([]byte(strings.ToLower(ai.Normalize(q.Content))))
 		if seen[key] || len([]rune(q.Content)) < 8 || len([]rune(q.Content)) > 20000 || len(q.Explanation) > 20000 || q.Type != in.QuestionType || q.Difficulty != in.Difficulty || len(q.Options) > 4 {
-			return nil, ai.ErrOutput
+			return nil, invalidQuestionOutput("duplicate_content_or_question_fields")
 		}
 		seen[key] = true
 		bank := questionbank.Question{SubjectID: uuid.New(), Content: q.Content, Type: q.Type, Difficulty: q.Difficulty, Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, DefaultPoints: 1, Explanation: q.Explanation}
 		if questionbank.Validate(bank) != nil {
-			return nil, ai.ErrOutput
+			return nil, invalidQuestionOutput("answer_options")
 		}
 		unique := map[string]bool{}
 		for _, o := range q.Options {
 			v := strings.ToLower(ai.Normalize(o.Text))
 			if unique[v] {
-				return nil, ai.ErrOutput
+				return nil, invalidQuestionOutput("duplicate_options")
 			}
 			unique[v] = true
 		}
 		source, ok := sources[q.Source.ChunkIndex]
 		excerpt := ai.Normalize(q.Source.Excerpt)
 		if !ok || len([]rune(excerpt)) < 12 || len(excerpt) > 4000 || !strings.Contains(source.Text, excerpt) {
-			return nil, ai.ErrOutput
+			return nil, invalidQuestionOutput("source_excerpt")
 		}
 		q.Source.Excerpt = excerpt
 		if in.IncludeExplanation && strings.TrimSpace(q.Explanation) == "" {
-			return nil, ai.ErrOutput
+			return nil, invalidQuestionOutput("missing_explanation")
 		}
 		if !in.IncludeExplanation {
 			q.Explanation = ""
@@ -265,22 +286,33 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	if e != nil {
 		return nil, e
 	}
-	// Conservative token bound includes JSON encoding and embedding input; failed
-	// generations release it. Successful operations capture this published budget.
-	budget := int64((ai.MaxOutputTokens + 12000) * ((in.Quantity + 19) / 20))
-	for _, c := range chunks {
-		if !cached {
-			budget += int64(len(c.Text))
-		}
-		budget += int64(min(len(c.Text), 1800))
+	excluded := []string{}
+	e = s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		return tx.Model(&Generated{}).Where("teacher_id=? AND material_id=?", p.User.ID, in.MaterialID).Order("created_at DESC").Limit(100).Pluck("payload->>'content'", &excluded).Error
+	})
+	if e != nil {
+		return nil, e
 	}
-	budget += int64(in.Quantity*600 + len(in.LearningObjective) + len(in.SourceFocus))
+	// Reserve repeated prompt/output costs for every batch, including exclusions.
+	// Actual usage is settled on success; all reservations are released on failure.
+	batches := (in.Quantity + questionBatchSize - 1) / questionBatchSize
+	avoidJSON, _ := json.Marshal(excluded)
+	perBatch := int64(ai.MaxOutputTokens + 12000 + in.Quantity*600 + len(in.LearningObjective) + len(in.SourceFocus) + len(src.Instruction) + len(avoidJSON))
+	chunkSizes := make([]int, 0, len(chunks))
 	embeddingBound := int64(len(in.SourceFocus) + len(in.LearningObjective) + len(src.Material.OriginalName) + 100)
-	if !cached {
-		for _, c := range chunks {
+	for _, c := range chunks {
+		encoded, _ := json.Marshal(c)
+		chunkSizes = append(chunkSizes, len(encoded)+1)
+		if !cached {
 			embeddingBound += int64(len(c.Text))
 		}
 	}
+	// Retrieval selects at most eight chunks; allow their full JSON byte lengths.
+	sort.Sort(sort.Reverse(sort.IntSlice(chunkSizes)))
+	for _, size := range chunkSizes[:min(8, len(chunkSizes))] {
+		perBatch += int64(size)
+	}
+	budget := embeddingBound + int64(batches)*perBatch
 	op := Operation{ID: uuid.New(), OwnerID: p.User.ID, Kind: "QUESTIONS", ClientKey: key, InputHash: fingerprint, Status: "RUNNING", LeaseToken: uuid.New(), LeaseUntil: time.Now().UTC().Add(3 * time.Minute), Model: model, EmbeddingModel: embeddingModel, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
 	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
 		current, e := sourceTx(tx, p, in)
@@ -306,8 +338,18 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	if e != nil {
 		return nil, e
 	}
+	completedBatches := 0
 	defer func() {
 		if resultErr != nil {
+			if errors.Is(resultErr, context.DeadlineExceeded) {
+				resultErr = &ai.Error{Code: "AI_TIMEOUT", Retryable: true}
+			}
+			code := "AI_OPERATION_FAILED"
+			var ae *ai.Error
+			if errors.As(resultErr, &ae) {
+				code = ae.Code
+			}
+			slog.WarnContext(ctx, "AI question generation failed", "operation_id", op.ID, "tenant_id", t.ID, "quantity", in.Quantity, "completed_batches", completedBatches, "model", model, "error_code", code)
 			cleanup, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer done()
 			_ = s.failOperation(cleanup, t, op, resultErr)
@@ -374,27 +416,19 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		return nil, ai.ErrOutput
 	}
 	contextJSON, _ := json.Marshal(retrieved)
-	// Generation is batched at 20 to bound response size. No partial question set
-	// is stored if any batch fails validation.
+	// No partial question set is stored if any small batch fails validation.
 	all := []candidate{}
 	usage := ai.Usage{}
-	excluded := []string{}
-	e = s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		return tx.Model(&Generated{}).Where("teacher_id=? AND material_id=?", p.User.ID, in.MaterialID).Order("created_at DESC").Limit(100).Pluck("payload->>'content'", &excluded).Error
-	})
-	if e != nil {
-		return nil, e
-	}
 	spentBound := embeddingBound
 	for len(all) < in.Quantity {
-		n := min(20, in.Quantity-len(all))
+		n := min(questionBatchSize, in.Quantity-len(all))
 		avoid, _ := json.Marshal(excluded)
-		prompt := fmt.Sprintf("Tạo đúng %d câu hỏi %s, độ khó %s (%s), giải thích=%t. Mục tiêu: %s. Chỉ dùng nguồn JSON sau và trích nguyên văn ít nhất 12 ký tự trong source.excerpt cùng chunkIndex. Không tạo câu trùng danh sách loại trừ.\nNguồn: %s\nLoại trừ: %s", n, in.QuestionType, in.Difficulty, src.Instruction, in.IncludeExplanation, in.LearningObjective, contextJSON, avoid)
+		prompt := fmt.Sprintf("Tạo đúng %d câu hỏi %s, độ khó %s (%s), giải thích=%t. Mỗi câu có 2–4 lựa chọn, đúng 1 correctOptionIds khớp id lựa chọn; TRUE_FALSE có đúng 2 lựa chọn. Mục tiêu: %s. Chỉ dùng nguồn JSON sau và trích nguyên văn ít nhất 12 ký tự trong source.excerpt cùng chunkIndex. Không tạo câu trùng danh sách loại trừ.\nNguồn: %s\nLoại trừ: %s", n, in.QuestionType, in.Difficulty, src.Instruction, in.IncludeExplanation, in.LearningObjective, contextJSON, avoid)
 		spentBound += int64(len(prompt) + ai.MaxOutputTokens)
 		if spentBound > budget {
 			return nil, &ai.Error{Code: "AI_INPUT_TOO_LARGE"}
 		}
-		raw, u, e := s.Provider.Generate(ctx, prompt, questionSchema(n))
+		raw, u, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, questionProviderSchema(), ai.GenerationOptions{Timeout: questionBatchTimeout, MaxOutputTokens: ai.MaxOutputTokens})
 		usage.Input += u.Input
 		usage.Output += u.Output
 		if e != nil {
@@ -408,12 +442,13 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 			key := strings.ToLower(ai.Normalize(q.Content))
 			for _, prev := range excluded {
 				if key == strings.ToLower(ai.Normalize(prev)) {
-					return nil, ai.ErrOutput
+					return nil, invalidQuestionOutput("excluded_question")
 				}
 			}
 			excluded = append(excluded, q.Content)
 		}
 		all = append(all, items...)
+		completedBatches++
 	}
 	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
 		current, e := sourceTx(tx, p, in)

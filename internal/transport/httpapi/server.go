@@ -126,8 +126,12 @@ func HandleError(c *gin.Context, err error) {
 		c.Header("Retry-After", fmt.Sprintf("%d", (busy.RetryAfter()+time.Second-1)/time.Second))
 		Fail(c, 429, busyMessage(busy))
 	case errors.As(err, &aiError):
+		c.Set("error_code", aiError.Code)
 		status := 503
 		message := "Dịch vụ AI chưa sẵn sàng, vui lòng thử lại"
+		if aiError.Code == "AI_TIMEOUT" {
+			message = "AI xử lý quá thời gian cho phép; vui lòng thử lại hoặc giảm số câu mỗi lần tạo"
+		}
 		if aiError.Code == "AI_NOT_CONFIGURED" {
 			message = "Chưa cấu hình Gemini cho hệ thống"
 		}

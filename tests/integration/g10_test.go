@@ -66,7 +66,11 @@ func (p *g10Provider) Embed(ctx context.Context, texts []string, query bool) ([]
 }
 func (p *g10Provider) GenerateWithOptions(ctx context.Context, prompt string, schema any, options ai.GenerationOptions) (json.RawMessage, ai.Usage, error) {
 	encoded, _ := json.Marshal(schema)
-	if strings.Contains(string(encoded), "maxItems") || strings.Contains(string(encoded), "minItems") || options.MaxOutputTokens != 32768 || options.Timeout != 2*time.Minute {
+	validOptions := options.MaxOutputTokens == 32768 && options.Timeout == 2*time.Minute
+	if strings.HasPrefix(prompt, "Tạo đúng ") {
+		validOptions = options.MaxOutputTokens == ai.MaxOutputTokens && options.Timeout == time.Minute
+	}
+	if strings.Contains(string(encoded), "maxItems") || strings.Contains(string(encoded), "minItems") || !validOptions {
 		return nil, ai.Usage{}, &ai.Error{Code: "AI_HTTP_400"}
 	}
 	return p.Generate(ctx, prompt, schema)
@@ -100,11 +104,19 @@ func (p *g10Provider) Generate(ctx context.Context, prompt string, schema any) (
 	if mode == "invalid" {
 		return json.RawMessage(`{"questions":[{"content":"bad"}]}`), ai.Usage{Input: 20, Output: 10}, nil
 	}
-	text := fmt.Sprintf("What is the derivative of x? variation %d", count)
-	if mode == "duplicate" {
-		text = "Identical question about derivatives"
+	n := 1
+	if strings.HasPrefix(prompt, "Tạo đúng ") {
+		_, _ = fmt.Sscanf(prompt, "Tạo đúng %d câu hỏi", &n)
 	}
-	out := map[string]any{"questions": []any{map[string]any{"content": text, "type": "SINGLE_CHOICE", "difficulty": "EASY", "options": []any{map[string]any{"id": "a", "label": "A", "text": "one"}, map[string]any{"id": "b", "label": "B", "text": "zero"}}, "correctOptionIds": []string{"a"}, "explanation": "The source states this rule.", "source": map[string]any{"chunkIndex": 0, "excerpt": "The derivative of x is one."}}}}
+	questions := []any{}
+	for i := 0; i < n; i++ {
+		text := fmt.Sprintf("What is the derivative of x? variation %d item %d", count, i)
+		if mode == "duplicate" {
+			text = "Identical question about derivatives"
+		}
+		questions = append(questions, map[string]any{"content": text, "type": "SINGLE_CHOICE", "difficulty": "EASY", "options": []any{map[string]any{"id": "a", "label": "A", "text": "one"}, map[string]any{"id": "b", "label": "B", "text": "zero"}}, "correctOptionIds": []string{"a"}, "explanation": "The source states this rule.", "source": map[string]any{"chunkIndex": 0, "excerpt": "The derivative of x is one."}})
+	}
+	out := map[string]any{"questions": questions}
 	raw, _ := json.Marshal(out)
 	return raw, ai.Usage{Input: 20, Output: 10}, nil
 }
@@ -426,6 +438,47 @@ func TestG10Learning(t *testing.T) {
 				t.Fatal("failed operation leaked quota or output", mode, used, after, reserved)
 			}
 		}
+	})
+	t.Run("large_generation_batches_replay_and_atomic_failure", func(t *testing.T) {
+		// Match the production school's plan so a conservative multi-batch
+		// reservation can fit; this test exercises batching rather than quotas.
+		must(t, owner.Exec("UPDATE platform.tenant_subscriptions SET plan_id=(SELECT id FROM platform.plans WHERE code='premium') WHERE tenant_id=?", a.ID).Error)
+		large := input
+		before := count(t, "generated_questions")
+		var calls atomic.Int32
+		for _, quantity := range []int{6, 11, 20} {
+			large.Quantity = quantity
+			calls.Store(0)
+			setMode("", func() { calls.Add(1) })
+			key := fmt.Sprintf("large-generation-%d", quantity)
+			var questions []ailearning.Question
+			call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{large, key}, 201, &questions)
+			before += int64(quantity)
+			expectedCalls := int32((quantity + 4) / 5)
+			if len(questions) != quantity || calls.Load() != expectedCalls || count(t, "generated_questions") != before {
+				t.Fatal("large generation incomplete", quantity, len(questions), calls.Load())
+			}
+			call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{large, key}, 201, nil)
+			if calls.Load() != expectedCalls || count(t, "generated_questions") != before {
+				t.Fatal("large replay called provider or duplicated output")
+			}
+		}
+		used, reserved := quota(t)
+		if reserved != 0 {
+			t.Fatal("successful generation retained reservation")
+		}
+		calls.Store(0)
+		setMode("", func() {
+			if calls.Add(1) == 1 {
+				setMode("invalid", nil)
+			}
+		})
+		call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{large, "large-failure"}, 503, nil)
+		after, reserved := quota(t)
+		if after != used || reserved != 0 || count(t, "generated_questions") != before {
+			t.Fatal("later batch failure leaked quota or partial questions")
+		}
+		setMode("", nil)
 	})
 	t.Run("AI_cross_tenant_distinct_fact_cannot_ground_A_output", func(t *testing.T) {
 		var user identity.User

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/EStude-IUH/estude-backend/internal/platform/telemetry"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/url"
@@ -71,6 +72,8 @@ type Gemini struct {
 	once    sync.Once
 	slots   chan struct{}
 }
+
+var providerIdentifier = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,79}$`)
 
 var modelName = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,100}$`)
 
@@ -159,10 +162,36 @@ func (g *Gemini) call(ctx context.Context, model, action string, in, out any, ti
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
+		// Log only provider status/reason identifiers, never response messages,
+		// prompts or credentials (messages can echo user-supplied content).
+		var envelope struct {
+			Error struct {
+				Status  string
+				Details []struct{ Reason string }
+			}
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&envelope)
+		status, reason := "", ""
+		if providerIdentifier.MatchString(envelope.Error.Status) {
+			status = envelope.Error.Status
+		}
+		for _, detail := range envelope.Error.Details {
+			if providerIdentifier.MatchString(detail.Reason) {
+				reason = detail.Reason
+				break
+			}
+		}
+		slog.WarnContext(ctx, "AI provider request rejected", "model", model, "action", action, "http_status", resp.StatusCode, "provider_status", status, "provider_reason", reason)
 		return &Error{Code: fmt.Sprintf("AI_HTTP_%d", resp.StatusCode), Retryable: resp.StatusCode == 429 || resp.StatusCode >= 500}
 	}
 	data, e := io.ReadAll(io.LimitReader(resp.Body, (2<<20)+1))
-	if e != nil || len(data) > 2<<20 {
+	if e != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return &Error{Code: "AI_TIMEOUT", Retryable: true}
+		}
+		return &Error{Code: "AI_NETWORK_ERROR", Retryable: true}
+	}
+	if len(data) > 2<<20 {
 		return ErrOutput
 	}
 	if json.Unmarshal(data, out) != nil {
@@ -200,10 +229,16 @@ func (g *Gemini) GenerateWithOptions(ctx context.Context, prompt string, schema 
 		return nil, usage, e
 	}
 	if len(out.Candidates) != 1 || out.Candidates[0].FinishReason != "STOP" || len(out.Candidates[0].Content.Parts) != 1 {
+		reason := ""
+		if len(out.Candidates) == 1 && providerIdentifier.MatchString(out.Candidates[0].FinishReason) {
+			reason = out.Candidates[0].FinishReason
+		}
+		slog.WarnContext(ctx, "AI provider returned incomplete generation", "model", g.GenerationModel, "candidate_count", len(out.Candidates), "finish_reason", reason)
 		return nil, usage, ErrOutput
 	}
 	data := json.RawMessage(out.Candidates[0].Content.Parts[0].Text)
 	if !json.Valid(data) || ValidateShape(data, schema) != nil {
+		slog.WarnContext(ctx, "AI provider returned invalid JSON or shape", "model", g.GenerationModel)
 		return nil, usage, ErrOutput
 	}
 	return data, usage, nil
