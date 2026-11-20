@@ -109,12 +109,16 @@ func (p *g10Provider) Generate(ctx context.Context, prompt string, schema any) (
 		_, _ = fmt.Sscanf(prompt, "Tạo đúng %d câu hỏi", &n)
 	}
 	questions := []any{}
+	excerpt := "The derivative of x is one."
+	if mode == "invalid-source" {
+		excerpt = "This quotation was not present in the source PDF."
+	}
 	for i := 0; i < n; i++ {
 		text := fmt.Sprintf("What is the derivative of x? variation %d item %d", count, i)
 		if mode == "duplicate" {
 			text = "Identical question about derivatives"
 		}
-		questions = append(questions, map[string]any{"content": text, "type": "SINGLE_CHOICE", "difficulty": "EASY", "options": []any{map[string]any{"id": "a", "label": "A", "text": "one"}, map[string]any{"id": "b", "label": "B", "text": "zero"}}, "correctOptionIds": []string{"a"}, "explanation": "The source states this rule.", "source": map[string]any{"chunkIndex": 0, "excerpt": "The derivative of x is one."}})
+		questions = append(questions, map[string]any{"content": text, "type": "SINGLE_CHOICE", "difficulty": "EASY", "options": []any{map[string]any{"id": "a", "label": "A", "text": "one"}, map[string]any{"id": "b", "label": "B", "text": "zero"}}, "correctOptionIds": []string{"a"}, "explanation": "The source states this rule.", "source": map[string]any{"chunkIndex": 0, "excerpt": excerpt}})
 	}
 	out := map[string]any{"questions": questions}
 	raw, _ := json.Marshal(out)
@@ -437,6 +441,42 @@ func TestG10Learning(t *testing.T) {
 			if used != after || reserved != 0 || count(t, "generated_questions") != before {
 				t.Fatal("failed operation leaked quota or output", mode, used, after, reserved)
 			}
+		}
+	})
+	t.Run("source_retry_settles_all_usage_and_replay_does_not_charge_again", func(t *testing.T) {
+		defer setMode("", nil)
+		before := count(t, "generated_questions")
+		var calls atomic.Int32
+		var hook func()
+		hook = func() {
+			if calls.Add(1) == 1 {
+				setMode("", hook)
+			}
+		}
+		setMode("invalid-source", hook)
+		var questions []ailearning.Question
+		call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{input, "source-retry-success"}, 201, &questions)
+		if calls.Load() != 2 || len(questions) != 1 || count(t, "generated_questions") != before+1 {
+			t.Fatal("retry did not publish exactly one valid question", calls.Load(), questions)
+		}
+		var operation ailearning.Operation
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Where("client_key=?", "source-retry-success").Take(&operation).Error
+		}))
+		if operation.Status != "COMPLETED" || operation.InputTokens != 40 || operation.OutputTokens != 20 {
+			t.Fatal("discarded response usage not included", operation.InputTokens, operation.OutputTokens)
+		}
+		used, reserved := quota(t)
+		call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{input, "source-retry-success"}, 201, nil)
+		after, remaining := quota(t)
+		if reserved != 0 || remaining != 0 || after != used || calls.Load() != 2 || count(t, "generated_questions") != before+1 {
+			t.Fatal("retry replay leaked quota or repeated generation")
+		}
+		setMode("invalid-source", func() { calls.Add(1) })
+		call(t, "POST", "/ai-questions/generate", "teacher", g10Keyed{input, "source-retry-exhausted"}, 503, nil)
+		after, remaining = quota(t)
+		if calls.Load() != 4 || after != used || remaining != 0 || count(t, "generated_questions") != before+1 {
+			t.Fatal("exhausted source retries leaked quota or invalid questions")
 		}
 	})
 	t.Run("large_generation_batches_replay_and_atomic_failure", func(t *testing.T) {

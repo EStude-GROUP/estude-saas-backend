@@ -21,6 +21,8 @@ docker run --rm -i --read-only --network none --memory 512m --pids-limit 64 --ca
  test "$(id -u)" = 10001
  cat > /tmp/input.pdf
  prlimit --as=268435456 --cpu=8 --nofile=32 -- pdfinfo /tmp/input.pdf | grep -q "Pages:.*1"
- prlimit --as=268435456 --cpu=8 --nofile=32 -- pdftotext -enc UTF-8 -layout /tmp/input.pdf - | grep -q "G10 bounded PDF source evidence."
+ prlimit --as=268435456 --cpu=8 --nofile=32 -- pdftotext -enc UTF-8 -bbox-layout /tmp/input.pdf /tmp/layout.xhtml
+ grep -q "<block " /tmp/layout.xhtml
+ grep -q ">evidence.</word>" /tmp/layout.xhtml
 ' < "$fixture_pdf"
 echo 'PASS: bounded PDF extraction in non-root image'

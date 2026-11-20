@@ -22,7 +22,7 @@ import (
 )
 
 const Dimensions = 768
-const IndexVersion = "nfc-pages-1200-150-v1"
+const IndexVersion = "nfc-blocks-1200-150-v2"
 const MaxOutputTokens = 16384
 
 type Usage struct{ Input, Output int }

@@ -95,6 +95,10 @@ Model mặc định là `gemini-3.8-flash`: theo [lịch Google](https://ai.goog
 
 Go host cần `pdfinfo`, `pdftotext` (`sudo apt-get install poppler-utils util-linux`). Runtime Docker đã cài Poppler. PostgreSQL dùng image build từ `deploy/postgres/Dockerfile`: PostgreSQL 17 Alpine + pgvector 0.8.2, giữ tương thích volume Alpine cũ; không đổi sang image Debian trên volume hiện hữu. Build bằng `docker compose build postgres`. Lệnh test build image này khi chưa có.
 
+PDF dùng `pdftotext -bbox-layout`, đọc theo khối để giữ các dòng trong cùng ô bảng liền nhau. XML bị giới hạn 32 MiB; văn bản vẫn tối đa 384 KiB, 100 trang, 128 đoạn và 10 giây xử lý. Chuẩn hóa loại bỏ ký tự gợi ý ngắt từ vô hình U+200B, U+FEFF, U+00AD. Chỉ mục `nfc-blocks-1200-150-v2` tách biệt với bản cũ: lần sinh câu hỏi/truy vấn RAG tiếp theo tự trích xuất và lập lại chỉ mục tài liệu đã tải, không cần tải lại hay xóa dữ liệu nguồn.
+
+Sinh câu hỏi theo lô tối đa 5 câu. Khi kiểm tra nguồn thất bại, hệ thống được thử lại riêng lô đó tối đa **một lần cho toàn lượt sinh**, nếu còn ít nhất 15 giây. Các lô đã đạt kiểm tra được giữ trong bộ nhớ; toàn bộ câu hỏi vẫn được kiểm và commit cùng giao dịch. Quota dự phòng gồm lần thử thêm và tính cả usage của đầu ra bị loại khi lượt sinh thành công. Log `source_excerpt` ghi thêm `cause` (`chunk_missing`, `excerpt_length`, `excerpt_mismatch`), số câu trong lô và chỉ số đoạn; không ghi nội dung tài liệu hay đầu ra AI.
+
 ### Nâng cấp
 
 Migration control 001–004 và tenant 001–010 giữ nguyên checksum. G10 thêm control 005 (extension schema + settlement AI) và tenant 011–013. Chỉ owner/provisioner được chạy migration. PostgreSQL dùng schema `extensions` cho type/operator pgvector, runtime được USAGE, không CREATE.

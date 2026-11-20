@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/content"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
@@ -28,6 +27,21 @@ import (
 
 const questionBatchSize = 5
 const questionBatchTimeout = 60 * time.Second
+const questionSourceRetryLimit = 1
+const questionSourceRetryMinTime = 15 * time.Second
+const questionSourceRetryInstruction = "\nLần trước trích dẫn nguồn không hợp lệ. Tạo lại đúng lô này. Với mỗi câu, chọn chunkIndex có trong nguồn và sao chép một đoạn LIỀN MẠCH dài 12–120 ký tự từ đúng text đó vào source.excerpt. Không diễn đạt lại, không ghép các phần không liền nhau hoặc bỏ chữ ở giữa."
+
+type questionSourceError struct{}
+
+func (*questionSourceError) Error() string { return ai.ErrOutput.Error() }
+func (*questionSourceError) Unwrap() error { return ai.ErrOutput }
+
+func invalidQuestionSource(cause string, question, chunk int) error {
+	// Enough to distinguish indexing/length/text failures without exposing the
+	// source, generated content, or prompt in operational logs.
+	slog.Warn("AI question validation failed", "reason", "source_excerpt", "cause", cause, "question", question, "chunk_index", chunk)
+	return &questionSourceError{}
+}
 
 type candidate struct {
 	Content          string                `json:"content"`
@@ -110,8 +124,14 @@ func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([
 		}
 		source, ok := sources[q.Source.ChunkIndex]
 		excerpt := ai.Normalize(q.Source.Excerpt)
-		if !ok || len([]rune(excerpt)) < 12 || len(excerpt) > 4000 || !strings.Contains(source.Text, excerpt) {
-			return nil, invalidQuestionOutput("source_excerpt")
+		if !ok {
+			return nil, invalidQuestionSource("chunk_missing", i+1, q.Source.ChunkIndex)
+		}
+		if len([]rune(excerpt)) < 12 || len(excerpt) > 4000 {
+			return nil, invalidQuestionSource("excerpt_length", i+1, q.Source.ChunkIndex)
+		}
+		if !strings.Contains(source.Text, excerpt) {
+			return nil, invalidQuestionSource("excerpt_mismatch", i+1, q.Source.ChunkIndex)
 		}
 		q.Source.Excerpt = excerpt
 		if in.IncludeExplanation && strings.TrimSpace(q.Explanation) == "" {
@@ -297,7 +317,7 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	// Actual usage is settled on success; all reservations are released on failure.
 	batches := (in.Quantity + questionBatchSize - 1) / questionBatchSize
 	avoidJSON, _ := json.Marshal(excluded)
-	perBatch := int64(ai.MaxOutputTokens + 12000 + in.Quantity*600 + len(in.LearningObjective) + len(in.SourceFocus) + len(src.Instruction) + len(avoidJSON))
+	perBatch := int64(ai.MaxOutputTokens + 12000 + in.Quantity*600 + len(in.LearningObjective) + len(in.SourceFocus) + len(src.Instruction) + len(avoidJSON) + len(questionSourceRetryInstruction))
 	chunkSizes := make([]int, 0, len(chunks))
 	embeddingBound := int64(len(in.SourceFocus) + len(in.LearningObjective) + len(src.Material.OriginalName) + 100)
 	for _, c := range chunks {
@@ -312,7 +332,7 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	for _, size := range chunkSizes[:min(8, len(chunkSizes))] {
 		perBatch += int64(size)
 	}
-	budget := embeddingBound + int64(batches)*perBatch
+	budget := embeddingBound + int64(batches+questionSourceRetryLimit)*perBatch
 	op := Operation{ID: uuid.New(), OwnerID: p.User.ID, Kind: "QUESTIONS", ClientKey: key, InputHash: fingerprint, Status: "RUNNING", LeaseToken: uuid.New(), LeaseUntil: time.Now().UTC().Add(3 * time.Minute), Model: model, EmbeddingModel: embeddingModel, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
 	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
 		current, e := sourceTx(tx, p, in)
@@ -415,40 +435,11 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	if len(retrieved) == 0 {
 		return nil, ai.ErrOutput
 	}
-	contextJSON, _ := json.Marshal(retrieved)
-	// No partial question set is stored if any small batch fails validation.
-	all := []candidate{}
-	usage := ai.Usage{}
-	spentBound := embeddingBound
-	for len(all) < in.Quantity {
-		n := min(questionBatchSize, in.Quantity-len(all))
-		avoid, _ := json.Marshal(excluded)
-		prompt := fmt.Sprintf("Tạo đúng %d câu hỏi %s, độ khó %s (%s), giải thích=%t. Mỗi câu có 2–4 lựa chọn, đúng 1 correctOptionIds khớp id lựa chọn; TRUE_FALSE có đúng 2 lựa chọn. Mục tiêu: %s. Chỉ dùng nguồn JSON sau và trích nguyên văn ít nhất 12 ký tự trong source.excerpt cùng chunkIndex. Không tạo câu trùng danh sách loại trừ.\nNguồn: %s\nLoại trừ: %s", n, in.QuestionType, in.Difficulty, src.Instruction, in.IncludeExplanation, in.LearningObjective, contextJSON, avoid)
-		spentBound += int64(len(prompt) + ai.MaxOutputTokens)
-		if spentBound > budget {
-			return nil, &ai.Error{Code: "AI_INPUT_TOO_LARGE"}
-		}
-		raw, u, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, questionProviderSchema(), ai.GenerationOptions{Timeout: questionBatchTimeout, MaxOutputTokens: ai.MaxOutputTokens})
-		usage.Input += u.Input
-		usage.Output += u.Output
-		if e != nil {
-			return nil, e
-		}
-		items, e := decodeCandidates(raw, n, in, retrieved)
-		if e != nil {
-			return nil, e
-		}
-		for _, q := range items {
-			key := strings.ToLower(ai.Normalize(q.Content))
-			for _, prev := range excluded {
-				if key == strings.ToLower(ai.Normalize(prev)) {
-					return nil, invalidQuestionOutput("excluded_question")
-				}
-			}
-			excluded = append(excluded, q.Content)
-		}
-		all = append(all, items...)
-		completedBatches++
+	// Keep completed batches in memory while retrying only the invalid batch.
+	// Publication remains atomic, and usage includes the discarded AI response.
+	all, usage, completedBatches, spentBound, e := generateQuestionBatches(ctx, s.Provider, in, src.Instruction, retrieved, excluded, budget, embeddingBound)
+	if e != nil {
+		return nil, e
 	}
 	e = s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
 		current, e := sourceTx(tx, p, in)
