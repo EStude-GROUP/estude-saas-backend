@@ -288,11 +288,24 @@ func (s *Service) ConfirmOTP(ctx context.Context, t tenancy.Tenant, portal strin
 }
 
 func Cleanup(tx *gorm.DB) error {
+	// Serialize against authorization and creation of new session references.
+	if err := identityLock(tx); err != nil {
+		return err
+	}
 	// Bounded batches; scheduler retries are safe. No unexpired replay evidence
 	// or current OTP challenge is discarded.
 	for _, sql := range []string{
 		`DELETE FROM retired_refresh_tokens WHERE token_hash IN (SELECT token_hash FROM retired_refresh_tokens WHERE expires_at<now() LIMIT 500)`,
-		`DELETE FROM refresh_sessions WHERE id IN (SELECT id FROM refresh_sessions WHERE expires_at<now() LIMIT 500)`,
+		// Background jobs retain their originating session for authorization and
+		// provenance. An expired referenced session must not block maintenance;
+		// keeping its row never makes it valid for authentication again.
+		`DELETE FROM refresh_sessions WHERE id IN (
+          SELECT s.id FROM refresh_sessions s WHERE s.expires_at<now()
+          AND NOT EXISTS(SELECT 1 FROM exam_class_analyses a WHERE a.session_id=s.id)
+          AND NOT EXISTS(SELECT 1 FROM study_generation_jobs j WHERE j.session_id=s.id)
+          AND NOT EXISTS(SELECT 1 FROM ai_question_jobs j WHERE j.session_id=s.id)
+          LIMIT 500
+        )`,
 		`DELETE FROM auth_otp_challenges WHERE id IN (SELECT id FROM auth_otp_challenges WHERE expires_at<now()-interval '15 minutes' AND sent_at<now()-interval '15 minutes' LIMIT 500)`,
 	} {
 		if err := tx.Exec(sql).Error; err != nil {

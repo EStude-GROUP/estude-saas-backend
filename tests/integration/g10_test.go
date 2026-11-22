@@ -1375,6 +1375,42 @@ func TestG10Learning(t *testing.T) {
 			t.Fatal("new attempt not reflected in source version")
 		}
 	})
+	t.Run("expired_job_sessions_do_not_block_maintenance", func(t *testing.T) {
+		unreferenced, e := auth.Login(ctx, a, "teacher", "other", password, "cleanup-unreferenced", "127.0.0.1")
+		must(t, e)
+		actor, e := auth.Authenticate(ctx, a, unreferenced.AccessToken)
+		must(t, e)
+		var referenced []uuid.UUID
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Raw("SELECT session_id FROM exam_class_analyses UNION SELECT session_id FROM study_generation_jobs UNION SELECT session_id FROM ai_question_jobs").Scan(&referenced).Error
+		}))
+		if len(referenced) == 0 {
+			t.Fatal("missing job provenance fixture")
+		}
+		ids := append(append([]uuid.UUID{}, referenced...), actor.Session.ID)
+		beforeQuestions := count(t, "generated_questions")
+		beforeAnalyses := count(t, "exam_class_analyses")
+		beforeStudy := count(t, "study_generation_jobs")
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Model(&identity.Session{}).Where("id IN ?", ids).Update("expires_at", time.Now().Add(-time.Hour)).Error
+		}))
+		must(t, store.Within(ctx, a, identity.Cleanup))
+		must(t, store.Within(ctx, a, identity.Cleanup))
+		var retained, unused int64
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			if e := tx.Model(&identity.Session{}).Where("id IN ?", referenced).Count(&retained).Error; e != nil {
+				return e
+			}
+			return tx.Model(&identity.Session{}).Where("id=?", actor.Session.ID).Count(&unused).Error
+		}))
+		if retained != int64(len(referenced)) || unused != 0 || count(t, "generated_questions") != beforeQuestions || count(t, "exam_class_analyses") != beforeAnalyses || count(t, "study_generation_jobs") != beforeStudy {
+			t.Fatal("cleanup deleted provenance or failed to remove unreferenced sessions")
+		}
+		if _, err := auth.Authenticate(ctx, a, tokens["teacher"]); !errors.Is(err, identity.ErrSession) {
+			t.Fatal("retained expired session became usable", err)
+		}
+	})
+
 	setMode("", nil)
 }
 
