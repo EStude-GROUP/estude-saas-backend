@@ -20,3 +20,17 @@ Thay giới hạn cứng "2 tác vụ AI / trường, vượt thì HTTP 429" b�
 
 ## Nâng cấp
 Chạy migration tenant `022_ai_queue.sql`, cập nhật backend và worker, rồi frontend. Đặt biến môi trường mới nếu cần; không đặt thì giữ hành vi 2 slot.
+
+## Tạo bộ câu hỏi chạy nền (tối đa 200 câu)
+
+Màn hình tạo câu hỏi sử dụng `POST /ai-questions/jobs` với `Idempotency-Key` và nhận HTTP 202 sau khi lưu yêu cầu, không chờ AI. Giáo viên có thể rời trang hoặc đóng trình duyệt. `GET /ai-questions/jobs` trả tối đa 50 bộ gần đây của chính giáo viên; `GET /ai-questions/jobs/:id` trả tiến độ và các câu đã lưu, với trạng thái kiểm duyệt hiện tại. Frontend theo dõi mỗi 3 giây khi còn tác vụ hoạt động.
+
+- PostgreSQL lưu yêu cầu, cấu hình, nguồn, tiến độ và danh sách câu hỏi trong `ai_question_jobs`. Outbox hiện có chuyển việc sang Redis/Asynq và worker.
+- Mỗi event chỉ tạo tối đa **5 câu** (200 câu = 40 lô). Worker dùng slot AI ở làn nền; trả slot sau từng lô. Việc công bố câu hỏi, tính quota, cập nhật tiến độ và tạo event lô kế tiếp nằm trong **cùng transaction**.
+- Lỗi provider tạm thời, timeout hoặc đầu ra không hợp lệ được thử tối đa **3 lần mỗi lô**, với khoảng chờ tăng dần. Chờ slot không tiêu hao lần thử. Có thêm một lần sửa trích dẫn nguồn trong mỗi lần tạo lô theo cơ chế hiện có.
+- Khi hết lượt thử hoặc lỗi không thể tự khắc phục, tác vụ chuyển `FAILED`, giữ các lô thành công. `POST /ai-questions/jobs/:id/retry` tiếp tục phần còn thiếu, không tạo lại những câu đã lưu. Các câu vẫn cần giáo viên duyệt.
+- Lease 3 phút cùng mã dispatch ngăn worker cũ công bố kết quả sau khi bị thu hồi quyền. Maintenance khôi phục lô hết lease; tác vụ chờ không có tiến triển sau 10 phút được phát event mới để khắc phục event bị mất hoặc hết lượt retry của transport.
+- Mỗi giáo viên tối đa 3 tác vụ đang chờ/chạy, mỗi trường tối đa 200. Giới hạn số câu của trường vẫn được kiểm tra; migration nâng trần/default 100 lên 200 và giữ các giới hạn thấp hơn do trường đặt.
+- Quyền giáo viên, phiên đăng nhập, nguồn tài liệu và cấu hình được kiểm tra lại trong quá trình chạy. Nếu phiên bị thu hồi/hết hạn hoặc dữ liệu thay đổi, tác vụ dừng và giữ kết quả đã lưu; giáo viên có thể đăng nhập lại để tiếp tục hoặc tạo bộ mới nếu nguồn/cấu hình đã đổi.
+
+Triển khai theo thứ tự: chạy migration tenant `027_question_generation_jobs.sql`, cập nhật **API + worker + dispatcher/scheduler**, rồi frontend. Cần các tiến trình worker/dispatcher/scheduler và Redis đang hoạt động. Timeout của event tạo câu hỏi là 4 phút, bao gồm thời gian chờ slot và lô AI có giới hạn riêng; không giữ kết nối trình duyệt trong suốt bộ 200 câu. Endpoint đồng bộ `/ai-questions/generate` được giữ cho client cũ và tạo lại một câu; vẫn có giới hạn 100 câu và timeout của request, không nên dùng để tạo bộ lớn.

@@ -210,7 +210,13 @@ func vector(v []float32) string {
 	}
 	return "[" + strings.Join(parts, ",") + "]"
 }
-func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Principal, in GenerateInput, key string, replace uuid.UUID) (out []Question, resultErr error) {
+func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Principal, in GenerateInput, key string, replace uuid.UUID) ([]Question, error) {
+	return s.generate(ctx, t, p, in, key, replace, nil)
+}
+
+// publish joins a background checkpoint and its next outbox event to the same
+// transaction as the questions and quota settlement.
+func (s *Service) generate(ctx context.Context, t tenancy.Tenant, p identity.Principal, in GenerateInput, key string, replace uuid.UUID, publish func(*gorm.DB, []Question) error) (out []Question, resultErr error) {
 	if e := validateGenerate(in); e != nil {
 		return nil, e
 	}
@@ -308,7 +314,7 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 	}
 	excluded := []string{}
 	e = s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		return tx.Model(&Generated{}).Where("teacher_id=? AND material_id=?", p.User.ID, in.MaterialID).Order("created_at DESC").Limit(100).Pluck("payload->>'content'", &excluded).Error
+		return tx.Model(&Generated{}).Where("teacher_id=? AND material_id=?", p.User.ID, in.MaterialID).Order("created_at DESC").Limit(200).Pluck("payload->>'content'", &excluded).Error
 	})
 	if e != nil {
 		return nil, e
@@ -519,6 +525,11 @@ func (s *Service) Generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		result, _ := json.Marshal(out)
 		if e = tx.Model(&Operation{}).Where("id=? AND lease_token=? AND status='RUNNING'", op.ID, op.LeaseToken).Updates(map[string]any{"status": "COMPLETED", "result": json.RawMessage(result), "input_tokens": max(0, usage.Input), "output_tokens": max(0, usage.Output), "updated_at": time.Now().UTC()}).Error; e != nil {
 			return e
+		}
+		if publish != nil {
+			if e = publish(tx, out); e != nil {
+				return e
+			}
 		}
 		return audit(tx, p.User.ID, op.ID, "ai.questions.generated")
 	})

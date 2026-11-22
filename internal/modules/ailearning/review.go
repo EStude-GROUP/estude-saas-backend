@@ -92,8 +92,8 @@ type Approved struct {
 }
 
 func (s *Service) Approve(ctx context.Context, t tenancy.Tenant, p identity.Principal, ids []uuid.UUID, folder *uuid.UUID) ([]Approved, error) {
-	if len(ids) < 1 || len(ids) > 100 {
-		return nil, invalid("Chọn từ 1 đến 100 câu hỏi")
+	if len(ids) < 1 || len(ids) > 200 {
+		return nil, invalid("Chọn từ 1 đến 200 câu hỏi")
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, id := range ids {

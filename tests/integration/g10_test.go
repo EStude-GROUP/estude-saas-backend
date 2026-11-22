@@ -14,6 +14,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -308,7 +309,7 @@ func TestG10Learning(t *testing.T) {
 	t.Run("settings_permissions_validation_and_teacher_fallback", func(t *testing.T) {
 		call(t, "GET", "/ai-question-settings/system", "admin", nil, 200, nil)
 		call(t, "GET", "/ai-question-settings/system", "teacher", nil, 403, nil)
-		call(t, "PUT", "/ai-question-settings/system", "admin", map[string]any{"levels": []any{}, "maxQuestionsPerGeneration": 101}, 400, nil)
+		call(t, "PUT", "/ai-question-settings/system", "admin", map[string]any{"levels": []any{}, "maxQuestionsPerGeneration": 201}, 400, nil)
 		levels := []map[string]string{{"code": "EASY", "label": "Dễ", "description": "Nhận biết"}, {"code": "MEDIUM", "label": "Vừa", "description": "Áp dụng"}, {"code": "HARD", "label": "Khó", "description": "Phân tích"}}
 		call(t, "PUT", "/ai-question-settings/system", "admin", map[string]any{"levels": levels, "maxQuestionsPerGeneration": 20}, 200, nil)
 		call(t, "PUT", "/ai-question-settings/me", "teacher", map[string]any{"defaultQuantity": 21}, 400, nil)
@@ -519,6 +520,195 @@ func TestG10Learning(t *testing.T) {
 			t.Fatal("later batch failure leaked quota or partial questions")
 		}
 		setMode("", nil)
+	})
+
+	t.Run("durable_200_question_job_checkpoints_retries_and_resume", func(t *testing.T) {
+		call(t, "PUT", "/ai-question-settings/system", "admin", map[string]any{"maxQuestionsPerGeneration": 200}, 200, nil)
+		defer call(t, "PUT", "/ai-question-settings/system", "admin", map[string]any{"maxQuestionsPerGeneration": 20}, 200, nil)
+		defer setMode("", nil)
+		before := count(t, "generated_questions")
+		bulk := input
+		bulk.Quantity = 200
+		var job ailearning.QuestionJob
+		var calls atomic.Int32
+		setMode("", func() { calls.Add(1) })
+		call(t, "POST", "/ai-questions/jobs", "teacher", g10Keyed{bulk, "durable-200"}, 202, &job)
+		var replay ailearning.QuestionJob
+		call(t, "POST", "/ai-questions/jobs", "teacher", g10Keyed{bulk, "durable-200"}, 202, &replay)
+		if job.ID != replay.ID || calls.Load() != 0 || job.Status != "QUEUED" {
+			t.Fatal("enqueue was not immediate and idempotent")
+		}
+		changed := bulk
+		changed.Quantity = 199
+		call(t, "POST", "/ai-questions/jobs", "teacher", g10Keyed{changed, "durable-200"}, 409, nil)
+		call(t, "GET", "/ai-questions/jobs/"+job.ID.String(), "other", nil, 404, nil)
+		call(t, "GET", "/ai-questions/jobs", "student", nil, 403, nil)
+		get := func() ailearning.QuestionJob {
+			v, e := svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+			must(t, e)
+			return v
+		}
+		event := func() jobs.Event {
+			live := get()
+			var ev jobs.Event
+			must(t, store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Where("operation_id=?", live.DispatchID).Take(&ev).Error }))
+			return ev
+		}
+		// Use the production worker role and a fresh Service for every batch: no
+		// in-memory state or request context may be needed to continue the job.
+		workerURL := *u
+		workerURL.User = url.UserPassword("estude_worker", "local_worker_password")
+		workerDB, e := database.Open(workerURL.String())
+		must(t, e)
+		defer database.Close(workerDB)
+		workerStore := tenancy.NewStore(workerDB)
+		run := func(ev jobs.Event) {
+			worker := &ailearning.Service{Store: workerStore, Storage: files, Provider: provider}
+			payload, err := json.Marshal(jobs.Reference{TenantID: a.ID, EventID: ev.ID, Version: 1, OperationID: ev.OperationID})
+			must(t, err)
+			consumer := &jobs.Consumer{Store: workerStore, ExternalHandlers: map[string]jobs.ExternalHandler{ailearning.QuestionGeneration: worker.HandleQuestionGeneration}}
+			must(t, consumer.ProcessTask(ctx, asynq.NewTask(jobs.TaskType, payload)))
+		}
+		first := event()
+		run(first)
+		run(first)
+		live := get()
+		if live.Completed != 5 || len(live.Questions) != 5 || calls.Load() != 1 {
+			t.Fatal("checkpoint or duplicate event failed", live.Completed, calls.Load())
+		}
+		setMode("timeout", func() { calls.Add(1) })
+		for i := 0; i < 3; i++ {
+			run(event())
+		}
+		live = get()
+		if live.Status != "FAILED" || live.Completed != 5 || len(live.Questions) != 5 || calls.Load() != 4 {
+			t.Fatal("retry exhaustion lost completed batches", live.Status, live.Completed, calls.Load())
+		}
+		call(t, "POST", "/ai-questions/jobs/"+job.ID.String()+"/retry", "teacher", nil, 200, &live)
+		if live.Completed != 5 || live.Status != "QUEUED" {
+			t.Fatal("resume reset progress")
+		}
+		setMode("", func() { calls.Add(1) })
+		for i := 0; i < 39; i++ {
+			run(event())
+		}
+		live = get()
+		if live.Status != "READY" || live.Completed != 200 || len(live.Questions) != 200 || calls.Load() != 43 || count(t, "generated_questions") != before+200 {
+			t.Fatal("200-question job incomplete", live.Status, live.Completed, len(live.Questions), calls.Load())
+		}
+		_, reserved := quota(t)
+		if reserved != 0 {
+			t.Fatal("job leaked reservations")
+		}
+		call(t, "POST", "/ai-questions/jobs", "teacher", g10Keyed{bulk, "durable-200"}, 202, &replay)
+		if replay.Status != "READY" || len(replay.Questions) != 200 || calls.Load() != 43 {
+			t.Fatal("completed enqueue replay lost saved results")
+		}
+
+		// The full result can be drafted and approved, beyond the old 100-row limit.
+		ids := make([]string, 0, 200)
+		for _, q := range live.Questions {
+			ids = append(ids, q.ID.String())
+		}
+		var draft struct {
+			Version int64 `json:"version"`
+		}
+		call(t, "GET", "/ai-questions/draft", "teacher", nil, 200, &draft)
+		call(t, "POST", "/ai-questions/draft", "teacher", map[string]any{"form": bulk, "questionIds": ids, "edits": []any{}, "expectedVersion": draft.Version}, 201, nil)
+		call(t, "POST", "/ai-questions/approve-bulk", "teacher", map[string]any{"questionIds": ids}, 201, nil)
+		call(t, "GET", "/ai-questions/jobs/"+job.ID.String(), "teacher", nil, 200, &live)
+		for _, q := range live.Questions {
+			if q.Status != "APPROVED" {
+				t.Fatal("job returned stale review state")
+			}
+		}
+	})
+
+	t.Run("question_job_waiting_for_slot_does_not_spend_an_attempt", func(t *testing.T) {
+		job, e := svc.CreateQuestionJob(ctx, a, ps["teacher"], input, uuid.NewString())
+		must(t, e)
+		var ev jobs.Event
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Where("operation_id=?", job.DispatchID).Take(&ev).Error }))
+		queue := aiqueue.New(store, aiqueue.Config{Concurrency: 1, MaxWait: 100 * time.Millisecond, BackgroundWait: 100 * time.Millisecond, OwnerLimit: 3, Poll: 10 * time.Millisecond})
+		lease, e := queue.Acquire(ctx, a, aiqueue.Request{Owner: uuid.New(), Kind: "TEST_HOLDER", Lane: aiqueue.Interactive, Hold: time.Minute})
+		must(t, e)
+		worker := &ailearning.Service{Store: store, Storage: files, Provider: provider, Queue: queue}
+		err := worker.HandleQuestionGeneration(ctx, a, ev)
+		lease.Release()
+		var busy *aiqueue.BusyError
+		if !errors.As(err, &busy) {
+			t.Fatal("expected queue wait", err)
+		}
+		live, e := svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.Status != "QUEUED" || live.Attempts != 0 || live.DispatchID != job.DispatchID {
+			t.Fatal("slot contention consumed a batch attempt")
+		}
+		must(t, worker.HandleQuestionGeneration(ctx, a, ev))
+		live, e = svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.Status != "READY" {
+			t.Fatal("job did not continue after slot was released")
+		}
+	})
+	t.Run("question_job_recovery_fences_late_publication_and_commit_failure", func(t *testing.T) {
+		defer setMode("", nil)
+		makeJob := func() ailearning.QuestionJob {
+			v, e := svc.CreateQuestionJob(ctx, a, ps["teacher"], input, uuid.NewString())
+			must(t, e)
+			return v
+		}
+		getEvent := func(j ailearning.QuestionJob) jobs.Event {
+			var ev jobs.Event
+			must(t, store.Within(ctx, a, func(tx *gorm.DB) error { return tx.Where("operation_id=?", j.DispatchID).Take(&ev).Error }))
+			return ev
+		}
+		job := makeJob()
+		oldEvent := getEvent(job)
+		before := count(t, "generated_questions")
+		setMode("", func() {
+			must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+				return tx.Model(&ailearning.QuestionJob{}).Where("id=?", job.ID).Update("lease_until", time.Now().Add(-time.Second)).Error
+			}))
+			must(t, svc.RecoverQuestionJobs(ctx, a))
+		})
+		must(t, svc.HandleQuestionGeneration(ctx, a, oldEvent))
+		setMode("", nil)
+		live, e := svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.Status != "QUEUED" || live.Completed != 0 || count(t, "generated_questions") != before {
+			t.Fatal("expired worker published")
+		}
+		must(t, svc.HandleQuestionGeneration(ctx, a, oldEvent))
+		must(t, svc.HandleQuestionGeneration(ctx, a, getEvent(live)))
+		live, e = svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.Status != "READY" || live.Completed != 1 || count(t, "generated_questions") != before+1 {
+			t.Fatal("recovery did not resume")
+		}
+		job = makeJob()
+		before = count(t, "generated_questions")
+		svc.BeforePublish = func(*gorm.DB) error { return errors.New("injected publication failure") }
+		must(t, svc.HandleQuestionGeneration(ctx, a, getEvent(job)))
+		svc.BeforePublish = nil
+		live, e = svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.Status != "FAILED" || live.Completed != 0 || count(t, "generated_questions") != before {
+			t.Fatal("publication failure committed partial results")
+		}
+		// A lost/archived transport event is replaced after a stale queued interval.
+		job = makeJob()
+		oldDispatch := job.DispatchID
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Model(&ailearning.QuestionJob{}).Where("id=?", job.ID).Update("updated_at", time.Now().Add(-11*time.Minute)).Error
+		}))
+		must(t, svc.RecoverQuestionJobs(ctx, a))
+		live, e = svc.GetQuestionJob(ctx, a, ps["teacher"], job.ID, false)
+		must(t, e)
+		if live.DispatchID == oldDispatch {
+			t.Fatal("stale queued job was stranded")
+		}
+		must(t, svc.HandleQuestionGeneration(ctx, a, getEvent(live)))
 	})
 	t.Run("AI_cross_tenant_distinct_fact_cannot_ground_A_output", func(t *testing.T) {
 		var user identity.User

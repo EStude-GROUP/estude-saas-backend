@@ -76,7 +76,7 @@ func g10BrowserStart(t *testing.T, ctx context.Context, tenant tenancy.Tenant, a
 	must(t, e)
 	aiService := &ailearning.Service{Store: workerStore, Storage: application.Storage, Provider: application.AILearning.Provider, Exams: &exams.Service{Store: workerStore, Storage: application.Storage, ReconcileProgress: (&progress.Service{Store: workerStore}).ReconcileTx}}
 	studyService := &studycoach.Service{Store: workerStore, Storage: application.Storage, Provider: aiService.Provider, AI: aiService, InsightsEnabled: true}
-	consumer := &jobs.Consumer{Store: workerStore, ExternalHandlers: map[string]jobs.ExternalHandler{studycoach.Processing: studyService.Handle, ailearning.ClassAnalysis: aiService.HandleClassAnalysis}}
+	consumer := &jobs.Consumer{Store: workerStore, ExternalHandlers: map[string]jobs.ExternalHandler{studycoach.Processing: studyService.Handle, ailearning.ClassAnalysis: aiService.HandleClassAnalysis, ailearning.QuestionGeneration: aiService.HandleQuestionGeneration}}
 	// A fixture-only queue carries references selected from the same durable
 	// outbox; real Asynq/Redis/worker-role execution is used, with no SMTP/legacy jobs.
 	server := asynq.NewServer(options, asynq.Config{Concurrency: 2, Queues: map[string]int{"g10-ui": 1}, ShutdownTimeout: 3 * time.Second, RetryDelayFunc: func(int, error, *asynq.Task) time.Duration { return time.Second }})
@@ -98,7 +98,7 @@ func g10BrowserStart(t *testing.T, ctx context.Context, tenant tenancy.Tenant, a
 			case <-ticker.C:
 				rows := []jobs.Event{}
 				e := application.Tenants.Within(loopCtx, tenant, func(tx *gorm.DB) error {
-					return tx.Where("event_type IN ? AND NOT EXISTS(SELECT 1 FROM consumed_events c WHERE c.event_id=outbox_events.id AND c.consumer=outbox_events.consumer)", []string{studycoach.Processing, ailearning.ClassAnalysis}).Order("occurred_at,id").Limit(10).Find(&rows).Error
+					return tx.Where("available_at<=now() AND event_type IN ? AND NOT EXISTS(SELECT 1 FROM consumed_events c WHERE c.event_id=outbox_events.id AND c.consumer=outbox_events.consumer)", []string{studycoach.Processing, ailearning.ClassAnalysis, ailearning.QuestionGeneration}).Order("occurred_at,id").Limit(10).Find(&rows).Error
 				})
 				if e != nil {
 					if loopCtx.Err() != nil {
@@ -112,7 +112,7 @@ func g10BrowserStart(t *testing.T, ctx context.Context, tenant tenancy.Tenant, a
 				}
 				for _, event := range rows {
 					raw, _ := json.Marshal(jobs.Reference{TenantID: tenant.ID, EventID: event.ID, Version: 1, OperationID: event.OperationID})
-					_, e = client.EnqueueContext(loopCtx, asynq.NewTask(jobs.TaskType, raw), asynq.Queue("g10-ui"), asynq.TaskID(jobs.TaskID(tenant.ID, event.ID)), asynq.MaxRetry(3), asynq.Timeout(120*time.Second), asynq.Retention(time.Hour))
+					_, e = client.EnqueueContext(loopCtx, asynq.NewTask(jobs.TaskType, raw), asynq.Queue("g10-ui"), asynq.TaskID(jobs.TaskID(tenant.ID, event.ID)), asynq.MaxRetry(3), asynq.Timeout(jobs.TaskTimeout(event)), asynq.Retention(time.Hour))
 					if e != nil && !strings.Contains(e.Error(), "task ID conflicts") {
 						if e != asynq.ErrTaskIDConflict && loopCtx.Err() == nil {
 							select {

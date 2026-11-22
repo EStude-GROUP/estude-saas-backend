@@ -39,7 +39,7 @@ type setting struct {
 
 func (setting) TableName() string { return "ai_question_settings" }
 func settingsTx(tx *gorm.DB, owner string) (map[string]any, error) {
-	system := setting{OwnerKey: "system", Levels: defaultLevels, MaxQuestions: 100, DefaultQuantity: 5}
+	system := setting{OwnerKey: "system", Levels: defaultLevels, MaxQuestions: 200, DefaultQuantity: 5}
 	var row setting
 	e := tx.Where("owner_key='system'").Take(&row).Error
 	configured := e == nil
@@ -131,7 +131,7 @@ func (s *Service) Settings(ctx context.Context, t tenancy.Tenant, p identity.Pri
 				return e
 			}
 			if e == gorm.ErrRecordNotFound {
-				row = setting{OwnerKey: owner, Levels: []Level{}, MaxQuestions: 100, DefaultQuantity: 5}
+				row = setting{OwnerKey: owner, Levels: []Level{}, MaxQuestions: 200, DefaultQuantity: 5}
 				if system {
 					row.Levels = defaultLevels
 				}
@@ -152,8 +152,8 @@ func (s *Service) Settings(ctx context.Context, t tenancy.Tenant, p identity.Pri
 				row.Levels = in.Levels
 			}
 			if in.MaxQuestions != nil {
-				if !system || *in.MaxQuestions < 1 || *in.MaxQuestions > 100 {
-					return invalid("Giới hạn phải từ 1 đến 100")
+				if !system || *in.MaxQuestions < 1 || *in.MaxQuestions > 200 {
+					return invalid("Giới hạn phải từ 1 đến 200")
 				}
 				row.MaxQuestions = *in.MaxQuestions
 			}
@@ -223,13 +223,13 @@ func (s *Service) Draft(ctx context.Context, t tenancy.Tenant, p identity.Princi
 			return nil
 		}
 		if in != nil {
-			if in.ExpectedVersion < 0 || in.QuestionIDs == nil || in.Edits == nil || len(in.QuestionIDs) > 100 || len(in.Edits) > 100 {
+			if in.ExpectedVersion < 0 || in.QuestionIDs == nil || in.Edits == nil || len(in.QuestionIDs) > 200 || len(in.Edits) > 200 {
 				return invalid("Bản nháp không hợp lệ hoặc vượt giới hạn")
 			}
 			if in.ExpectedVersion != row.Version {
 				return conflict("Bản nháp đã thay đổi hoặc vượt giới hạn")
 			}
-			if in.Form.QuestionType != "SINGLE_CHOICE" && in.Form.QuestionType != "TRUE_FALSE" || !map[string]bool{"EASY": true, "MEDIUM": true, "HARD": true, "VERY_HARD": true}[in.Form.Difficulty] || in.Form.Quantity < 0 || in.Form.Quantity > 100 || len([]rune(in.Form.SourceFocus)) > 200 || len([]rune(in.Form.LearningObjective)) > 500 {
+			if in.Form.QuestionType != "SINGLE_CHOICE" && in.Form.QuestionType != "TRUE_FALSE" || !map[string]bool{"EASY": true, "MEDIUM": true, "HARD": true, "VERY_HARD": true}[in.Form.Difficulty] || in.Form.Quantity < 0 || in.Form.Quantity > 200 || len([]rune(in.Form.SourceFocus)) > 200 || len([]rune(in.Form.LearningObjective)) > 500 {
 				return invalid("Bản nháp vượt giới hạn")
 			}
 			for _, value := range []*string{&in.Form.MaterialID, in.Form.SubjectID, in.Form.TopicID} {

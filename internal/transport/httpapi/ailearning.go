@@ -50,6 +50,30 @@ func (s *Server) aiLearningRoutes(protected *gin.RouterGroup) {
 		v, e := s.AILearning.Draft(c.Request.Context(), resolved(c).Tenant, principal(c), &in)
 		replyResult(c, 201, v, e)
 	})
+	protected.POST("/ai-questions/jobs", func(c *gin.Context) {
+		var in ailearning.GenerateInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.AILearning.CreateQuestionJob(c.Request.Context(), resolved(c).Tenant, principal(c), in, c.GetHeader("Idempotency-Key"))
+		replyResult(c, 202, v, e)
+	})
+	protected.GET("/ai-questions/jobs", func(c *gin.Context) {
+		v, e := s.AILearning.QuestionJobs(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, v, e)
+	})
+	getJob := func(retry bool) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			id, ok := parseID(c, "id")
+			if !ok {
+				return
+			}
+			v, e := s.AILearning.GetQuestionJob(c.Request.Context(), resolved(c).Tenant, principal(c), id, retry)
+			replyResult(c, 200, v, e)
+		}
+	}
+	protected.GET("/ai-questions/jobs/:id", getJob(false))
+	protected.POST("/ai-questions/jobs/:id/retry", getJob(true))
 	protected.POST("/ai-questions/generate", func(c *gin.Context) {
 		var in ailearning.GenerateInput
 		if !Decode(c, &in) {

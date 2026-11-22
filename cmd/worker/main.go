@@ -79,6 +79,7 @@ func run() error {
 	consumer.ExternalHandlers[learning.SupportRefresh] = learningService.HandleScheduled
 	consumer.ExternalHandlers[learning.ReviewReminder] = learningService.HandleScheduled
 	consumer.ExternalHandlers[ailearning.ClassAnalysis] = aiService.HandleClassAnalysis
+	consumer.ExternalHandlers[ailearning.QuestionGeneration] = aiService.HandleQuestionGeneration
 	consumer.ExternalHandlers[exams.Expiration] = examService.HandleExpiration
 	consumer.ExternalHandlers[exams.ExpirationSweep] = examService.HandleExpiration
 	if mail != nil {
@@ -98,6 +99,9 @@ func run() error {
 			return err
 		}
 		if err := (&ailearning.Service{Store: store}).Recover(ctx, t); err != nil {
+			return err
+		}
+		if err := aiService.RecoverQuestionJobs(ctx, t); err != nil {
 			return err
 		}
 		if err := aiService.RecoverAnalyses(ctx, t); err != nil {
