@@ -203,6 +203,17 @@ func TestSaaSConsole(t *testing.T) {
 			t.Fatal("directory filter/count wrong")
 		}
 		check(call("GET", "/tenants?limit=101", nil, cookie, "", "platform.localhost"), 400)
+		for _, field := range []string{`"planName"`, `"subscriptionStatus"`, `"periodEnd"`, `"adminHost"`, `"domainCount"`} {
+			if !strings.Contains(rec.Body.String(), field) {
+				t.Fatalf("directory item misses %s", field)
+			}
+		}
+		for _, sortQuery := range []string{"sort=name&order=asc", "sort=plan&order=desc", "sort=status&order=asc", "sort=createdAt&order=desc"} {
+			check(call("GET", "/tenants?"+sortQuery, nil, cookie, "", "platform.localhost"), 200)
+		}
+		for _, sortQuery := range []string{"sort=password&order=asc", "sort=name&order=sideways", "sort=name%3BDROP&order=asc"} {
+			check(call("GET", "/tenants?"+sortQuery, nil, cookie, "", "platform.localhost"), 400)
+		}
 		for _, path := range []string{"/overview", "/plans", "/provision-requests", "/audits", "/tenants/" + request.TenantID.String(), "/tenants/" + request.TenantID.String() + "/usage"} {
 			rec := call("GET", path, nil, cookie, "", "platform.localhost")
 			check(rec, 200)

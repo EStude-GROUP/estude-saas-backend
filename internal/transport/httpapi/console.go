@@ -151,9 +151,14 @@ func (s *Server) consoleRoutes(g *gin.RouterGroup) {
 			Suspended int64 `json:"suspended"`
 			Pending   int64 `json:"pending"`
 			Failed    int64 `json:"failed"`
+			NewMonth  int64 `json:"newThisMonth"`
+			Expiring  int64 `json:"expiringSoon"`
 		}
 		db := s.DB.WithContext(c.Request.Context())
-		if err := db.Raw(`SELECT count(*) AS total,count(*) FILTER(WHERE status='ACTIVE') AS active,count(*) FILTER(WHERE status='SUSPENDED') AS suspended FROM platform.tenants`).Scan(&result).Error; err != nil {
+		if err := db.Raw(`SELECT count(*) AS total,count(*) FILTER(WHERE status='ACTIVE') AS active,count(*) FILTER(WHERE status='SUSPENDED') AS suspended,
+			count(*) FILTER(WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh') AS new_month,
+			(SELECT count(*) FROM platform.tenant_subscriptions s JOIN platform.tenants x ON x.id=s.tenant_id WHERE x.status='ACTIVE' AND s.period_end > now() AND s.period_end <= now() + interval '14 days') AS expiring
+			FROM platform.tenants`).Scan(&result).Error; err != nil {
 			HandleError(c, err)
 			return
 		}
@@ -281,6 +286,22 @@ func consoleID(c *gin.Context) (uuid.UUID, bool) {
 	return id, true
 }
 
+// tenantListItem extends the tenant summary with subscription and domain data the
+// console list needs, so operators do not open every school to see its plan.
+type tenantListItem struct {
+	ID                 uuid.UUID  `json:"id"`
+	Slug               string     `json:"slug"`
+	Name               string     `json:"name"`
+	Status             string     `json:"status"`
+	CreatedAt          time.Time  `json:"createdAt"`
+	PlanCode           string     `json:"planCode"`
+	PlanName           string     `json:"planName"`
+	SubscriptionStatus string     `json:"subscriptionStatus"`
+	PeriodEnd          *time.Time `json:"periodEnd"`
+	AdminHost          string     `json:"adminHost"`
+	DomainCount        int64      `json:"domainCount"`
+}
+
 func (s *Server) consoleTenantList(c *gin.Context) {
 	limit, offset := 20, 0
 	if n := c.Query("limit"); n != "" {
@@ -304,25 +325,41 @@ func (s *Server) consoleTenantList(c *gin.Context) {
 		HandleError(c, saas.ErrInvalid)
 		return
 	}
-	query := s.DB.WithContext(c.Request.Context()).Model(&tenancy.Tenant{})
+	query := s.DB.WithContext(c.Request.Context()).Table("platform.tenants AS t")
 	if q != "" {
 		pattern := "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(q) + "%"
-		query = query.Where("name ILIKE ? OR slug ILIKE ?", pattern, pattern)
+		query = query.Where("t.name ILIKE ? OR t.slug ILIKE ?", pattern, pattern)
 	}
 	if status := c.Query("status"); status != "" {
 		if status != "ACTIVE" && status != "SUSPENDED" && status != "PROVISIONING" {
 			HandleError(c, saas.ErrInvalid)
 			return
 		}
-		query = query.Where("status=?", status)
+		query = query.Where("t.status=?", status)
 	}
 	var count int64
 	if err := query.Session(&gorm.Session{}).Count(&count).Error; err != nil {
 		HandleError(c, err)
 		return
 	}
-	rows := []tenancy.Tenant{}
-	if err := query.Order("created_at DESC,id").Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
+	// Sort columns and direction come from a fixed allow-list, never from the client string.
+	sortColumns := map[string]string{"createdAt": "t.created_at", "name": "t.name", "status": "t.status", "plan": "p.name"}
+	column, ok := sortColumns[c.DefaultQuery("sort", "createdAt")]
+	direction := strings.ToUpper(c.DefaultQuery("order", "desc"))
+	if !ok || (direction != "ASC" && direction != "DESC") {
+		HandleError(c, saas.ErrInvalid)
+		return
+	}
+	rows := []tenantListItem{}
+	if err := query.
+		Select(`t.id,t.slug,t.name,t.status,t.created_at,
+			COALESCE(p.code,'') AS plan_code,COALESCE(p.name,'') AS plan_name,
+			COALESCE(sub.status,'') AS subscription_status,sub.period_end,
+			COALESCE((SELECT d.hostname FROM platform.tenant_domains d WHERE d.tenant_id=t.id AND d.portal='admin' ORDER BY d.hostname LIMIT 1),'') AS admin_host,
+			(SELECT count(*) FROM platform.tenant_domains d WHERE d.tenant_id=t.id) AS domain_count`).
+		Joins("LEFT JOIN platform.tenant_subscriptions sub ON sub.tenant_id=t.id").
+		Joins("LEFT JOIN platform.plans p ON p.id=sub.plan_id").
+		Order(column + " " + direction + ",t.id").Limit(limit).Offset(offset).Scan(&rows).Error; err != nil {
 		HandleError(c, err)
 		return
 	}
