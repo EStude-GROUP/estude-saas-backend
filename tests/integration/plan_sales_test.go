@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
+	"github.com/EStude-IUH/estude-backend/internal/modules/contracts"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
@@ -131,7 +132,7 @@ func TestPlanSalesAdmin(t *testing.T) {
 	}
 	checkout := func(slug string, want int) billing.Created {
 		var out billing.Created
-		rec := call("POST", "/public/billing/orders", map[string]any{"planCode": input.Code, "cycle": "MONTH", "schoolName": "Trường kiểm thử", "slug": slug, "adminAccount": "owner01", "adminPassword": buyerPassword, "contactName": "Người mua", "contactEmail": slug + "@example.com"}, false)
+		rec := call("POST", "/public/billing/orders", map[string]any{"planCode": input.Code, "cycle": "MONTH", "schoolName": "Trường kiểm thử", "slug": slug, "adminAccount": "owner01", "adminPassword": buyerPassword, "contactName": "Người mua", "contactEmail": slug + "@example.com", "termsAccepted": true, "termsVersion": contracts.Version}, false)
 		if want == 201 {
 			decode(rec, want, &out)
 		} else {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
+	"github.com/EStude-IUH/estude-backend/internal/modules/contracts"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
@@ -53,6 +54,15 @@ func run() error {
 		return err
 	}
 	domains := domainprovision.New(domainConfig)
+	provider := contracts.ProviderFromEnv()
+	if !provider.Configured() {
+		slog.Warn("CONTRACT_PROVIDER_* is not configured; issued contracts will carry placeholder company details")
+	}
+	contractMail := contracts.SenderFromEnv()
+	if contractMail == nil {
+		slog.Warn("SMTP is not configured; contracts are issued but e-mail stays pending")
+	}
+	publicURL := os.Getenv("BILLING_PUBLIC_URL")
 	var lastSweep time.Time
 	for {
 		jobCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -63,6 +73,16 @@ func run() error {
 			if err != nil && ctx.Err() == nil {
 				slog.Error("paid-order fulfilment failed; order remains pending")
 			}
+		}
+		// Contracts follow payment: issue, attach the school once it exists, then e-mail.
+		if _, contractErr := contracts.IssuePending(jobCtx, db, provider); contractErr != nil && ctx.Err() == nil {
+			slog.Error("contract issuing failed; it will be retried")
+		}
+		if linkErr := contracts.LinkTenants(jobCtx, db); linkErr != nil && ctx.Err() == nil {
+			slog.Error("linking contracts to schools failed")
+		}
+		if _, mailErr := contracts.SendPending(jobCtx, db, contractMail, publicURL); mailErr != nil && ctx.Err() == nil {
+			slog.Error("contract e-mail failed; it will be retried")
 		}
 		if _, domainErr := domainprovision.Process(jobCtx, db, domains); domainErr != nil && ctx.Err() == nil {
 			slog.Error("domain provisioning database operation failed")
