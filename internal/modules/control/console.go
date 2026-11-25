@@ -191,7 +191,19 @@ func (s *Service) Plans(ctx context.Context) ([]Plan, error) {
 		if err := tx.Table("platform.plan_features").Find(&features).Error; err != nil {
 			return err
 		}
+		var usage []struct {
+			PlanID uuid.UUID
+			Total  int64
+		}
+		if err := tx.Table("platform.tenant_subscriptions").Select("plan_id, count(*) AS total").Group("plan_id").Find(&usage).Error; err != nil {
+			return err
+		}
 		for i := range plans {
+			for _, u := range usage {
+				if u.PlanID == plans[i].ID {
+					plans[i].TenantCount = u.Total
+				}
+			}
 			plans[i].Limits = map[string]int64{}
 			plans[i].Features = map[string]bool{}
 			plans[i].Prices = map[string]int64{}
