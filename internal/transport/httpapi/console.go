@@ -289,17 +289,24 @@ func consoleID(c *gin.Context) (uuid.UUID, bool) {
 // tenantListItem extends the tenant summary with subscription and domain data the
 // console list needs, so operators do not open every school to see its plan.
 type tenantListItem struct {
-	ID                 uuid.UUID  `json:"id"`
-	Slug               string     `json:"slug"`
-	Name               string     `json:"name"`
-	Status             string     `json:"status"`
-	CreatedAt          time.Time  `json:"createdAt"`
-	PlanCode           string     `json:"planCode"`
-	PlanName           string     `json:"planName"`
-	SubscriptionStatus string     `json:"subscriptionStatus"`
-	PeriodEnd          *time.Time `json:"periodEnd"`
-	AdminHost          string     `json:"adminHost"`
-	DomainCount        int64      `json:"domainCount"`
+	ID                 uuid.UUID          `json:"id"`
+	Slug               string             `json:"slug"`
+	Name               string             `json:"name"`
+	Status             string             `json:"status"`
+	CreatedAt          time.Time          `json:"createdAt"`
+	PlanCode           string             `json:"planCode"`
+	PlanName           string             `json:"planName"`
+	SubscriptionStatus string             `json:"subscriptionStatus"`
+	PeriodEnd          *time.Time         `json:"periodEnd"`
+	AdminHost          string             `json:"adminHost"`
+	DomainCount        int64              `json:"domainCount"`
+	DomainsRaw         string             `json:"-"`
+	Domains            []tenantListDomain `json:"domains" gorm:"-"`
+}
+
+type tenantListDomain struct {
+	Portal   string `json:"portal"`
+	Hostname string `json:"hostname"`
 }
 
 func (s *Server) consoleTenantList(c *gin.Context) {
@@ -356,12 +363,21 @@ func (s *Server) consoleTenantList(c *gin.Context) {
 			COALESCE(p.code,'') AS plan_code,COALESCE(p.name,'') AS plan_name,
 			COALESCE(sub.status,'') AS subscription_status,sub.period_end,
 			COALESCE((SELECT d.hostname FROM platform.tenant_domains d WHERE d.tenant_id=t.id AND d.portal='admin' ORDER BY d.hostname LIMIT 1),'') AS admin_host,
-			(SELECT count(*) FROM platform.tenant_domains d WHERE d.tenant_id=t.id) AS domain_count`).
+			(SELECT count(*) FROM platform.tenant_domains d WHERE d.tenant_id=t.id) AS domain_count,
+			COALESCE((SELECT string_agg(d.portal||' '||d.hostname,',' ORDER BY CASE d.portal WHEN 'admin' THEN 0 WHEN 'teacher' THEN 1 WHEN 'student' THEN 2 ELSE 3 END,d.hostname) FROM platform.tenant_domains d WHERE d.tenant_id=t.id),'') AS domains_raw`).
 		Joins("LEFT JOIN platform.tenant_subscriptions sub ON sub.tenant_id=t.id").
 		Joins("LEFT JOIN platform.plans p ON p.id=sub.plan_id").
 		Order(column + " " + direction + ",t.id").Limit(limit).Offset(offset).Scan(&rows).Error; err != nil {
 		HandleError(c, err)
 		return
+	}
+	for i := range rows {
+		rows[i].Domains = []tenantListDomain{}
+		for _, entry := range strings.Split(rows[i].DomainsRaw, ",") {
+			if portal, hostname, found := strings.Cut(entry, " "); found {
+				rows[i].Domains = append(rows[i].Domains, tenantListDomain{Portal: portal, Hostname: hostname})
+			}
+		}
 	}
 	c.Header("X-Total-Count", strconv.FormatInt(count, 10))
 	Reply(c, 200, rows)

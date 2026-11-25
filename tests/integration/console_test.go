@@ -203,7 +203,7 @@ func TestSaaSConsole(t *testing.T) {
 			t.Fatal("directory filter/count wrong")
 		}
 		check(call("GET", "/tenants?limit=101", nil, cookie, "", "platform.localhost"), 400)
-		for _, field := range []string{`"planName"`, `"subscriptionStatus"`, `"periodEnd"`, `"adminHost"`, `"domainCount"`} {
+		for _, field := range []string{`"planName"`, `"subscriptionStatus"`, `"periodEnd"`, `"adminHost"`, `"domainCount"`, `"domains"`, `"portal":"admin"`} {
 			if !strings.Contains(rec.Body.String(), field) {
 				t.Fatalf("directory item misses %s", field)
 			}
