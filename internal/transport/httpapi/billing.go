@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
+	"github.com/EStude-IUH/estude-backend/internal/modules/contracts"
 	"github.com/EStude-IUH/estude-backend/internal/platform/payos"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
@@ -92,6 +93,10 @@ type newSchoolOrderBody struct {
 	ContactEmail   string `json:"contactEmail"`
 	ContactPhone   string `json:"contactPhone"`
 	IdempotencyKey string `json:"idempotencyKey"`
+	// TermsAccepted and TermsVersion record the buyer's click-wrap acceptance of the
+	// legal documents (terms, privacy, payment/refund policy) shown at checkout.
+	TermsAccepted bool   `json:"termsAccepted"`
+	TermsVersion  string `json:"termsVersion"`
 }
 
 // billingPublicRoutes serves the sales site on the platform host. None of these
@@ -160,6 +165,11 @@ func (s *Server) billingPublicRoutes(group *gin.RouterGroup) {
 		if !Decode(c, &body) {
 			return
 		}
+		if !body.TermsAccepted || body.TermsVersion != contracts.Version {
+			c.Set("error_code", "TERMS_NOT_ACCEPTED")
+			Fail(c, 400, "Vui lòng đọc và đồng ý với Điều khoản sử dụng, Chính sách bảo mật và Chính sách thanh toán trước khi đặt đơn")
+			return
+		}
 		email := strings.ToLower(strings.TrimSpace(body.ContactEmail))
 		var open int64
 		if err := s.DB.WithContext(c.Request.Context()).Raw(`SELECT count(*) FROM platform.billing_orders WHERE contact_email=? AND status='PENDING' AND expires_at>now()`, email).Scan(&open).Error; err != nil {
@@ -179,6 +189,11 @@ func (s *Server) billingPublicRoutes(group *gin.RouterGroup) {
 		if err != nil {
 			billingFail(c, err)
 			return
+		}
+		if err := contracts.RecordAcceptance(c.Request.Context(), s.DB, created.Order.ID, body.TermsVersion, clientIP(c), c.Request.UserAgent()); err != nil {
+			// The order exists but its acceptance could not be stored; the contract is still issued
+			// from the payment time. Surface it for the operator instead of failing the buyer.
+			slog.Error("contract acceptance was not recorded", "order_code", created.OrderCode)
 		}
 		Reply(c, 201, created)
 	})

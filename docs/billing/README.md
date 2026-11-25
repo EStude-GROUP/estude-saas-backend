@@ -9,6 +9,9 @@ migration `migrations/control/012_billing.sql`, route `internal/transport/httpap
 
 ## 1. Cần làm trước khi bán (checklist)
 
+0. **Hợp đồng và điều khoản pháp lý**: điền `CONTRACT_PROVIDER_*`, cấu hình SMTP cho provisioner và nhờ luật sư rà soát nội dung
+   trước khi bán thật. Xem [docs/contracts/README.md](../contracts/README.md).
+
 1. **Thay giá mẫu.** Migration seed 3 gói (`basic`, `standard`, `premium`) với **giá mẫu** – xem [mục 4](#4-giá-và-gói-cấu-hình-trong-db).
 2. Chạy migration control (đến `014_payment_before_school`): `make migrate` rồi khởi động lại
    `control`, `api` **và `provisioner`** (provisioner tạo trường sau khi thanh toán).

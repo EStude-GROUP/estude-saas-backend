@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,11 +17,13 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
+	"github.com/EStude-IUH/estude-backend/internal/modules/contracts"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/mailer"
 	"github.com/EStude-IUH/estude-backend/internal/platform/payos/payostest"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
@@ -147,7 +150,7 @@ func TestBillingPayOS(t *testing.T) {
 		return v
 	}
 	newOrder := func(slug, plan, cycle, email string) (billing.Created, *httptest.ResponseRecorder) {
-		rec := pub("POST", "/orders", map[string]any{"planCode": plan, "cycle": cycle, "schoolName": "Trường " + slug, "slug": slug, "adminAccount": "owner." + slug[:4], "adminPassword": buyerPassword, "contactName": "Nguyễn Văn Mua", "contactEmail": email, "contactPhone": "0901234567"})
+		rec := pub("POST", "/orders", map[string]any{"planCode": plan, "cycle": cycle, "schoolName": "Trường " + slug, "slug": slug, "adminAccount": "owner." + slug[:4], "adminPassword": buyerPassword, "contactName": "Nguyễn Văn Mua", "contactEmail": email, "contactPhone": "0901234567", "termsAccepted": true, "termsVersion": contracts.Version})
 		var created billing.Created
 		if rec.Code == 201 {
 			decode(rec, 201, &created)
@@ -207,8 +210,23 @@ func TestBillingPayOS(t *testing.T) {
 			"weak password": {"planCode": "basic", "cycle": "MONTH", "schoolName": "Trường", "slug": "ok-" + suffix, "adminAccount": "owner01", "adminPassword": "123", "contactName": "Mua", "contactEmail": "a@example.com"},
 			"bad email":     {"planCode": "basic", "cycle": "MONTH", "schoolName": "Trường", "slug": "ok-" + suffix, "adminAccount": "owner01", "adminPassword": buyerPassword, "contactName": "Mua", "contactEmail": "nope"},
 		} {
+			body["termsAccepted"], body["termsVersion"] = true, contracts.Version
 			if rec := pub("POST", "/orders", body); rec.Code != 400 {
 				t.Fatalf("%s: got %d %s", name, rec.Code, rec.Body.String())
+			}
+		}
+		for name, terms := range map[string]map[string]any{
+			"missing":       {},
+			"declined":      {"termsAccepted": false, "termsVersion": contracts.Version},
+			"stale version": {"termsAccepted": true, "termsVersion": "1999-01-01"},
+		} {
+			body := map[string]any{"planCode": "basic", "cycle": "MONTH", "schoolName": "Trường", "slug": "terms-" + suffix, "adminAccount": "owner01", "adminPassword": buyerPassword, "contactName": "Mua", "contactEmail": "terms@example.com"}
+			for key, value := range terms {
+				body[key] = value
+			}
+			rec := pub("POST", "/orders", body)
+			if rec.Code != 400 || !strings.Contains(rec.Body.String(), "TERMS_NOT_ACCEPTED") {
+				t.Fatalf("terms %s: got %d %s", name, rec.Code, rec.Body.String())
 			}
 		}
 		var rec *httptest.ResponseRecorder
@@ -833,7 +851,7 @@ func TestBillingPayOS(t *testing.T) {
 	})
 
 	t.Run("payment_first_requires_paid_token_then_creates_exactly_one_school", func(t *testing.T) {
-		input := map[string]any{"planCode": "basic", "cycle": "MONTH", "contactName": "Người mua", "contactEmail": "pay-first-" + suffix + "@example.com", "idempotencyKey": "checkout-first-" + suffix}
+		input := map[string]any{"planCode": "basic", "cycle": "MONTH", "contactName": "Người mua", "contactEmail": "pay-first-" + suffix + "@example.com", "idempotencyKey": "checkout-first-" + suffix, "termsAccepted": true, "termsVersion": contracts.Version}
 		var created billing.Created
 		decode(pub("POST", "/orders", input), 201, &created)
 		code := created.OrderCode
@@ -991,6 +1009,7 @@ func TestBillingPayOS(t *testing.T) {
 			decode(pub("POST", "/orders", map[string]any{
 				"planCode": "basic", "cycle": "MONTH", "contactName": "Managed Buyer",
 				"contactEmail": "managed@example.com", "idempotencyKey": fmt.Sprintf("managed-%s-%d", suffix, i),
+				"termsAccepted": true, "termsVersion": contracts.Version,
 			}), 201, &created)
 			decode(payByWebhook(created.OrderCode), 200, nil)
 			slug := fmt.Sprintf("managed-%s-%d", suffix, i)
@@ -1140,6 +1159,214 @@ func TestBillingPayOS(t *testing.T) {
 			t.Fatal("failed fulfilment is not listed for operators")
 		}
 	})
+
+	t.Run("online_contracts_follow_payment_are_emailed_and_managed_by_operators", func(t *testing.T) {
+		provider := contracts.Party{Name: "Công ty EStude Test", Address: "1 Nguyễn Huệ, TP.HCM", TaxCode: "0312345678", Representative: "Nguyễn Văn A", Title: "Giám đốc", Phone: "0900000000", Email: "support@example.com"}
+		for {
+			worked, err := contracts.IssuePending(ctx, owner, provider)
+			must(t, err)
+			if !worked {
+				break
+			}
+		}
+		must(t, contracts.LinkTenants(ctx, owner))
+		// Orders paid before the feature was deployed are never back-filled (and so never e-mailed).
+		var legacy uuid.UUID
+		must(t, owner.Raw(`SELECT o.id FROM platform.billing_orders o JOIN platform.contracts c ON c.order_id=o.id WHERE o.status='PAID' AND o.order_code<>? ORDER BY o.paid_at LIMIT 1`, mainOrder.OrderCode).Row().Scan(&legacy))
+		must(t, owner.Exec(`DELETE FROM platform.contracts WHERE order_id=?`, legacy).Error)
+		must(t, owner.Exec(`UPDATE platform.billing_payments SET created_at=(SELECT issue_from FROM platform.contract_settings)-interval '1 day' WHERE order_id=?`, legacy).Error)
+		if _, err := contracts.IssuePending(ctx, owner, provider); err != nil {
+			t.Fatal(err)
+		}
+		var backfilled int
+		must(t, owner.Raw(`SELECT count(*) FROM platform.contracts WHERE order_id=?`, legacy).Scan(&backfilled).Error)
+		if backfilled != 0 {
+			t.Fatal("an order paid before the contract feature was deployed received a contract")
+		}
+		type contractRow struct {
+			ID                                                           uuid.UUID
+			Number, CustomerEmail, EmailStatus, AcceptedIP, TermsVersion string
+			Amount                                                       int64
+			TenantID                                                     *uuid.UUID
+		}
+		var c contractRow
+		must(t, owner.Raw(`SELECT c.id,c.number,c.customer_email,c.email_status,c.accepted_ip,c.terms_version,c.amount,c.tenant_id FROM platform.contracts c JOIN platform.billing_orders o ON o.id=c.order_id WHERE o.order_code=?`, mainOrder.OrderCode).Scan(&c).Error)
+		if !regexp.MustCompile(`^HD-\d{4}-\d{6}$`).MatchString(c.Number) || c.CustomerEmail != "mua@example.com" || c.EmailStatus != "PENDING" || c.TermsVersion != contracts.Version || c.AcceptedIP == "" || c.Amount != price("basic", "MONTH") {
+			t.Fatalf("issued contract %+v", c)
+		}
+		if c.TenantID == nil || *c.TenantID != tenant.ID {
+			t.Fatalf("contract was not attached to the school created after payment: %+v", c.TenantID)
+		}
+		// One contract per paid order, one recorded acceptance per order, even on repeat runs.
+		if _, err := contracts.IssuePending(ctx, owner, provider); err != nil {
+			t.Fatal(err)
+		}
+		var perOrder, acceptances int
+		must(t, owner.Raw(`SELECT count(*) FROM platform.contracts WHERE order_id=(SELECT id FROM platform.billing_orders WHERE order_code=?)`, mainOrder.OrderCode).Scan(&perOrder).Error)
+		must(t, owner.Raw(`SELECT count(*) FROM platform.billing_order_terms WHERE order_id=(SELECT id FROM platform.billing_orders WHERE order_code=?)`, mainOrder.OrderCode).Scan(&acceptances).Error)
+		if perOrder != 1 || acceptances != 1 {
+			t.Fatalf("contracts=%d acceptances=%d", perOrder, acceptances)
+		}
+		var unpaid int
+		must(t, owner.Raw(`SELECT count(*) FROM platform.contracts c JOIN platform.billing_orders o ON o.id=c.order_id WHERE o.status<>'PAID'`).Scan(&unpaid).Error)
+		if unpaid != 0 {
+			t.Fatal("a contract was issued for an unpaid order")
+		}
+
+		// No SMTP: contracts stay pending instead of being lost.
+		if worked, err := contracts.SendPending(ctx, owner, nil, ""); err != nil || worked {
+			t.Fatalf("send without a sender worked=%v err=%v", worked, err)
+		}
+		sender := &captureSender{}
+		for {
+			worked, err := contracts.SendPending(ctx, owner, sender, "https://sales.example")
+			must(t, err)
+			if !worked {
+				break
+			}
+		}
+		var mail *mailer.Message
+		for i := range sender.messages {
+			if sender.messages[i].To == "mua@example.com" {
+				mail = &sender.messages[i]
+			}
+		}
+		if mail == nil || !strings.Contains(mail.Subject, c.Number) || len(mail.Attachments) != 1 || mail.Attachments[0].ContentType != "application/pdf" || !bytes.HasPrefix(mail.Attachments[0].Data, []byte("%PDF-")) {
+			t.Fatalf("contract e-mail %+v", mail)
+		}
+		for _, want := range []string{"/legal/terms", "/legal/privacy", "/legal/payment-refund", c.Number} {
+			if !strings.Contains(mail.Body+mail.Subject, want) {
+				t.Fatalf("e-mail is missing %q", want)
+			}
+		}
+		must(t, owner.Raw(`SELECT email_status FROM platform.contracts WHERE id=?`, c.ID).Scan(&c.EmailStatus).Error)
+		if c.EmailStatus != "SENT" {
+			t.Fatalf("email_status=%s", c.EmailStatus)
+		}
+
+		// Operator console.
+		account := "contracts." + uuid.NewString()[:8]
+		must(t, control.CreateOperator(owner, account, password))
+		login, err := opSvc.Login(ctx, account, password)
+		must(t, err)
+		auth := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+login.AccessToken) }
+		base := "/api/platform/v1/billing/contracts"
+		if rec := call(platform, "GET", "platform.localhost", base, nil, nil); rec.Code != 401 {
+			t.Fatal("contracts listed without an operator session")
+		}
+		var list []contracts.View
+		rec := call(platform, "GET", "platform.localhost", base+"?q="+c.Number, nil, auth)
+		decode(rec, 200, &list)
+		if len(list) != 1 || list[0].Number != c.Number || list[0].Status != "ACTIVE" || list[0].EmailStatus != "SENT" || rec.Header().Get("X-Total-Count") != "1" {
+			t.Fatalf("list %+v total=%s", list, rec.Header().Get("X-Total-Count"))
+		}
+		if rec := call(platform, "GET", "platform.localhost", base+"?status=BOGUS", nil, auth); rec.Code != 400 {
+			t.Fatal("unknown status filter accepted:", rec.Code)
+		}
+		if rec := call(platform, "GET", "platform.localhost", base+"?q="+url.QueryEscape("100%_x"), nil, auth); rec.Code != 200 {
+			t.Fatal("wildcard search failed:", rec.Code)
+		}
+		var detail contracts.Detail
+		decode(call(platform, "GET", "platform.localhost", base+"/"+c.ID.String(), nil, auth), 200, &detail)
+		if len(detail.Content.Sections) < 14 || detail.Content.Customer.Email != "mua@example.com" || detail.Content.Provider.Name != provider.Name {
+			t.Fatalf("contract detail %+v", detail.Content.Customer)
+		}
+		pdf := call(platform, "GET", "platform.localhost", base+"/"+c.ID.String()+"/pdf", nil, auth)
+		if pdf.Code != 200 || pdf.Header().Get("Content-Type") != "application/pdf" || !bytes.HasPrefix(pdf.Body.Bytes(), []byte("%PDF-")) || !strings.Contains(pdf.Header().Get("Content-Disposition"), c.Number) {
+			t.Fatalf("pdf %d %s", pdf.Code, pdf.Header())
+		}
+		if rec := call(platform, "GET", "platform.localhost", base+"/"+uuid.NewString(), nil, auth); rec.Code != 404 {
+			t.Fatal("unknown contract:", rec.Code)
+		}
+
+		// Delivery failures back off, then fail permanently; resending queues it again.
+		decode(call(platform, "POST", "platform.localhost", base+"/"+c.ID.String()+"/resend", nil, auth), 200, nil)
+		retrying := &captureSender{err: &mailer.SendError{Retryable: true}}
+		if worked, err := contracts.SendPending(ctx, owner, retrying, ""); err != nil || !worked {
+			t.Fatalf("retry pass worked=%v err=%v", worked, err)
+		}
+		var state struct {
+			EmailStatus   string
+			EmailAttempts int
+			Later         bool
+		}
+		must(t, owner.Raw(`SELECT email_status,email_attempts,email_next_attempt_at>now() AS later FROM platform.contracts WHERE id=?`, c.ID).Scan(&state).Error)
+		if state.EmailStatus != "PENDING" || state.EmailAttempts != 1 || !state.Later {
+			t.Fatalf("after a retryable failure %+v", state)
+		}
+		must(t, owner.Exec(`UPDATE platform.contracts SET email_next_attempt_at=now() WHERE id=?`, c.ID).Error)
+		rejecting := &captureSender{err: &mailer.SendError{}}
+		if worked, err := contracts.SendPending(ctx, owner, rejecting, ""); err != nil || !worked {
+			t.Fatalf("permanent pass worked=%v err=%v", worked, err)
+		}
+		must(t, owner.Raw(`SELECT email_status FROM platform.contracts WHERE id=?`, c.ID).Scan(&state.EmailStatus).Error)
+		if state.EmailStatus != "FAILED" {
+			t.Fatalf("permanent failure left %s", state.EmailStatus)
+		}
+		var summary contracts.Summary
+		decode(call(platform, "GET", "platform.localhost", base+"/summary", nil, auth), 200, &summary)
+		if summary.Total < 1 || summary.EmailFailed < 1 {
+			t.Fatalf("summary %+v", summary)
+		}
+		decode(call(platform, "POST", "platform.localhost", base+"/"+c.ID.String()+"/resend", nil, auth), 200, nil)
+		if worked, err := contracts.SendPending(ctx, owner, sender, ""); err != nil || !worked {
+			t.Fatalf("resend pass worked=%v err=%v", worked, err)
+		}
+
+		// Termination needs a reason and happens once.
+		if rec := call(platform, "POST", "platform.localhost", base+"/"+c.ID.String()+"/terminate", map[string]string{"reason": "ngắn"}, auth); rec.Code != 400 {
+			t.Fatal("termination without a real reason:", rec.Code)
+		}
+		decode(call(platform, "POST", "platform.localhost", base+"/"+c.ID.String()+"/terminate", map[string]string{"reason": "Khách hàng yêu cầu hủy hợp đồng"}, auth), 200, nil)
+		if rec := call(platform, "POST", "platform.localhost", base+"/"+c.ID.String()+"/terminate", map[string]string{"reason": "Khách hàng yêu cầu hủy hợp đồng"}, auth); rec.Code != 409 {
+			t.Fatal("contract terminated twice:", rec.Code)
+		}
+		decode(call(platform, "GET", "platform.localhost", base+"?status=TERMINATED", nil, auth), 200, &list)
+		if len(list) < 1 || list[0].Status != "TERMINATED" || list[0].TerminatedReason == nil {
+			t.Fatalf("terminated list %+v", list)
+		}
+
+		// The buyer can re-download their own contract with the order token only.
+		path := fmt.Sprintf("/api/platform/v1/public/billing/orders/%d/contract", mainOrder.OrderCode)
+		mine := call(platform, "GET", "platform.localhost", path+"?token="+mainOrder.AccessToken, nil, freshClient)
+		if mine.Code != 200 || !bytes.HasPrefix(mine.Body.Bytes(), []byte("%PDF-")) {
+			t.Fatalf("buyer download %d", mine.Code)
+		}
+		if rec := call(platform, "GET", "platform.localhost", path+"?token=wrong-token-value", nil, freshClient); rec.Code == 200 {
+			t.Fatal("contract downloaded with a wrong token")
+		}
+
+		// Public legal documents.
+		var docs struct {
+			Version   string
+			Documents []struct{ Slug string }
+		}
+		decode(call(platform, "GET", "platform.localhost", "/api/platform/v1/public/legal", nil, freshClient), 200, &docs)
+		if docs.Version != contracts.Version || len(docs.Documents) != 3 {
+			t.Fatalf("legal index %+v", docs)
+		}
+		var terms contracts.Document
+		decode(call(platform, "GET", "platform.localhost", "/api/platform/v1/public/legal/terms", nil, freshClient), 200, &terms)
+		if terms.Slug != "terms" || len(terms.Sections) < 5 {
+			t.Fatalf("terms %+v", terms.Slug)
+		}
+		if rec := call(platform, "GET", "platform.localhost", "/api/platform/v1/public/legal/unknown", nil, freshClient); rec.Code != 404 {
+			t.Fatal("unknown legal document:", rec.Code)
+		}
+	})
+}
+
+type captureSender struct {
+	messages []mailer.Message
+	err      error
+}
+
+func (s *captureSender) Send(_ context.Context, m mailer.Message) error {
+	if s.err != nil {
+		return s.err
+	}
+	s.messages = append(s.messages, m)
+	return nil
 }
 
 func saasReserve(tx *gorm.DB, resource string, amount int64, key string) (uuid.UUID, error) {

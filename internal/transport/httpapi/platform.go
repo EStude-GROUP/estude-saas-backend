@@ -95,8 +95,10 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		s.setPlatformCookies(c, result)
 		Reply(c, 200, gin.H{"accessToken": result.AccessToken, "expiresIn": int(control.AccessTTL.Seconds())})
 	})
+	s.legalRoutes(group)
 	if s.Billing != nil {
 		s.billingPublicRoutes(group)
+		s.contractPublicRoutes(group)
 	}
 	protected := group.Group("", func(c *gin.Context) {
 		header := c.GetHeader("Authorization")
@@ -170,6 +172,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 	})
 	s.consoleRoutes(protected)
 	s.billingRevenueRoute(protected)
+	s.contractOperatorRoutes(protected)
 	if s.Billing != nil {
 		s.billingOperatorRoutes(protected)
 	}

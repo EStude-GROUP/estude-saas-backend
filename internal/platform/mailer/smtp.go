@@ -12,7 +12,16 @@ import (
 	"time"
 )
 
-type Message struct{ ID, To, Subject, Body string }
+// Attachment is a file sent with a message.
+type Attachment struct {
+	Filename, ContentType string
+	Data                  []byte
+}
+
+type Message struct {
+	ID, To, Subject, Body string
+	Attachments           []Attachment
+}
 type Sender interface {
 	Send(context.Context, Message) error
 }
@@ -81,6 +90,20 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	writer, err := c.Data()
 	if err != nil {
 		return &SendError{Retryable: true}
+	}
+	if len(m.Attachments) > 0 {
+		payload, err := buildMultipart(from.Address, to.Address, m)
+		if err != nil {
+			return &SendError{}
+		}
+		if _, err = writer.Write(payload); err != nil {
+			return &SendError{Ambiguous: true}
+		}
+		if err = writer.Close(); err != nil {
+			return &SendError{Ambiguous: true}
+		}
+		_ = c.Quit()
+		return nil
 	}
 	body := strings.ReplaceAll(strings.ReplaceAll(m.Body, "\r\n", "\n"), "\n", "\r\n")
 	payload := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMessage-ID: <%s@estude.invalid>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n%s\r\n", from.Address, to.Address, m.Subject, m.ID, body)
