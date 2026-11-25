@@ -88,15 +88,15 @@ func TestOnlineSessions(t *testing.T) {
 	mid := now.AddDate(0, 4, 0)
 	end := now.AddDate(0, 10, 0)
 	date := func(d time.Time) string { return d.Format("2006-01-02") }
-	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: g03ptr("Course year"), StartsAt: g03ptr(date(start)), EndsAt: g03ptr(date(end)), Status: g03ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
+	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: ptr("Course year"), StartsAt: ptr(date(start)), EndsAt: ptr(date(end)), Status: ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
 	must(t, e)
 	terms, e := ac.Terms(ctx, tenant, ps["admin"], &year.ID)
 	must(t, e)
-	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: g03ptr("ACTIVE")}, false)
+	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: ptr("ACTIVE")}, false)
 	must(t, e)
-	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("MATH"), Name: g03ptr("Math"), VietnameseName: g03ptr("Toán")}, false)
+	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: ptr("MATH"), Name: ptr("Math"), VietnameseName: ptr("Toán")}, false)
 	must(t, e)
-	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("12A1"), Name: g03ptr("Lớp 12A1")}, false)
+	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("12A1"), Name: ptr("Lớp 12A1")}, false)
 	must(t, e)
 	for _, name := range []string{"student1", "student2"} {
 		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users[name].ID, false, false)
@@ -397,9 +397,9 @@ func TestOnlineSessions(t *testing.T) {
 		}
 		invalid := zoom
 		invalid.RequestKey = uuid.New()
-		invalid.MeetingPasscode = g03ptr(strings.Repeat("a", 129))
+		invalid.MeetingPasscode = ptr(strings.Repeat("a", 129))
 		request("POST", createPath, "teacher1", invalid, 400, nil)
-		invalid.MeetingPasscode = g03ptr("bad\npass")
+		invalid.MeetingPasscode = ptr("bad\npass")
 		request("POST", createPath, "teacher1", invalid, 400, nil)
 		detail := "/online-sessions/" + row.ID.String()
 		request("GET", "/teacher"+detail, "teacher3", nil, 404, nil)
@@ -435,7 +435,7 @@ func TestOnlineSessions(t *testing.T) {
 			t.Fatal("old client erased passcode")
 		}
 		zoom.Revision = row.Revision
-		zoom.MeetingPasscode = g03ptr("")
+		zoom.MeetingPasscode = ptr("")
 		row = onlinesessions.View{}
 		request("PATCH", "/teacher"+detail, "teacher1", zoom, 200, &row)
 		if row.MeetingPasscode != "" {

@@ -87,15 +87,15 @@ func TestBusinessFlowFixes(t *testing.T) {
 	mid := now.AddDate(0, 4, 0)
 	end := now.AddDate(0, 10, 0)
 	date := func(d time.Time) string { return d.Format("2006-01-02") }
-	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: g03ptr("Course year"), StartsAt: g03ptr(date(start)), EndsAt: g03ptr(date(end)), Status: g03ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
+	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: ptr("Course year"), StartsAt: ptr(date(start)), EndsAt: ptr(date(end)), Status: ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
 	must(t, e)
 	terms, e := ac.Terms(ctx, tenant, ps["admin"], &year.ID)
 	must(t, e)
-	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: g03ptr("ACTIVE")}, false)
+	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: ptr("ACTIVE")}, false)
 	must(t, e)
-	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("MATH"), Name: g03ptr("Math"), VietnameseName: g03ptr("Toán")}, false)
+	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: ptr("MATH"), Name: ptr("Math"), VietnameseName: ptr("Toán")}, false)
 	must(t, e)
-	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("12A1"), Name: g03ptr("Lớp 12A1")}, false)
+	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("12A1"), Name: ptr("Lớp 12A1")}, false)
 	must(t, e)
 	for _, name := range []string{"student1", "student2"} {
 		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users[name].ID, false, false)
@@ -126,7 +126,7 @@ func TestBusinessFlowFixes(t *testing.T) {
 		must(t, err)
 		session, err := ats.Create(ctx, tenant, ps["teacher1"], cl.ID, attendance.Create{CourseOfferingID: &course.ID, SubjectID: sub.ID, TermID: term.ID, Date: time.Now().In(time.FixedZone("ICT", 7*3600)).Format("2006-01-02")})
 		must(t, err)
-		_, err = ats.Change(ctx, tenant, ps["teacher1"], session.ID, "records", attendance.Change{Version: attendance.Version{ExpectedUpdatedAt: session.UpdatedAt, ExpectedReopenedCount: g03ptr(0)}, Records: []attendance.Mark{{StudentID: users["student1"].ID, Status: "PRESENT"}, {StudentID: users["student2"].ID, Status: "PRESENT"}}})
+		_, err = ats.Change(ctx, tenant, ps["teacher1"], session.ID, "records", attendance.Change{Version: attendance.Version{ExpectedUpdatedAt: session.UpdatedAt, ExpectedReopenedCount: ptr(0)}, Records: []attendance.Mark{{StudentID: users["student1"].ID, Status: "PRESENT"}, {StudentID: users["student2"].ID, Status: "PRESENT"}}})
 		must(t, err)
 		detail, err := ats.Detail(ctx, tenant, ps["teacher1"], session.ID)
 		must(t, err)
@@ -151,7 +151,7 @@ func TestBusinessFlowFixes(t *testing.T) {
 		if !errors.As(err, &blockers) {
 			t.Fatalf("configuration bypassed archive checks: %v", err)
 		}
-		_, err = ats.Change(ctx, tenant, ps["teacher1"], session.ID, "finalize", attendance.Change{Version: attendance.Version{ExpectedUpdatedAt: session.UpdatedAt, ExpectedReopenedCount: g03ptr(0)}})
+		_, err = ats.Change(ctx, tenant, ps["teacher1"], session.ID, "finalize", attendance.Change{Version: attendance.Version{ExpectedUpdatedAt: session.UpdatedAt, ExpectedReopenedCount: ptr(0)}})
 		must(t, err)
 		call("/course-offerings/"+course.ID.String()+"/archive", "admin", map[string]any{}, 200)
 		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return attendance.ClosureValidator(tx, term.ID, "COMPLETED") }))
@@ -186,7 +186,7 @@ func TestBusinessFlowFixes(t *testing.T) {
 		must(t, err)
 		item, err := gb.CreateManual(ctx, tenant, ps["teacher1"], book.ID, gradebook.ManualInput{Title: "Draft activity grade", MaxScore: 10, AssessmentPurpose: "REGULAR"})
 		must(t, err)
-		grade := gradebook.ManualGradeInput{StudentID: users["student1"].ID, EvaluationStatus: "GRADED", Score: g03ptr(8.0), Publish: false, Reason: "Draft grading"}
+		grade := gradebook.ManualGradeInput{StudentID: users["student1"].ID, EvaluationStatus: "GRADED", Score: ptr(8.0), Publish: false, Reason: "Draft grading"}
 		_, err = gb.SaveManual(ctx, tenant, ps["teacher1"], book.ID, item.ID, grade)
 		must(t, err)
 		_, err = ac.ChangeCourse(ctx, tenant, ps["admin"], c.ID, uuid.Nil, "close", academic.CourseChange{})
@@ -209,7 +209,7 @@ func TestBusinessFlowFixes(t *testing.T) {
 				t.Fatal("missing default admin recovery permission")
 			}
 			call("/users/"+id.String()+"/password", "", in, 401)
-			challenge := identity.Challenge{ID: uuid.New(), UserID: &id, Portal: role, Purpose: "RESET_PASSWORD", ScopeHash: uuid.NewString(), CodeHash: g03ptr("old-code"), PasswordHashSnapshot: g03ptr(users[name].PasswordHash), SendCount: 1, WindowStartedAt: time.Now(), SentAt: time.Now(), ExpiresAt: time.Now().Add(time.Hour)}
+			challenge := identity.Challenge{ID: uuid.New(), UserID: &id, Portal: role, Purpose: "RESET_PASSWORD", ScopeHash: uuid.NewString(), CodeHash: ptr("old-code"), PasswordHashSnapshot: ptr(users[name].PasswordHash), SendCount: 1, WindowStartedAt: time.Now(), SentAt: time.Now(), ExpiresAt: time.Now().Add(time.Hour)}
 			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Create(&challenge).Error }))
 			call("/users/"+id.String()+"/password", "admin", in, 200)
 			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Take(&challenge, "id=?", challenge.ID).Error }))

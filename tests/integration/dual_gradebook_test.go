@@ -87,15 +87,15 @@ func TestDualGradebooks(t *testing.T) {
 	mid := now.AddDate(0, 4, 0)
 	end := now.AddDate(0, 10, 0)
 	date := func(d time.Time) string { return d.Format("2006-01-02") }
-	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: g03ptr("Course year"), StartsAt: g03ptr(date(start)), EndsAt: g03ptr(date(end)), Status: g03ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
+	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: ptr("Course year"), StartsAt: ptr(date(start)), EndsAt: ptr(date(end)), Status: ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
 	must(t, e)
 	terms, e := ac.Terms(ctx, tenant, ps["admin"], &year.ID)
 	must(t, e)
-	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: g03ptr("ACTIVE")}, false)
+	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: ptr("ACTIVE")}, false)
 	must(t, e)
-	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("MATH"), Name: g03ptr("Math"), VietnameseName: g03ptr("Toán")}, false)
+	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: ptr("MATH"), Name: ptr("Math"), VietnameseName: ptr("Toán")}, false)
 	must(t, e)
-	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("12A1"), Name: g03ptr("Lớp 12A1")}, false)
+	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("12A1"), Name: ptr("Lớp 12A1")}, false)
 	must(t, e)
 	for _, name := range []string{"student1", "student2"} {
 		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users[name].ID, false, false)
@@ -137,7 +137,7 @@ func TestDualGradebooks(t *testing.T) {
 	bookPath := "/gradebooks/" + book.ID.String()
 	var item gradebook.Item
 	request("POST", bookPath+"/items/manual", "teacher1", gradebook.ManualInput{Title: "Ôn luyện độc lập", MaxScore: 20, AssessmentPurpose: "REGULAR"}, 201, &item)
-	score := gradebook.ManualGradeInput{StudentID: users["student1"].ID, EvaluationStatus: "GRADED", Score: g03ptr(16.0), Publish: true, Reason: "Chấm ôn luyện"}
+	score := gradebook.ManualGradeInput{StudentID: users["student1"].ID, EvaluationStatus: "GRADED", Score: ptr(16.0), Publish: true, Reason: "Chấm ôn luyện"}
 	request("POST", bookPath+"/items/"+item.ID.String()+"/grades", "teacher1", score, 201, nil)
 	viewPath := "/gradebooks?classId=" + cl.ID.String() + "&subjectId=" + sub.ID.String() + "&termId=" + term.ID.String() + "&courseOfferingId=" + course.ID.String()
 	var view struct {
@@ -167,7 +167,7 @@ func TestDualGradebooks(t *testing.T) {
 	row := gradebook.RowInput{StudentID: users["student1"].ID, Marks: gradebook.Marks{Regular: []any{8.0, 0.0, 10.0}, Midterm: 6.0, Final: 9.0}, Comment: "Nhận xét bí mật nháp"}
 	save := func() {
 		t.Helper()
-		request("POST", bookPath+"/records", "teacher1", gradebook.RecordInput{RowInput: row, Revision: book.Revision, Publish: g03ptr(false)}, 201, nil)
+		request("POST", bookPath+"/records", "teacher1", gradebook.RecordInput{RowInput: row, Revision: book.Revision, Publish: ptr(false)}, 201, nil)
 		refresh()
 	}
 	save()
@@ -260,7 +260,7 @@ func TestDualGradebooks(t *testing.T) {
 			t.Fatal("source not normalized to10", s)
 		}
 	}
-	score.Score = g03ptr(14.0)
+	score.Score = ptr(14.0)
 	request("POST", bookPath+"/items/"+item.ID.String()+"/grades", "teacher1", score, 201, nil)
 	refresh()
 	assertInternal(7)

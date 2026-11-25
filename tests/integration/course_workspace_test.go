@@ -100,15 +100,15 @@ func TestCourseWorkspace(t *testing.T) {
 	mid := now.AddDate(0, 4, 0)
 	end := now.AddDate(0, 10, 0)
 	date := func(d time.Time) string { return d.Format("2006-01-02") }
-	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: g03ptr("Course year"), StartsAt: g03ptr(date(start)), EndsAt: g03ptr(date(end)), Status: g03ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
+	year, e := ac.SaveYear(ctx, tenant, ps["admin"], uuid.Nil, academic.YearInput{Name: ptr("Course year"), StartsAt: ptr(date(start)), EndsAt: ptr(date(end)), Status: ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: date(start), EndsAt: date(mid)}, {StartsAt: date(mid.AddDate(0, 0, 1)), EndsAt: date(end)}}}, false)
 	must(t, e)
 	terms, e := ac.Terms(ctx, tenant, ps["admin"], &year.ID)
 	must(t, e)
-	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: g03ptr("ACTIVE")}, false)
+	term, e := ac.SaveTerm(ctx, tenant, ps["admin"], terms[0].ID, academic.TermInput{Status: ptr("ACTIVE")}, false)
 	must(t, e)
-	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: g03ptr("MATH"), Name: g03ptr("Math"), VietnameseName: g03ptr("Toán")}, false)
+	sub, e := ac.SaveSubject(ctx, tenant, ps["admin"], uuid.Nil, academic.SubjectInput{Code: ptr("MATH"), Name: ptr("Math"), VietnameseName: ptr("Toán")}, false)
 	must(t, e)
-	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("12A1"), Name: g03ptr("Lớp 12A1")}, false)
+	cl, e := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("12A1"), Name: ptr("Lớp 12A1")}, false)
 	must(t, e)
 	for _, name := range []string{"student1", "student2"} {
 		_, e = ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users[name].ID, false, false)
@@ -183,23 +183,23 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", firstPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student1"].ID}, 200, nil)
 		request("POST", firstPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student1"].ID}, 200, nil)
 		request("POST", secondPath+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users["student2"].ID}, 200, nil)
-		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: g03ptr("Toán nhóm A")}, 200, nil)
+		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: ptr("Toán nhóm A")}, 200, nil)
 		request("POST", firstPath+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
 		request("POST", secondPath+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
 		request("DELETE", firstPath+"/teachers/"+users["teacher1"].ID.String(), "admin", uuid.Nil, nil, 409, nil)
-		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: g03ptr("Changed")}, 409, nil)
+		request("PATCH", firstPath, "admin", uuid.Nil, academic.CourseChange{DisplayNameOverride: ptr("Changed")}, 409, nil)
 		request("GET", firstPath, "teacher2", uuid.Nil, nil, 404, nil)
 		request("GET", firstPath, "student2", uuid.Nil, nil, 404, nil)
 	})
 	var topic content.TopicView
 	var lesson content.Lesson
 	t.Run("native_content_and_student_course_cards_are_group_scoped", func(t *testing.T) {
-		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", first.ID, content.Input{SubjectID: sub.ID, Name: g03ptr("Chương 1")}, 201, &topic)
+		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", first.ID, content.Input{SubjectID: sub.ID, Name: ptr("Chương 1")}, 201, &topic)
 		// Actual route spelling is asserted rather than calling the service only.
 		if topic.CourseOfferingID == nil || *topic.CourseOfferingID != first.ID {
 			t.Fatal("missing topic workspace", topic)
 		}
-		request("POST", "/teacher/class-topics/"+topic.ID.String()+"/lessons", "teacher1", first.ID, content.Input{Title: g03ptr("Bài 1")}, 201, &lesson)
+		request("POST", "/teacher/class-topics/"+topic.ID.String()+"/lessons", "teacher1", first.ID, content.Input{Title: ptr("Bài 1")}, 201, &lesson)
 		request("PATCH", "/teacher/class-topics/"+topic.ID.String()+"/lifecycle", "teacher1", first.ID, content.Input{Status: "PUBLISHED"}, 200, nil)
 		request("PATCH", "/teacher/lessons/"+lesson.ID.String()+"/lifecycle", "teacher1", first.ID, content.Input{Status: "PUBLISHED"}, 200, nil)
 		request("GET", "/student/lessons/"+lesson.ID.String(), "student1", uuid.Nil, nil, 200, nil)
@@ -220,7 +220,7 @@ func TestCourseWorkspace(t *testing.T) {
 	var task assignments.Assignment
 	t.Run("assignment_recipients_gradebooks_attendance_and_progress_use_course", func(t *testing.T) {
 		revision := int64(0)
-		request("POST", "/teacher/lessons/"+lesson.ID.String()+"/assignments", "teacher1", first.ID, assignments.Input{Title: g03ptr("Bài tập nhóm A"), TermID: &term.ID}, 201, &task)
+		request("POST", "/teacher/lessons/"+lesson.ID.String()+"/assignments", "teacher1", first.ID, assignments.Input{Title: ptr("Bài tập nhóm A"), TermID: &term.ID}, 201, &task)
 		revision = task.Revision
 		request("PATCH", "/teacher/assignments/"+task.ID.String()+"/lifecycle", "teacher1", first.ID, assignments.Input{Revision: &revision, Status: "PUBLISHED"}, 200, &task)
 		if task.CourseOfferingID == nil || *task.CourseOfferingID != first.ID {
@@ -265,7 +265,7 @@ func TestCourseWorkspace(t *testing.T) {
 	t.Run("exam_publish_and_attempts_keep_group_recipients", func(t *testing.T) {
 		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
 		correct := []string{"a"}
-		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: g03ptr("Một cộng không bằng bao nhiêu?"), Type: g03ptr("SINGLE_CHOICE"), Difficulty: g03ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Một cộng không bằng bao nhiêu?"), Type: ptr("SINGLE_CHOICE"), Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
 		must(t, err)
 		request("POST", "/exams", "teacher1", first.ID, exams.Input{CourseOfferingID: &first.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm A", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &exam)
 		request("POST", "/exams/"+exam.ID.String()+"/publish", "teacher1", first.ID, map[string]any{}, 201, &exam)
@@ -288,7 +288,7 @@ func TestCourseWorkspace(t *testing.T) {
 
 		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
 		correct := []string{"a"}
-		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: g03ptr("Câu hỏi nhóm theo dõi"), Type: g03ptr("SINGLE_CHOICE"), Difficulty: g03ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Câu hỏi nhóm theo dõi"), Type: ptr("SINGLE_CHOICE"), Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
 		must(t, err)
 		var siblingExam exams.Exam
 		request("POST", "/exams", "teacher1", sibling.ID, exams.Input{CourseOfferingID: &sibling.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm theo dõi", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &siblingExam)
@@ -382,7 +382,7 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", path+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
 		var top content.Topic
 		var currentLesson content.Lesson
-		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", extra.ID, content.Input{SubjectID: sub.ID, Name: g03ptr("Lịch nhóm riêng")}, 201, &top)
+		request("POST", "/teacher/assigned-classes/"+cl.ID.String()+"/topics", "teacher1", extra.ID, content.Input{SubjectID: sub.ID, Name: ptr("Lịch nhóm riêng")}, 201, &top)
 		request("POST", "/teacher/class-topics/"+top.ID.String()+"/lessons", "teacher1", extra.ID, map[string]any{"title": "Bài lịch nhóm riêng", "availableFrom": now.Add(-time.Minute)}, 201, &currentLesson)
 		for _, source := range []string{"class-topics/" + top.ID.String(), "lessons/" + currentLesson.ID.String()} {
 			request("PATCH", "/teacher/"+source+"/lifecycle", "teacher1", extra.ID, map[string]any{"status": "PUBLISHED"}, 200, nil)
@@ -570,7 +570,7 @@ func TestCourseWorkspace(t *testing.T) {
 	})
 
 	t.Run("create_with_teachers_and_gradebook_is_atomic", func(t *testing.T) {
-		setupClass, err := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: g03ptr("SETUP"), Name: g03ptr("Lớp cấu hình")}, false)
+		setupClass, err := ac.SaveClass(ctx, tenant, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("SETUP"), Name: ptr("Lớp cấu hình")}, false)
 		must(t, err)
 		input := map[string]any{
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,

@@ -332,7 +332,7 @@ func TestSaaSConsole(t *testing.T) {
 		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
 		check(public(host, "/tenant/logo"), 200)
 		settings.ExpectedRevision++
-		settings.LogoDataURL = g03ptr("")
+		settings.LogoDataURL = ptr("")
 		check(call("PUT", path, change, cookie, origin, "platform.localhost"), 200)
 		check(public(host, "/tenant/logo"), 404)
 		if e := store.Within(ctx, tenant, func(tx *gorm.DB) error {
