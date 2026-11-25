@@ -751,6 +751,60 @@ func TestBillingPayOS(t *testing.T) {
 		if strings.Contains(raw, "argon2id") || strings.Contains(raw, "access_token") {
 			t.Fatal("credential material in operator listing")
 		}
+		type revenueView struct {
+			Summary struct {
+				Total          int64 `json:"total"`
+				Orders         int64 `json:"orders"`
+				PreviousTotal  int64 `json:"previousTotal"`
+				PreviousOrders int64 `json:"previousOrders"`
+			} `json:"summary"`
+			Series []struct {
+				Key            string `json:"key"`
+				Amount         int64  `json:"amount"`
+				Orders         int64  `json:"orders"`
+				PreviousAmount int64  `json:"previousAmount"`
+			} `json:"series"`
+			ByPlan []struct {
+				Label  string `json:"label"`
+				Amount int64  `json:"amount"`
+			} `json:"byPlan"`
+			TopSchools []struct {
+				Label  string `json:"label"`
+				Amount int64  `json:"amount"`
+			} `json:"topSchools"`
+		}
+		revenueAt := func(query string) revenueView {
+			var view revenueView
+			decode(call(platform, "GET", "platform.localhost", "/api/platform/v1/billing/revenue?"+query, nil, auth), 200, &view)
+			return view
+		}
+		wide := "granularity=month&from=" + time.Now().AddDate(-3, 0, 0).Format("2006-01-02")
+		all := revenueAt(wide)
+		var seriesSum, seriesOrders int64
+		for _, point := range all.Series {
+			seriesSum += point.Amount
+			seriesOrders += point.Orders
+		}
+		var planSum int64
+		for _, row := range all.ByPlan {
+			planSum += row.Amount
+		}
+		if all.Summary.Orders < 3 || all.Summary.Total <= 0 || seriesSum != all.Summary.Total || seriesOrders != all.Summary.Orders || planSum != all.Summary.Total || len(all.TopSchools) == 0 || len(all.Series) < 36 {
+			t.Fatalf("revenue report inconsistent: %+v", all)
+		}
+		renewals := revenueAt(wide + "&kind=RENEW")
+		upgrades := revenueAt(wide + "&kind=UPGRADE")
+		fresh := revenueAt(wide + "&kind=NEW")
+		if renewals.Summary.Total+upgrades.Summary.Total+fresh.Summary.Total != all.Summary.Total {
+			t.Fatalf("kind filters do not add up: %d+%d+%d != %d", renewals.Summary.Total, upgrades.Summary.Total, fresh.Summary.Total, all.Summary.Total)
+		}
+		if premium := revenueAt(wide + "&plan=premium"); premium.Summary.Total >= all.Summary.Total && len(all.ByPlan) > 1 {
+			t.Fatalf("plan filter did not narrow revenue: %d vs %d", premium.Summary.Total, all.Summary.Total)
+		}
+		daily := revenueAt("granularity=day&from=" + time.Now().AddDate(0, 0, -29).Format("2006-01-02"))
+		if len(daily.Series) != 30 {
+			t.Fatalf("daily series length %d", len(daily.Series))
+		}
 		var one billing.OperatorOrder
 		decode(call(platform, "GET", "platform.localhost", fmt.Sprintf("/api/platform/v1/billing/orders/%d", mainOrder.OrderCode), nil, auth), 200, &one)
 		if len(one.Payments) < 2 {

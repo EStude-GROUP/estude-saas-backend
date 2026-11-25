@@ -169,6 +169,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		replyResult(c, 200, gin.H{}, e)
 	})
 	s.consoleRoutes(protected)
+	s.billingRevenueRoute(protected)
 	if s.Billing != nil {
 		s.billingOperatorRoutes(protected)
 	}
