@@ -234,6 +234,21 @@ func TestSaaSConsole(t *testing.T) {
 			if path == "/plans" && !strings.Contains(rec.Body.String(), "storage_bytes") {
 				t.Fatal("plan limits missing")
 			}
+			if path == "/plans" {
+				var plans struct {
+					Data []struct {
+						TenantCount int64 `json:"tenantCount"`
+					} `json:"data"`
+				}
+				must(t, json.Unmarshal(rec.Body.Bytes(), &plans))
+				var subscribed int64
+				for _, plan := range plans.Data {
+					subscribed += plan.TenantCount
+				}
+				if subscribed < 1 {
+					t.Fatal("plan tenant counts missing")
+				}
+			}
 		}
 		var n int64
 		must(t, owner.Table("platform.operator_audits").Where("operation_id=? AND action='TENANT_PROVISION_SUCCEEDED'", request.ID).Count(&n).Error)

@@ -226,6 +226,7 @@ type Plan struct {
 	PublicSale  bool             `json:"publicSale"`
 	SortOrder   int              `json:"sortOrder"`
 	Revision    int64            `json:"revision"`
+	TenantCount int64            `json:"tenantCount" gorm:"-"`
 	Prices      map[string]int64 `json:"prices" gorm:"-"`
 	Limits      map[string]int64 `json:"limits" gorm:"-"`
 	Features    map[string]bool  `json:"features" gorm:"-"`
