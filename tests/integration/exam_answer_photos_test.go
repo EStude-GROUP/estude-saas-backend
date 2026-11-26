@@ -1,0 +1,455 @@
+package integration
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
+	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/platform/config"
+	"github.com/EStude-IUH/estude-backend/internal/platform/database"
+	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/security"
+	"github.com/EStude-IUH/estude-backend/internal/platform/storage"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
+	"github.com/EStude-IUH/estude-backend/internal/transport/httpapi"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
+
+// TestExamAnswerPhotos covers photographed handwritten answers for essay questions:
+// per-question answer mode, who may upload/see/delete a photo, limits, the deadline,
+// reports and the retention purge.
+func TestExamAnswerPhotos(t *testing.T) {
+	dsn := os.Getenv("ESTUDE_TEST_OWNER_URL")
+	if dsn == "" {
+		t.Skip("run scripts/test-g01.sh")
+	}
+	u, e := url.Parse(dsn)
+	if e != nil || u.Path != "/estude_saas_test" || os.Getenv("ESTUDE_INTEGRATION_ISOLATED") != "1" {
+		t.Fatal("refusing non-isolated exam test")
+	}
+	ctx := context.Background()
+	owner, e := database.Open(dsn)
+	must(t, e)
+	defer database.Close(owner)
+	must(t, tenancy.MigrateControl(ctx, owner))
+	a := provision(t, owner, "photo-a-"+uuid.NewString()[:8], "Photo A")
+	u.User = url.UserPassword("estude_api", "local_api_password")
+	db, e := database.Open(u.String())
+	must(t, e)
+	defer database.Close(db)
+	store := tenancy.NewStore(db)
+	cache, _, e := jobs.Redis(os.Getenv("ESTUDE_TEST_REDIS_URL"))
+	must(t, e)
+	defer cache.Close()
+	cfg := config.Config{Environment: "development", JWTSecret: strings.Repeat("photo-jwt-", 4), JWTIssuer: "photo", JWTAudience: "school", AccessTTL: time.Hour, SessionTTL: time.Hour}
+	auth := &identity.Service{Store: store, Config: cfg, Tokens: security.Tokens{Config: cfg}}
+	users := map[string]identity.User{}
+	ps := map[string]identity.Principal{}
+	tokens := map[string]string{}
+	must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+		for name, role := range map[string]string{"teacher": "TEACHER", "other": "TEACHER", "student": "STUDENT", "classmate": "STUDENT"} {
+			v, e := identity.CreateUser(tx, name, name, password, role)
+			if e != nil {
+				return e
+			}
+			if e = tx.Model(&v).Update("must_change_password", false).Error; e != nil {
+				return e
+			}
+			users[name] = v
+		}
+		return nil
+	}))
+	for _, name := range []string{"admin", "teacher", "other", "student", "classmate"} {
+		role := "admin"
+		if name != "admin" {
+			role = strings.ToLower(users[name].Role)
+		}
+		l, e := auth.Login(ctx, a, role, name, password, "photo", "127.0.0.1")
+		must(t, e)
+		tokens[name] = l.AccessToken
+		ps[name], e = auth.Authenticate(ctx, a, l.AccessToken)
+		must(t, e)
+	}
+	ac := &academic.Service{Store: store}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	start := now.AddDate(0, 0, -10)
+	end := start.AddDate(1, 0, 0)
+	mid := start.AddDate(0, 6, 0)
+	format := func(v time.Time) string { return v.Format("2006-01-02") }
+	year, e := ac.SaveYear(ctx, a, ps["admin"], uuid.Nil, academic.YearInput{Name: ptr("Photo Year"), StartsAt: ptr(format(start)), EndsAt: ptr(format(end)), Status: ptr("ACTIVE"), Terms: []academic.Dates{{StartsAt: format(start), EndsAt: format(mid)}, {StartsAt: format(mid.AddDate(0, 0, 1)), EndsAt: format(end)}}}, false)
+	must(t, e)
+	sub, e := ac.SaveSubject(ctx, a, ps["admin"], uuid.Nil, academic.SubjectInput{Code: ptr("PH-MATH"), Name: ptr("Mathematics"), VietnameseName: ptr("Toán học")}, false)
+	must(t, e)
+	cl, e := ac.SaveClass(ctx, a, ps["admin"], uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("PH-10A1"), Name: ptr("Lớp ảnh")}, false)
+	must(t, e)
+	for _, name := range []string{"student", "classmate"} {
+		_, e = ac.ClassMember(ctx, a, ps["admin"], cl.ID, users[name].ID, false, false)
+		must(t, e)
+	}
+	_, e = ac.SaveAssignment(ctx, a, ps["admin"], uuid.Nil, academic.AssignmentInput{ClassID: &cl.ID, SubjectID: &sub.ID, TeacherID: ptr(users["teacher"].ID)}, false)
+	must(t, e)
+	var term academic.Term
+	must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+		return tx.Where("academic_year_id=? AND display_order=1", year.ID).Take(&term).Error
+	}))
+	term, e = ac.SaveTerm(ctx, a, ps["admin"], term.ID, academic.TermInput{Status: ptr("ACTIVE")}, false)
+	must(t, e)
+	backend, e := storage.NewS3(os.Getenv("ESTUDE_TEST_S3_URL"), os.Getenv("ESTUDE_TEST_S3_URL"), "g01-fixture", "us-east-1", "S3RVER", "S3RVER")
+	must(t, e)
+	files := &storage.Service{Store: store, Backend: backend}
+	qb := &questionbank.Service{Store: store, Storage: files}
+	options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
+	choiceKey, noKey := []string{"a"}, []string{}
+	newQuestion := func(kind, text string) questionbank.Question {
+		keys := choiceKey
+		if kind == "ESSAY" {
+			keys = noKey
+		}
+		q, e := qb.Save(ctx, a, ps["teacher"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr(text), Type: &kind, Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &keys})
+		must(t, e)
+		return q
+	}
+	photoEssay, typedEssay, bothEssay, choice := newQuestion("ESSAY", "Giải phương trình bậc hai và vẽ đồ thị"), newQuestion("ESSAY", "Nêu ý nghĩa lịch sử"), newQuestion("ESSAY", "Chứng minh định lý"), newQuestion("SINGLE_CHOICE", "Đạo hàm của x?")
+	var clock atomic.Int64
+	clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
+	svc := &exams.Service{Store: store, Storage: files, Now: func() time.Time { return time.UnixMicro(clock.Load()).UTC() }}
+	router := (&httpapi.Server{Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: auth, Storage: files, Academic: ac, Exams: svc}).Router()
+	var seq atomic.Int64
+	request := func(method, path, actor string, body any) *httptest.ResponseRecorder {
+		var r io.Reader
+		if body != nil {
+			data, e := json.Marshal(body)
+			must(t, e)
+			r = bytes.NewReader(data)
+		}
+		req := httptest.NewRequest(method, "http://school.localhost/api/v1"+path, r)
+		role := "admin"
+		if actor != "admin" && actor != "" && users[actor].Role != "" {
+			role = strings.ToLower(users[actor].Role)
+		}
+		req.Host = role + "-" + a.Slug + ".localhost"
+		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:3210", seq.Add(1)%250+1)
+		req.Header.Set("Content-Type", "application/json")
+		if actor != "" {
+			req.Header.Set("Authorization", "Bearer "+tokens[actor])
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+	call := func(tb *testing.T, method, path, actor string, body any, status int, target any) *httptest.ResponseRecorder {
+		tb.Helper()
+		w := request(method, path, actor, body)
+		if w.Code != status {
+			tb.Fatalf("%s %s: %d want %d: %s", method, path, w.Code, status, w.Body)
+		}
+		if target != nil {
+			var env struct{ Data json.RawMessage }
+			must(tb, json.Unmarshal(w.Body.Bytes(), &env))
+			must(tb, json.Unmarshal(env.Data, target))
+		}
+		return w
+	}
+	items := func(mode string) []exams.ItemInput {
+		return []exams.ItemInput{
+			{QuestionID: photoEssay.ID, Points: 4, Order: 0, AnswerMode: "PHOTO"},
+			{QuestionID: typedEssay.ID, Points: 2, Order: 1},
+			{QuestionID: bothEssay.ID, Points: 2, Order: 2, AnswerMode: "BOTH"},
+			{QuestionID: choice.ID, Points: 2, Order: 3, AnswerMode: mode},
+		}
+	}
+	at := func() time.Time { return time.UnixMicro(clock.Load()).UTC() }
+	input := func(title, mode string) exams.Input {
+		return exams.Input{Title: title, SubjectID: sub.ID, ClassID: cl.ID, TermID: term.ID, Questions: items(mode), Settings: exams.Settings{StartsAt: at().Add(-time.Minute), EndsAt: at().Add(2 * time.Hour), DurationMinutes: 30, AttemptsAllowed: 2, ShowScoreImmediately: true, AnswerReleasePolicy: "NEVER"}}
+	}
+
+	t.Run("answer_mode_is_per_essay_question_and_validated", func(t *testing.T) {
+		call(t, "POST", "/exams", "teacher", input("Mode sai", "PHOTOZ"), 201, nil) // ignored: it is a multiple-choice question
+		bad := input("Mode sai", "")
+		bad.Questions[0].AnswerMode = "CAMERA"
+		call(t, "POST", "/exams", "teacher", bad, 400, nil)
+	})
+	var exam exams.Exam
+	call(t, "POST", "/exams", "teacher", input("Đề tự luận có ảnh", ""), 201, &exam)
+	call(t, "POST", "/exams/"+exam.ID.String()+"/publish", "teacher", nil, 201, nil)
+	var attempt exams.Attempt
+	w := call(t, "POST", "/exams/"+exam.ID.String()+"/attempts", "student", map[string]any{}, 201, &attempt)
+	var shown struct {
+		Data struct {
+			Exam struct {
+				Questions []struct {
+					QuestionID uuid.UUID
+					Question   struct{ Type, AnswerMode string }
+				}
+			}
+		}
+	}
+	must(t, json.Unmarshal(w.Body.Bytes(), &shown))
+	modes := map[uuid.UUID]string{}
+	for _, q := range shown.Data.Exam.Questions {
+		modes[q.QuestionID] = q.Question.AnswerMode
+	}
+	t.Run("students_see_the_mode_of_each_question", func(t *testing.T) {
+		if modes[photoEssay.ID] != "PHOTO" || modes[typedEssay.ID] != "TYPED" || modes[bothEssay.ID] != "BOTH" || modes[choice.ID] != "TYPED" {
+			t.Fatalf("modes %v", modes)
+		}
+	})
+
+	pngBytes := func(size int) []byte {
+		img := image.NewRGBA(image.Rect(0, 0, size, size))
+		for x := 0; x < size; x++ {
+			img.Set(x, x, color.RGBA{R: 20, G: 20, B: 200, A: 255})
+		}
+		var buf bytes.Buffer
+		must(t, png.Encode(&buf, img))
+		return buf.Bytes()
+	}
+	type uploaded struct {
+		File struct {
+			ID     uuid.UUID
+			Status string
+		}
+		UploadURL string
+	}
+	base := "/exam-attempts/" + attempt.ID.String() + "/questions/"
+	declare := func(name, mime string, data []byte) map[string]any {
+		sum := sha256.Sum256(data)
+		return map[string]any{"fileName": name, "contentType": mime, "fileSize": len(data), "sha256": hex.EncodeToString(sum[:])}
+	}
+	put := func(urlText string, data []byte, mime string) int {
+		req, e := http.NewRequest(http.MethodPut, urlText, bytes.NewReader(data))
+		must(t, e)
+		req.Header.Set("Content-Type", mime)
+		res, e := http.DefaultClient.Do(req)
+		must(t, e)
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+	upload := func(tb *testing.T, question uuid.UUID, name string, data []byte) uuid.UUID {
+		tb.Helper()
+		var up uploaded
+		call(tb, "POST", base+question.String()+"/files/upload-url", "student", declare(name, "image/png", data), 201, &up)
+		if up.File.Status != "PENDING" || put(up.UploadURL, data, "image/png") >= 300 {
+			tb.Fatalf("upload %+v", up)
+		}
+		var ok struct{ Status string }
+		call(tb, "POST", "/student/exam-answer-files/"+up.File.ID.String()+"/confirm", "student", nil, 201, &ok)
+		if ok.Status != "READY" {
+			tb.Fatal("not ready", ok)
+		}
+		return up.File.ID
+	}
+	page := pngBytes(64)
+	var firstPhoto uuid.UUID
+
+	t.Run("photo_flow_upload_confirm_list_and_open", func(t *testing.T) {
+		firstPhoto = upload(t, photoEssay.ID, "bai-lam-trang-1.png", page)
+		w := call(t, "GET", "/exam-attempts/"+attempt.ID.String(), "student", nil, 200, nil)
+		var view struct {
+			Data struct {
+				AnswerFiles map[string][]struct {
+					ID           uuid.UUID
+					OriginalName string
+					Size         int64
+				}
+			}
+		}
+		must(t, json.Unmarshal(w.Body.Bytes(), &view))
+		list := view.Data.AnswerFiles[photoEssay.ID.String()]
+		if len(list) != 1 || list[0].ID != firstPhoto || list[0].OriginalName != "bai-lam-trang-1.png" || list[0].Size != int64(len(page)) {
+			t.Fatalf("answer files %+v", view.Data.AnswerFiles)
+		}
+		for _, secret := range []string{"objectId", "sealed", "private_objects", "sha256"} {
+			if bytes.Contains(w.Body.Bytes(), []byte(secret)) {
+				t.Fatal("storage detail leaked:", secret)
+			}
+		}
+		var access struct{ URL string }
+		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "student", nil, 200, &access)
+		res, e := http.Get(access.URL)
+		must(t, e)
+		defer res.Body.Close()
+		got, _ := io.ReadAll(res.Body)
+		if res.StatusCode != 200 || !bytes.Equal(got, page) {
+			t.Fatalf("stored photo differs: %d", res.StatusCode)
+		}
+	})
+	t.Run("both_mode_also_accepts_photos_but_typed_and_choice_questions_do_not", func(t *testing.T) {
+		upload(t, bothEssay.ID, "cm.png", page)
+		for _, question := range []uuid.UUID{typedEssay.ID, choice.ID, uuid.New()} {
+			call(t, "POST", base+question.String()+"/files/upload-url", "student", declare("x.png", "image/png", page), 400, nil)
+		}
+	})
+	t.Run("only_images_within_limits_and_real_bytes", func(t *testing.T) {
+		upl := base + photoEssay.ID.String() + "/files/upload-url"
+		call(t, "POST", upl, "student", declare("note.txt", "text/plain", []byte("hello")), 400, nil)
+		call(t, "POST", upl, "student", declare("scan.pdf", "application/pdf", []byte("%PDF-1")), 400, nil)
+		call(t, "POST", upl, "student", declare("bad.png", "image/jpeg", page), 400, nil) // name and type disagree
+		huge := declare("big.png", "image/png", page)
+		huge["fileSize"] = 11 << 20
+		call(t, "POST", upl, "student", huge, 400, nil)
+		// Bytes that are not the declared image are rejected when the upload is confirmed.
+		fake := []byte(strings.Repeat("not an image ", 20))
+		var up uploaded
+		call(t, "POST", upl, "student", declare("fake.png", "image/png", fake), 201, &up)
+		put(up.UploadURL, fake, "image/png")
+		call(t, "POST", "/student/exam-answer-files/"+up.File.ID.String()+"/confirm", "student", nil, 400, nil)
+		var list struct {
+			Data struct {
+				AnswerFiles map[string][]struct{ ID uuid.UUID }
+			}
+		}
+		must(t, json.Unmarshal(call(t, "GET", "/exam-attempts/"+attempt.ID.String(), "student", nil, 200, nil).Body.Bytes(), &list))
+		for _, f := range list.Data.AnswerFiles[photoEssay.ID.String()] {
+			if f.ID == up.File.ID {
+				t.Fatal("a rejected upload became visible")
+			}
+		}
+	})
+	t.Run("at_most_five_photos_per_question", func(t *testing.T) {
+		for i := 2; i <= 5; i++ {
+			upload(t, photoEssay.ID, fmt.Sprintf("trang-%d.png", i), pngBytes(8+i))
+		}
+		call(t, "POST", base+photoEssay.ID.String()+"/files/upload-url", "student", declare("trang-6.png", "image/png", page), 409, nil)
+	})
+	t.Run("who_may_open_a_photo", func(t *testing.T) {
+		path := "/exam-answer-files/" + firstPhoto.String() + "/access"
+		call(t, "GET", path, "student", nil, 200, nil)
+		call(t, "GET", path, "teacher", nil, 200, nil)
+		call(t, "GET", path, "classmate", nil, 404, nil)
+		call(t, "GET", path, "other", nil, 404, nil)
+		if w := request("GET", path, "", nil); w.Code != 401 {
+			t.Fatal("anonymous access:", w.Code)
+		}
+		// A classmate cannot touch someone else's attempt or file either.
+		call(t, "POST", base+photoEssay.ID.String()+"/files/upload-url", "classmate", declare("x.png", "image/png", page), 404, nil)
+		call(t, "POST", "/student/exam-answer-files/"+firstPhoto.String()+"/confirm", "classmate", nil, 404, nil)
+		call(t, "DELETE", "/student/exam-answer-files/"+firstPhoto.String(), "classmate", nil, 404, nil)
+		call(t, "POST", base+photoEssay.ID.String()+"/files/upload-url", "teacher", declare("x.png", "image/png", page), 403, nil)
+	})
+	var removed uuid.UUID
+	schema := `"` + a.SchemaName + `"`
+	t.Run("a_student_can_remove_a_photo_before_submitting", func(t *testing.T) {
+		removed = upload(t, bothEssay.ID, "xoa.png", pngBytes(12))
+		call(t, "DELETE", "/student/exam-answer-files/"+removed.String(), "student", nil, 200, nil)
+		call(t, "GET", "/exam-answer-files/"+removed.String()+"/access", "student", nil, 404, nil)
+		call(t, "GET", "/exam-answer-files/"+removed.String()+"/access", "teacher", nil, 404, nil)
+		call(t, "DELETE", "/student/exam-answer-files/"+removed.String(), "student", nil, 404, nil)
+		var status string
+		var objectID uuid.UUID
+		must(t, owner.Raw(`SELECT o.status,o.id FROM `+schema+`.exam_answer_files f JOIN `+schema+`.private_objects o ON o.id=f.object_id WHERE f.id=?`, removed).Row().Scan(&status, &objectID))
+		if status != "CLEANING" {
+			t.Fatalf("removed photo object is %s, want it released for cleanup", status)
+		}
+	})
+	t.Run("submission_freezes_photos_and_counts_photo_only_essays_as_answered", func(t *testing.T) {
+		call(t, "POST", "/exam-attempts/"+attempt.ID.String()+"/submit", "student", map[string]any{"answers": []map[string]any{{"questionId": typedEssay.ID, "selectedOptionIds": []string{}, "essayText": "Câu trả lời gõ trên máy"}}}, 201, nil)
+		call(t, "POST", base+photoEssay.ID.String()+"/files/upload-url", "student", declare("muon.png", "image/png", page), 409, nil)
+		call(t, "DELETE", "/student/exam-answer-files/"+firstPhoto.String(), "student", nil, 409, nil)
+		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "student", nil, 200, nil)
+		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "teacher", nil, 200, nil)
+		// The class report only covers finalized attempts, so the teacher grades the essays first.
+		for _, question := range []uuid.UUID{photoEssay.ID, typedEssay.ID, bothEssay.ID} {
+			call(t, "PATCH", "/exam-attempts/"+attempt.ID.String()+"/essay-grades/"+question.String(), "teacher", map[string]any{"score": 1, "feedback": "Đã xem bài làm", "reason": "Chấm theo ảnh bài làm"}, 200, nil)
+		}
+		call(t, "POST", "/exam-attempts/"+attempt.ID.String()+"/finalize", "teacher", map[string]any{"reason": "Hoàn tất chấm"}, 201, nil)
+		w := call(t, "GET", "/exams/"+exam.ID.String()+"/class-report", "teacher", nil, 200, nil)
+		var report struct {
+			Data struct {
+				QuestionPerformance []struct {
+					Content       string
+					AnsweredCount int
+				}
+			}
+		}
+		must(t, json.Unmarshal(w.Body.Bytes(), &report))
+		answered := map[string]int{}
+		for _, q := range report.Data.QuestionPerformance {
+			answered[q.Content] = q.AnsweredCount
+		}
+		if answered["Giải phương trình bậc hai và vẽ đồ thị"] != 1 || answered["Nêu ý nghĩa lịch sử"] != 1 || answered["Chứng minh định lý"] != 1 {
+			t.Fatalf("answered counts %v", answered)
+		}
+	})
+	t.Run("uploads_stop_at_the_deadline", func(t *testing.T) {
+		clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
+		var second exams.Attempt
+		call(t, "POST", "/exams/"+exam.ID.String()+"/attempts", "student", map[string]any{}, 201, &second)
+		secondBase := "/exam-attempts/" + second.ID.String() + "/questions/"
+		call(t, "POST", secondBase+photoEssay.ID.String()+"/files/upload-url", "student", declare("a.png", "image/png", page), 201, nil)
+		clock.Store(at().Add(45 * time.Minute).UnixMicro())
+		call(t, "POST", secondBase+photoEssay.ID.String()+"/files/upload-url", "student", declare("b.png", "image/png", page), 409, nil)
+	})
+	t.Run("retention_purge_releases_old_photos", func(t *testing.T) {
+		must(t, owner.Exec(`UPDATE `+schema+`.exam_answer_files SET created_at=now()-interval '400 days' WHERE id=?`, firstPhoto).Error)
+		if _, err := files.Cleanup(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "teacher", nil, 404, nil)
+		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "student", nil, 404, nil)
+		var retained int
+		must(t, owner.Raw(`SELECT count(*) FROM `+schema+`.exam_answer_files WHERE retired_at IS NULL AND created_at<now()-interval '365 days'`).Scan(&retained).Error)
+		if retained != 0 {
+			t.Fatalf("%d photos outlived the retention window", retained)
+		}
+	})
+	t.Run("thpt_format_questions_are_stored_presented_and_scored", func(t *testing.T) {
+		statements := []questionbank.Option{{ID: "a", Label: "a", Text: "Mệnh đề a"}, {ID: "b", Label: "b", Text: "Mệnh đề b"}, {ID: "c", Label: "c", Text: "Mệnh đề c"}, {ID: "d", Label: "d", Text: "Mệnh đề d"}}
+		trueOnes, accepted, none := []string{"a", "c"}, []string{"-2,5", "5"}, []questionbank.Option{}
+		setKind, shortKind := "TRUE_FALSE_SET", "SHORT_ANSWER"
+		set, e := qb.Save(ctx, a, ps["teacher"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Cho hàm số. Xét tính đúng sai của các mệnh đề sau:"), Type: &setKind, Difficulty: ptr("MEDIUM"), Options: &statements, CorrectOptionIDs: &trueOnes})
+		must(t, e)
+		short, e := qb.Save(ctx, a, ps["teacher"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Tính giá trị biểu thức"), Type: &shortKind, Difficulty: ptr("MEDIUM"), Options: &none, CorrectOptionIDs: &accepted})
+		must(t, e)
+		// A four-statement set needs exactly four statements and a short answer takes no options.
+		badStatements := statements[:3]
+		_, e = qb.Save(ctx, a, ps["teacher"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Thiếu mệnh đề"), Type: &setKind, Difficulty: ptr("EASY"), Options: &badStatements, CorrectOptionIDs: &trueOnes})
+		if e == nil {
+			t.Fatal("a set with three statements was accepted")
+		}
+		var thpt exams.Exam
+		in := input("Đề THPT", "")
+		in.Questions = []exams.ItemInput{{QuestionID: choice.ID, Points: 0.25, Order: 0}, {QuestionID: set.ID, Points: 1, Order: 1}, {QuestionID: short.ID, Points: 0.5, Order: 2}}
+		call(t, "POST", "/exams", "teacher", in, 201, &thpt)
+		call(t, "POST", "/exams/"+thpt.ID.String()+"/publish", "teacher", nil, 201, nil)
+		var at2 exams.Attempt
+		w := call(t, "POST", "/exams/"+thpt.ID.String()+"/attempts", "classmate", map[string]any{}, 201, &at2)
+		if strings.Contains(w.Body.String(), "correctOptionIds") {
+			t.Fatal("answer key leaked to the student while taking the exam")
+		}
+		// Statement a, c are true: judging a,c true and b false (d unanswered) earns 3 of 4 = 50 %.
+		answers := []map[string]any{
+			{"questionId": choice.ID, "selectedOptionIds": []string{"a"}},
+			{"questionId": set.ID, "selectedOptionIds": []string{"a", "c"}, "falseOptionIds": []string{"b"}},
+			{"questionId": short.ID, "selectedOptionIds": []string{}, "essayText": " −2,50 "},
+		}
+		call(t, "POST", "/exam-attempts/"+at2.ID.String()+"/submit", "classmate", map[string]any{"answers": answers}, 201, &at2)
+		if at2.Score == nil || at2.MaxScore <= 0 {
+			t.Fatalf("attempt not scored: %+v", at2)
+		}
+		if ratio := *at2.Score / at2.MaxScore; ratio < 1.25/1.75-1e-6 || ratio > 1.25/1.75+1e-6 {
+			t.Fatalf("score ratio %v, want %v (0.25 + 0.5 + 0.5 of 1.75)", ratio, 1.25/1.75)
+		}
+	})
+	_ = academic.Term{}
+}

@@ -25,6 +25,8 @@ type ItemInput struct {
 	SubjectName string    `json:"subjectName,omitempty"`
 	TopicID     string    `json:"topicId,omitempty"`
 	TopicName   string    `json:"topicName,omitempty"`
+	// AnswerMode is read for essay questions only (TYPED, PHOTO or BOTH).
+	AnswerMode string `json:"answerMode,omitempty"`
 }
 type Input struct {
 	CourseOfferingID      *uuid.UUID  `json:"courseOfferingId,omitempty"`
@@ -192,6 +194,14 @@ func (s *Service) definition(tx *gorm.DB, p identity.Principal, in Input, old *E
 		}
 		q.Points = gradebook.Quantize(item.Points)
 		q.Order = item.Order
+		q.AnswerMode = ""
+		if q.Type == "ESSAY" {
+			mode, e := normalizeAnswerMode(item.AnswerMode)
+			if e != nil {
+				return v, e
+			}
+			q.AnswerMode = mode
+		}
 		rows = append(rows, q)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Order < rows[j].Order })

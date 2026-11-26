@@ -154,21 +154,20 @@ func layoutPages(ctx context.Context, input io.Reader, expectedPages int) ([]str
 				}
 				var block struct {
 					Lines []struct {
-						Words []string `xml:"word"`
+						Words []layoutWord `xml:"word"`
 					} `xml:"line"`
 				}
 				if decoder.DecodeElement(&block, &element) != nil {
 					return nil, &Error{Code: "PDF_UNREADABLE"}
 				}
 				for _, line := range block.Lines {
-					for _, word := range line.Words {
-						total += len(word) + 1
-						if total > MaxTextBytes {
-							return nil, &Error{Code: "PDF_TEXT_LIMIT"}
-						}
-						page.WriteString(word)
-						page.WriteByte(' ')
+					text := lineText(line.Words)
+					total += len(text) + 1
+					if total > MaxTextBytes {
+						return nil, &Error{Code: "PDF_TEXT_LIMIT"}
 					}
+					page.WriteString(text)
+					page.WriteByte(' ')
 				}
 			}
 		case xml.EndElement:

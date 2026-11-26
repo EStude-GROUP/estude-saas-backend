@@ -308,6 +308,8 @@ func (s *Server) learningRoutes(protected *gin.RouterGroup) {
 			Answers   []struct {
 				QuestionID        uuid.UUID `json:"questionId"`
 				SelectedOptionIDs []string  `json:"selectedOptionIds"`
+				FalseOptionIDs    []string  `json:"falseOptionIds"`
+				EssayText         string    `json:"essayText"`
 			} `json:"answers"`
 		}
 		if !Decode(c, &in) {
@@ -315,7 +317,7 @@ func (s *Server) learningRoutes(protected *gin.RouterGroup) {
 		}
 		answers := []exams.Answer{}
 		for _, v := range in.Answers {
-			answers = append(answers, exams.Answer{QuestionID: v.QuestionID, SelectedOptionIDs: v.SelectedOptionIDs})
+			answers = append(answers, exams.Answer{QuestionID: v.QuestionID, SelectedOptionIDs: v.SelectedOptionIDs, FalseOptionIDs: v.FalseOptionIDs, EssayText: v.EssayText})
 		}
 		v, e := s.Learning.MutatePractice(c.Request.Context(), resolved(c).Tenant, principal(c), id, uuid.Nil, "submit", learning.PracticeInput{AttemptID: in.AttemptID, Answers: answers})
 		replyResult(c, 201, v, e)

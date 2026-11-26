@@ -60,6 +60,7 @@ type Source struct {
 type Question struct {
 	questionbank.Question
 	MaterialID    uuid.UUID `json:"materialId"`
+	Figure        *Figure   `json:"figure,omitempty"`
 	Status        string    `json:"status"`
 	GeneratedByAI bool      `json:"generatedByAi"`
 	Source        Source    `json:"source"`

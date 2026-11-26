@@ -135,6 +135,47 @@ func (s *Server) examRoutes(protected *gin.RouterGroup) {
 		v, e := s.Exams.SaveAnswer(c.Request.Context(), resolved(c).Tenant, principal(c), id, in)
 		replyResult(c, 200, v, e)
 	})
+	// Photographed answers for essay questions (answer mode PHOTO or BOTH).
+	protected.POST("/exam-attempts/:id/questions/:questionId/files/upload-url", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		questionID, ok := parseID(c, "questionId")
+		if !ok {
+			return
+		}
+		var in exams.AnswerUploadInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.Exams.UploadAnswerFile(c.Request.Context(), resolved(c).Tenant, principal(c), id, questionID, in)
+		replyResult(c, 201, v, e)
+	})
+	protected.POST("/student/exam-answer-files/:id/confirm", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.Exams.ConfirmAnswerFile(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 201, v, e)
+	})
+	protected.DELETE("/student/exam-answer-files/:id", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		e := s.Exams.DeleteAnswerFile(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, gin.H{"deleted": true}, e)
+	})
+	protected.GET("/exam-answer-files/:id/access", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.Exams.AnswerFileAccess(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
+	})
 	protected.POST("/exam-attempts/:id/submit", func(c *gin.Context) {
 		id, ok := parseID(c, "id")
 		if !ok {

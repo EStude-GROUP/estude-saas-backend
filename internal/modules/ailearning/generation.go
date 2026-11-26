@@ -50,6 +50,7 @@ type candidate struct {
 	Options          []questionbank.Option `json:"options"`
 	CorrectOptionIDs []string              `json:"correctOptionIds"`
 	Explanation      string                `json:"explanation"`
+	Figure           *Figure               `json:"figure,omitempty"`
 	Source           struct {
 		ChunkIndex int    `json:"chunkIndex"`
 		Excerpt    string `json:"excerpt"`
@@ -67,9 +68,25 @@ func objectSchema(properties map[string]any) map[string]any {
 func stringSchema() map[string]any { return map[string]any{"type": "string"} }
 
 // Keep the provider grammar small; enforce exact counts locally after generation.
-func questionSchema(n int) any    { return questionSchemaWithBounds(n, true) }
-func questionProviderSchema() any { return questionSchemaWithBounds(0, false) }
-func questionSchemaWithBounds(n int, bounded bool) any {
+func questionSchema(n int, essay bool) any { return questionSchemaWithBounds(n, true, essay) }
+func questionSchemaFor(n int, t string) any {
+	return questionSchemaForType(n, true, t)
+}
+
+// The provider grammar depends on the type so that a batch of "Đúng/Sai" sets or
+// short answers cannot come back with the wrong number of options.
+func questionProviderSchemaFor(t string) any { return questionSchemaForType(0, false, t) }
+func questionProviderSchema() any            { return questionSchemaWithBounds(0, false, false) }
+
+// An essay has no options and no objective key; its explanation carries the marking guide.
+func questionSchemaWithBounds(n int, bounded, essay bool) any {
+	if essay {
+		return questionSchemaForType(n, bounded, "ESSAY")
+	}
+	return questionSchemaForType(n, bounded, "SINGLE_CHOICE")
+}
+func questionSchemaForType(n int, bounded bool, t string) any {
+	essay := t == "ESSAY"
 	list := func(item any, min, max int) any {
 		out := map[string]any{"type": "array", "items": item}
 		if bounded {
@@ -78,7 +95,27 @@ func questionSchemaWithBounds(n int, bounded bool) any {
 		return out
 	}
 	option := objectSchema(map[string]any{"id": stringSchema(), "label": stringSchema(), "text": stringSchema()})
-	item := objectSchema(map[string]any{"content": stringSchema(), "type": stringSchema(), "difficulty": stringSchema(), "options": list(option, 2, 4), "correctOptionIds": list(stringSchema(), 1, 1), "explanation": stringSchema(), "source": objectSchema(map[string]any{"chunkIndex": map[string]any{"type": "integer"}, "excerpt": stringSchema()})})
+	optionBounds, answerBounds := [2]int{2, 4}, [2]int{1, 1}
+	switch t {
+	case "ESSAY":
+		optionBounds, answerBounds = [2]int{0, 0}, [2]int{0, 0}
+	case "TRUE_FALSE_SET":
+		optionBounds, answerBounds = [2]int{4, 4}, [2]int{0, 4}
+	case "SHORT_ANSWER":
+		optionBounds, answerBounds = [2]int{0, 0}, [2]int{1, 3}
+	}
+	_ = essay
+	item := objectSchema(map[string]any{"content": stringSchema(), "type": stringSchema(), "difficulty": stringSchema(), "options": list(option, optionBounds[0], optionBounds[1]), "correctOptionIds": list(stringSchema(), answerBounds[0], answerBounds[1]), "explanation": stringSchema(), "figure": figureSchema(), "source": objectSchema(map[string]any{"chunkIndex": map[string]any{"type": "integer"}, "excerpt": stringSchema()})})
+	if bounded {
+		// Local validation tolerates a missing drawing; the provider grammar still asks for it.
+		required := []string{}
+		for _, key := range item["required"].([]string) {
+			if key != "figure" {
+				required = append(required, key)
+			}
+		}
+		item["required"] = required
+	}
 	return objectSchema(map[string]any{"questions": list(item, n, n)})
 }
 func invalidQuestionOutput(reason string) error {
@@ -86,7 +123,7 @@ func invalidQuestionOutput(reason string) error {
 	return ai.ErrOutput
 }
 func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([]candidate, error) {
-	if ai.ValidateShape(raw, questionSchema(n)) != nil {
+	if ai.ValidateShape(raw, questionSchemaFor(n, in.QuestionType)) != nil {
 		return nil, invalidQuestionOutput("schema")
 	}
 	var out struct {
@@ -110,6 +147,30 @@ func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([
 			return nil, invalidQuestionOutput("duplicate_content_or_question_fields")
 		}
 		seen[key] = true
+		if q.Type == "ESSAY" && (len(q.Options) != 0 || len(q.CorrectOptionIDs) != 0) {
+			return nil, invalidQuestionOutput("essay_has_options")
+		}
+		if q.Type == "SHORT_ANSWER" {
+			// "0,25" and "0.25" are one answer to the grader; keep the first spelling only.
+			seenAnswer, distinct := map[string]bool{}, []string{}
+			for _, v := range q.CorrectOptionIDs {
+				key := questionbank.NormalizeShortAnswer(v)
+				if n, err := strconv.ParseFloat(key, 64); err == nil {
+					key = strconv.FormatFloat(n, 'g', -1, 64)
+				}
+				if !seenAnswer[key] {
+					seenAnswer[key] = true
+					distinct = append(distinct, strings.TrimSpace(v))
+				}
+			}
+			q.CorrectOptionIDs = distinct
+			for _, v := range q.CorrectOptionIDs {
+				n := questionbank.NormalizeShortAnswer(v)
+				if _, err := strconv.ParseFloat(n, 64); err != nil || len(n) > 8 {
+					return nil, invalidQuestionOutput("short_answer_not_numeric")
+				}
+			}
+		}
 		bank := questionbank.Question{SubjectID: uuid.New(), Content: q.Content, Type: q.Type, Difficulty: q.Difficulty, Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, DefaultPoints: 1, Explanation: q.Explanation}
 		if questionbank.Validate(bank) != nil {
 			return nil, invalidQuestionOutput("answer_options")
@@ -122,6 +183,7 @@ func decodeCandidates(raw []byte, n int, in GenerateInput, chunks []ai.Chunk) ([
 			}
 			unique[v] = true
 		}
+		q.Figure = cleanFigure(q.Figure)
 		source, ok := sources[q.Source.ChunkIndex]
 		excerpt := ai.Normalize(q.Source.Excerpt)
 		if !ok {
@@ -194,8 +256,13 @@ func sourceTx(tx *gorm.DB, p identity.Principal, in GenerateInput) (sourceSnapsh
 	}
 	return out, nil
 }
+
+// validGeneratedType lists what the generator can produce: two objective types and essays.
+func validGeneratedType(t string) bool {
+	return t == "SINGLE_CHOICE" || t == "TRUE_FALSE" || t == "TRUE_FALSE_SET" || t == "SHORT_ANSWER" || t == "ESSAY"
+}
 func validateGenerate(in GenerateInput) error {
-	if in.MaterialID == uuid.Nil || in.Quantity < 1 || in.Quantity > 100 || (in.QuestionType != "SINGLE_CHOICE" && in.QuestionType != "TRUE_FALSE") || len([]rune(in.SourceFocus)) > 200 || len([]rune(in.LearningObjective)) > 500 {
+	if in.MaterialID == uuid.Nil || in.Quantity < 1 || in.Quantity > 100 || !validGeneratedType(in.QuestionType) || len([]rune(in.SourceFocus)) > 200 || len([]rune(in.LearningObjective)) > 500 {
 		return invalid("Thông tin sinh câu hỏi không hợp lệ")
 	}
 	if in.DefaultPoints != nil && (math.IsNaN(*in.DefaultPoints) || math.IsInf(*in.DefaultPoints, 0) || *in.DefaultPoints < 0 || *in.DefaultPoints > 1000000) {
@@ -486,7 +553,7 @@ func (s *Service) generate(ctx context.Context, t tenancy.Tenant, p identity.Pri
 			if in.DefaultPoints != nil {
 				points = *in.DefaultPoints
 			}
-			q := Question{Question: questionbank.Question{Record: questionbank.Record{ID: uuid.New(), CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}, TeacherID: p.User.ID, SubjectID: src.Subject.ID, SubjectName: src.Subject.VietnameseName, TopicID: in.TopicID, TopicName: src.TopicName, Content: c.Content, Type: c.Type, Difficulty: c.Difficulty, Options: c.Options, CorrectOptionIDs: c.CorrectOptionIDs, DefaultPoints: points, Explanation: c.Explanation, Origin: "AI"}, MaterialID: in.MaterialID, Status: "PENDING", GeneratedByAI: true, Source: Source{DocumentName: src.Material.OriginalName, Page: srcChunk.Page, Excerpt: c.Source.Excerpt, LearningObjective: in.LearningObjective, Verification: "AI_REVIEWED", ChunkIndex: srcChunk.Index, SourceHash: src.Object.Hash}, SourceFocus: in.SourceFocus, Revision: 1}
+			q := Question{Question: questionbank.Question{Record: questionbank.Record{ID: uuid.New(), CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}, TeacherID: p.User.ID, SubjectID: src.Subject.ID, SubjectName: src.Subject.VietnameseName, TopicID: in.TopicID, TopicName: src.TopicName, Content: c.Content, Type: c.Type, Difficulty: c.Difficulty, Options: c.Options, CorrectOptionIDs: c.CorrectOptionIDs, DefaultPoints: points, Explanation: c.Explanation, Origin: "AI"}, Figure: c.Figure, MaterialID: in.MaterialID, Status: "PENDING", GeneratedByAI: true, Source: Source{DocumentName: src.Material.OriginalName, Page: srcChunk.Page, Excerpt: c.Source.Excerpt, LearningObjective: in.LearningObjective, Verification: "AI_REVIEWED", ChunkIndex: srcChunk.Index, SourceHash: src.Object.Hash}, SourceFocus: in.SourceFocus, Revision: 1}
 			if replace != uuid.Nil {
 				q.ID = old.ID
 				q.CreatedAt = old.CreatedAt

@@ -57,6 +57,9 @@ type Question struct {
 	ImageEnabled       bool                  `json:"imageEnabled"`
 	FaultPolicy        string                `json:"faultPolicy,omitempty"`
 	QuestionResolution string                `json:"questionResolution,omitempty"`
+	// AnswerMode only applies to essays: "" or TYPED (type on screen), PHOTO (photograph
+	// the handwritten answer) or BOTH. It is part of the frozen exam snapshot.
+	AnswerMode string `json:"answerMode,omitempty"`
 }
 
 // Image reference must survive JSONB serialization but never enter API DTOs.
@@ -136,16 +139,19 @@ type Recipient struct {
 func (Recipient) TableName() string { return "exam_recipients" }
 
 type Answer struct {
-	QuestionID        uuid.UUID  `json:"questionId"`
-	SelectedOptionIDs []string   `json:"selectedOptionIds"`
-	EssayText         string     `json:"essayText"`
-	Flagged           bool       `json:"flagged"`
-	ResponseTimeMs    *int       `json:"responseTimeMs,omitempty"`
-	FirstViewedAt     *time.Time `json:"firstViewedAt,omitempty"`
-	AnsweredAt        *time.Time `json:"answeredAt,omitempty"`
-	ChangeCount       *int       `json:"changeCount,omitempty"`
-	ClientEventID     string     `json:"clientEventId,omitempty"`
-	ClientSequence    *int64     `json:"clientSequence,omitempty"`
+	QuestionID        uuid.UUID `json:"questionId"`
+	SelectedOptionIDs []string  `json:"selectedOptionIds"`
+	// FalseOptionIDs holds the statements a student judged "Sai" in a TRUE_FALSE_SET
+	// question (SelectedOptionIDs holds those judged "Đúng").
+	FalseOptionIDs []string   `json:"falseOptionIds,omitempty"`
+	EssayText      string     `json:"essayText"`
+	Flagged        bool       `json:"flagged"`
+	ResponseTimeMs *int       `json:"responseTimeMs,omitempty"`
+	FirstViewedAt  *time.Time `json:"firstViewedAt,omitempty"`
+	AnsweredAt     *time.Time `json:"answeredAt,omitempty"`
+	ChangeCount    *int       `json:"changeCount,omitempty"`
+	ClientEventID  string     `json:"clientEventId,omitempty"`
+	ClientSequence *int64     `json:"clientSequence,omitempty"`
 }
 type ManualGrade struct {
 	QuestionID uuid.UUID `json:"questionId"`

@@ -239,7 +239,7 @@ func (s *Service) PrepareMaterial(ctx context.Context, t tenancy.Tenant, p ident
 			for _, r := range refs {
 				citations = append(citations, r)
 			}
-			sections = append(sections, map[string]any{"id": area.ID, "title": original.TopicName, "page": refs[0].Page, "missedCount": 1, "questionIds": []uuid.UUID{original.QuestionID}, "mistakes": []any{map[string]any{"questionId": original.QuestionID, "sourceAttemptId": sourceFor[original.QuestionID].Attempt.ID, "sourceExamId": sourceFor[original.QuestionID].Exam.ID, "content": original.Content, "selectedAnswer": answerText(original, sourceFor[original.QuestionID].Attempt.Answers), "correctAnswer": optionText(original, original.CorrectOptionIDs), "explanation": original.Explanation}}, "diagnosis": area.Diagnosis, "theory": area.ReviewSummary, "keyPoints": area.KeyPoints, "citations": citations})
+			sections = append(sections, map[string]any{"id": area.ID, "title": original.TopicName, "page": refs[0].Page, "missedCount": 1, "questionIds": []uuid.UUID{original.QuestionID}, "mistakes": []any{map[string]any{"questionId": original.QuestionID, "sourceAttemptId": sourceFor[original.QuestionID].Attempt.ID, "sourceExamId": sourceFor[original.QuestionID].Exam.ID, "content": original.Content, "selectedAnswer": answerText(original, sourceFor[original.QuestionID].Attempt.Answers), "correctAnswer": strings.Join(correctAnswerLines(original), "; "), "explanation": original.Explanation}}, "diagnosis": area.Diagnosis, "theory": area.ReviewSummary, "keyPoints": area.KeyPoints, "citations": citations})
 			weak = append(weak, WeakArea{ID: area.ID, ObjectiveID: objective.ID, TopicName: original.TopicName, SourceType: "COURSE_MATERIAL", MissedCount: 1, TotalQuestions: 1, Diagnosis: area.Diagnosis, ReviewSummary: area.ReviewSummary, KeyPoints: area.KeyPoints, SourceReferences: refs})
 			for i, q := range area.Questions {
 				questions = append(questions, Question{Question: exams.Question{QuestionID: stable("material-question", id, area.ID, i), SubjectID: exam.SubjectID, TopicName: original.TopicName, Content: q.Content, Type: "SINGLE_CHOICE", Difficulty: "EASY", Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, Explanation: q.Explanation, Points: 1, Order: len(questions) + 1}, ObjectiveID: objective.ID, SourceType: "COURSE_MATERIAL"})
@@ -320,6 +320,12 @@ func optionText(q Question, ids []string) string {
 	return strings.Join(out, "; ")
 }
 func answerText(q Question, answers []exams.Answer) string {
+	if q.Type == "TRUE_FALSE_SET" || q.Type == "SHORT_ANSWER" {
+		if lines := studentAnswerLines(q, answers); len(lines) > 0 && answerFor(q, answers) != nil {
+			return strings.Join(lines, "; ")
+		}
+		return "Chưa trả lời"
+	}
 	for _, a := range answers {
 		if a.QuestionID == q.QuestionID {
 			return optionText(q, a.SelectedOptionIDs)
