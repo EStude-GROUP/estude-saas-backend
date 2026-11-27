@@ -139,7 +139,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 		}
 		q := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id)
 		if guard == nil {
-			q = q.Where("owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY')", user)
+			q = q.Where("owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY','EXAM_ANSWER')", user)
 		} else {
 			q = q.Where("purpose=?", purpose)
 		}
@@ -170,7 +170,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 		sum := sha256.Sum256(data)
 		actual, _, _ := mime.ParseMediaType(http.DetectContentType(data))
 		valid := int64(len(data)) == obj.Size && hex.EncodeToString(sum[:]) == obj.Sha256 && actual == obj.MimeType
-		if obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION" || obj.Purpose == "CHAT" || obj.Purpose == "STUDY" {
+		if isPrivatePurpose(obj.Purpose) {
 			valid = int64(len(data)) == obj.Size && func() bool {
 				if obj.Purpose == "STUDY" {
 					return obj.MimeType == "application/pdf" && obj.Size <= 10<<20 && verifyContent(obj, data)
@@ -184,6 +184,9 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 				if obj.Purpose == "ASSIGNMENT" {
 					return verifyAssignment(obj, data)
 				}
+				if obj.Purpose == "EXAM_ANSWER" {
+					return verifyExamAnswer(obj, data)
+				}
 				return verifyContent(obj, data)
 			}() && (obj.Sha256 == strings.Repeat("0", 64) || obj.Sha256 == contentDigest(data))
 			if valid {
@@ -196,7 +199,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 	}
 	if err == nil {
 		err = s.Backend.Write(ctx, sealed(t.ID, id, token), bytes.NewReader(data), obj.Size, obj.MimeType)
-		if err == nil && (obj.Purpose == "CONTENT" || obj.Purpose == "ASSIGNMENT" || obj.Purpose == "QUESTION" || obj.Purpose == "CHAT" || obj.Purpose == "STUDY") {
+		if err == nil && isPrivatePurpose(obj.Purpose) {
 			if b, ok := s.Backend.(interface {
 				AssertPrivate(context.Context, string) error
 			}); ok {
@@ -249,7 +252,7 @@ func (s *Service) confirm(ctx context.Context, t tenancy.Tenant, user, id uuid.U
 func (s *Service) Download(ctx context.Context, t tenancy.Tenant, user, id uuid.UUID) (string, error) {
 	var obj Object
 	err := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		if err := tx.Where("id=? AND owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY') AND status='READY'", id, user).Take(&obj).Error; err != nil {
+		if err := tx.Where("id=? AND owner_id=? AND purpose NOT IN ('CONTENT','ASSIGNMENT','QUESTION','CHAT','STUDY','EXAM_ANSWER') AND status='READY'", id, user).Take(&obj).Error; err != nil {
 			return ErrAccess
 		}
 		return nil
@@ -282,6 +285,14 @@ func (s *Service) Cleanup(ctx context.Context, t tenancy.Tenant) (int, error) {
 			}
 		}
 		return nil
+	}); err != nil {
+		return 0, err
+	}
+	// Photographed exam answers past the retention window are retired like any other
+	// released object; their bytes and quota are reclaimed by the passes below.
+	if err := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
+		_, e := PurgeExpiredExamAnswers(tx, ExamAnswerRetentionDays(), 25)
+		return e
 	}); err != nil {
 		return 0, err
 	}

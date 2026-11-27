@@ -71,15 +71,17 @@ func practiceQuestions(qs []Question, answers []exams.Answer, show bool) []map[s
 	for _, q := range qs {
 		m := map[string]any{"id": q.QuestionID, "questionId": q.QuestionID, "objectiveId": q.ObjectiveID, "topicName": q.TopicName, "sourceType": q.SourceType, "content": q.Content, "options": q.Options, "type": q.Type, "difficulty": q.Difficulty, "order": q.Order, "points": q.Points, "imageEnabled": q.ImageEnabled, "imageUrl": nil}
 		if show {
-			selected := []string{}
+			selected, falseIDs, text := []string{}, []string{}, ""
 			for _, a := range answers {
 				if a.QuestionID == q.QuestionID {
-					selected = a.SelectedOptionIDs
+					selected, falseIDs, text = a.SelectedOptionIDs, a.FalseOptionIDs, a.EssayText
 				}
 			}
 			m["correctOptionIds"] = q.CorrectOptionIDs
 			m["explanation"] = q.Explanation
 			m["selectedOptionIds"] = selected
+			m["falseOptionIds"] = falseIDs
+			m["essayText"] = text
 			m["correct"] = correct(q, answers)
 		}
 		out = append(out, m)
@@ -456,11 +458,34 @@ func validateAnswers(qs []Question, answers []exams.Answer) error {
 		if q == nil {
 			return invalid("Câu hỏi không thuộc lượt luyện")
 		}
-		if q.Type != "MULTIPLE_CHOICE" && len(a.SelectedOptionIDs) > 1 {
-			return invalid("Chỉ chọn một đáp án")
+		if q.Type == "SHORT_ANSWER" {
+			if len(a.SelectedOptionIDs) > 0 || len(a.FalseOptionIDs) > 0 || len([]rune(strings.TrimSpace(a.EssayText))) > 20 {
+				return invalid("Câu trả lời ngắn không hợp lệ")
+			}
+			continue
 		}
 		if strings.TrimSpace(a.EssayText) != "" {
 			return invalid("Lượt luyện này không nhận tự luận")
+		}
+		if q.Type == "TRUE_FALSE_SET" {
+			valid := map[string]bool{}
+			for _, o := range q.Options {
+				valid[o.ID] = true
+			}
+			judged := map[string]bool{}
+			for _, id := range append(append([]string{}, a.SelectedOptionIDs...), a.FalseOptionIDs...) {
+				if !valid[id] || judged[id] {
+					return invalid("Mệnh đề không hợp lệ hoặc được chọn hai lần")
+				}
+				judged[id] = true
+			}
+			continue
+		}
+		if len(a.FalseOptionIDs) > 0 {
+			return invalid("Câu này không nhận đáp án Sai theo từng mệnh đề")
+		}
+		if q.Type != "MULTIPLE_CHOICE" && len(a.SelectedOptionIDs) > 1 {
+			return invalid("Chỉ chọn một đáp án")
 		}
 		opts := map[string]bool{}
 		for _, id := range a.SelectedOptionIDs {

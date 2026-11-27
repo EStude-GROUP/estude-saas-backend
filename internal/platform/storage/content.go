@@ -78,6 +78,9 @@ func (s *Service) beginPrivateTx(ctx context.Context, tx *gorm.DB, t tenancy.Ten
 	if purpose == "QUESTION" {
 		validate = validateQuestion
 	}
+	if purpose == "EXAM_ANSWER" {
+		validate = ValidateExamAnswer
+	}
 	if e := validate(in); e != nil {
 		return out, e
 	}

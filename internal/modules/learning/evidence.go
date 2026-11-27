@@ -36,7 +36,7 @@ func questionsTx(tx *gorm.DB, source exams.LearningSource) ([]Question, error) {
 	qs := []Question{}
 	ids := map[uuid.UUID]bool{}
 	for i, q := range source.Questions {
-		if q.QuestionID == uuid.Nil || ids[q.QuestionID] || !text(q.Content, 1, 20000) || q.Points <= 0 || !one(q.Type, "SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "ESSAY") {
+		if q.QuestionID == uuid.Nil || ids[q.QuestionID] || !text(q.Content, 1, 20000) || q.Points <= 0 || !one(q.Type, "SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "TRUE_FALSE_SET", "SHORT_ANSWER", "ESSAY") {
 			return nil, invalid("Snapshot câu hỏi không hợp lệ")
 		}
 		ids[q.QuestionID] = true
@@ -54,6 +54,14 @@ func questionsTx(tx *gorm.DB, source exams.LearningSource) ([]Question, error) {
 }
 func correct(q Question, answers []exams.Answer) bool {
 	if q.Type == "ESSAY" || len(q.CorrectOptionIDs) == 0 {
+		return false
+	}
+	if q.Type == "TRUE_FALSE_SET" || q.Type == "SHORT_ANSWER" {
+		for _, a := range answers {
+			if a.QuestionID == q.QuestionID {
+				return q.Points > 0 && exams.QuestionScore(q.Question, a) >= q.Points
+			}
+		}
 		return false
 	}
 	selected := []string{}

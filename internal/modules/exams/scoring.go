@@ -2,8 +2,10 @@ package exams
 
 import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/gradebook"
+	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"math"
 	"sort"
+	"strings"
 )
 
 func equalIDs(a, b []string) bool {
@@ -51,11 +53,15 @@ func scoreQuestions(qs []Question, answers []Answer, manual []ManualGrade) (floa
 			continue
 		}
 		for _, a := range answers {
-			if a.QuestionID == q.QuestionID && equalIDs(a.SelectedOptionIDs, q.CorrectOptionIDs) {
-				earned += q.Points
-				correct++
-				break
+			if a.QuestionID != q.QuestionID {
+				continue
 			}
+			got := QuestionScore(q, a)
+			earned += got
+			if got >= q.Points {
+				correct++
+			}
+			break
 		}
 	}
 	if total <= 0 || included <= 0 || math.IsNaN(earned) {
@@ -64,8 +70,58 @@ func scoreQuestions(qs []Question, answers []Answer, manual []ManualGrade) (floa
 	score, e := gradebook.Normalize(earned, included, total)
 	return score, correct, pending, e
 }
+
+// QuestionScore returns the points one answer earns on an objective question.
+// "Đúng/Sai" sets use the official partial-credit scale; short answers are all or nothing.
+func QuestionScore(q Question, a Answer) float64 {
+	switch q.Type {
+	case "TRUE_FALSE_SET":
+		truth := map[string]bool{}
+		for _, id := range q.CorrectOptionIDs {
+			truth[id] = true
+		}
+		judged := map[string]bool{}
+		right := 0
+		for _, id := range a.SelectedOptionIDs {
+			judged[id] = true
+			if truth[id] {
+				right++
+			}
+		}
+		for _, id := range a.FalseOptionIDs {
+			if judged[id] {
+				continue
+			}
+			judged[id] = true
+			if !truth[id] {
+				right++
+			}
+		}
+		return q.Points * questionbank.TrueFalseSetRatio(right)
+	case "SHORT_ANSWER":
+		for _, accepted := range q.CorrectOptionIDs {
+			if questionbank.ShortAnswerMatches(a.EssayText, accepted) {
+				return q.Points
+			}
+		}
+		return 0
+	}
+	if equalIDs(a.SelectedOptionIDs, q.CorrectOptionIDs) {
+		return q.Points
+	}
+	return 0
+}
+
+// fullyCorrect is the "answered this question completely right" test used by reports.
+func fullyCorrect(q Question, a Answer) bool {
+	if q.Type == "TRUE_FALSE_SET" || q.Type == "SHORT_ANSWER" {
+		return q.Points > 0 && QuestionScore(q, a) >= q.Points
+	}
+	return equalIDs(a.SelectedOptionIDs, q.CorrectOptionIDs)
+}
+
 func validateAnswer(a *Answer, q Question) error {
-	if a.SelectedOptionIDs == nil || len(a.SelectedOptionIDs) > 100 || len([]rune(a.EssayText)) > 20000 || len(a.ClientEventID) > 128 || a.ClientSequence != nil && *a.ClientSequence < 0 || a.ResponseTimeMs != nil && (*a.ResponseTimeMs < 0 || *a.ResponseTimeMs > 86400000) || a.ChangeCount != nil && (*a.ChangeCount < 0 || *a.ChangeCount > 10000) {
+	if a.SelectedOptionIDs == nil || len(a.SelectedOptionIDs) > 100 || len(a.FalseOptionIDs) > 100 || len([]rune(a.EssayText)) > 20000 || len(a.ClientEventID) > 128 || a.ClientSequence != nil && *a.ClientSequence < 0 || a.ResponseTimeMs != nil && (*a.ResponseTimeMs < 0 || *a.ResponseTimeMs > 86400000) || a.ChangeCount != nil && (*a.ChangeCount < 0 || *a.ChangeCount > 10000) {
 		return invalid("Câu trả lời/telemetry không hợp lệ")
 	}
 	if q.Type == "ESSAY" {
@@ -74,7 +130,31 @@ func validateAnswer(a *Answer, q Question) error {
 		}
 		return nil
 	}
+	if q.Type == "SHORT_ANSWER" {
+		a.EssayText = strings.TrimSpace(a.EssayText)
+		if len(a.SelectedOptionIDs) > 0 || len(a.FalseOptionIDs) > 0 || len([]rune(a.EssayText)) > 20 {
+			return invalid("Câu trả lời ngắn không hợp lệ")
+		}
+		return nil
+	}
 	a.EssayText = ""
+	if q.Type == "TRUE_FALSE_SET" {
+		allowed := map[string]bool{}
+		for _, o := range q.Options {
+			allowed[o.ID] = true
+		}
+		seen := map[string]bool{}
+		for _, id := range append(append([]string{}, a.SelectedOptionIDs...), a.FalseOptionIDs...) {
+			if !allowed[id] || seen[id] {
+				return invalid("Mệnh đề sai hoặc được chọn hai lần")
+			}
+			seen[id] = true
+		}
+		return nil
+	}
+	if len(a.FalseOptionIDs) > 0 {
+		return invalid("Câu này không nhận đáp án Sai theo từng mệnh đề")
+	}
 	if q.Type != "MULTIPLE_CHOICE" && len(a.SelectedOptionIDs) > 1 {
 		return invalid("Chỉ được chọn một đáp án")
 	}

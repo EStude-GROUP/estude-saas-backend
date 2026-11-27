@@ -11,6 +11,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"sort"
 	"strconv"
 )
 
@@ -168,11 +169,12 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	}
 	if v.Settings.ShuffleQuestions {
 		qs = shuffled(qs, seed+":questions")
+		qs = keepThptPartOrder(qs)
 	}
 	presented := []map[string]any{}
 	for i, q := range qs {
 		options := append([]questionbank.Option{}, q.Options...)
-		if v.Settings.ShuffleAnswers {
+		if v.Settings.ShuffleAnswers && q.Type != "TRUE_FALSE_SET" {
 			options = shuffled(options, seed+":question:"+q.QuestionID.String()+":answers")
 		}
 		for k := range options {
@@ -180,8 +182,11 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 			if k < 26 {
 				options[k].Label = string(rune('A' + k))
 			}
+			if q.Type == "TRUE_FALSE_SET" && k < 26 {
+				options[k].Label = string(rune('a' + k)) // statements of a THPT Đúng/Sai question are a), b), c), d)
+			}
 		}
-		question := map[string]any{"id": q.QuestionID, "subjectId": q.SubjectID, "subjectName": q.SubjectName, "topicId": q.TopicID, "topicName": q.TopicName, "content": q.Content, "type": q.Type, "options": options, "imageEnabled": q.ImageEnabled, "imageUrl": nil}
+		question := map[string]any{"id": q.QuestionID, "subjectId": q.SubjectID, "subjectName": q.SubjectName, "topicId": q.TopicID, "topicName": q.TopicName, "content": q.Content, "type": q.Type, "options": options, "imageEnabled": q.ImageEnabled, "imageUrl": nil, "answerMode": answerModeOf(q)}
 		if !teacher && q.ImageEnabled {
 			question["content"] = ""
 		}
@@ -205,6 +210,11 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 		}
 		presented = append(presented, item)
 	}
+	files, e := answerFilesView(tx, a.ID)
+	if e != nil {
+		return nil, e
+	}
+	m["answerFiles"] = files
 	exam := asMap(v)
 	exam["settings"] = effective.Settings
 	exam["questions"] = presented
@@ -217,4 +227,31 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	m["exam"] = exam
 	m["serverNow"] = s.now()
 	return m, nil
+}
+
+// thptPartRank orders the parts of a THPT-format paper: I multiple choice, II Đúng/Sai, III short answer.
+func thptPartRank(t string) int {
+	switch t {
+	case "TRUE_FALSE_SET":
+		return 2
+	case "SHORT_ANSWER":
+		return 3
+	case "ESSAY":
+		return 4
+	}
+	return 1
+}
+
+// keepThptPartOrder keeps shuffled questions inside their official part when the paper
+// uses the THPT-only types; papers without them keep the plain shuffle.
+func keepThptPartOrder(qs []Question) []Question {
+	grouped := false
+	for _, q := range qs {
+		grouped = grouped || q.Type == "TRUE_FALSE_SET" || q.Type == "SHORT_ANSWER"
+	}
+	if !grouped {
+		return qs
+	}
+	sort.SliceStable(qs, func(i, j int) bool { return thptPartRank(qs[i].Type) < thptPartRank(qs[j].Type) })
+	return qs
 }

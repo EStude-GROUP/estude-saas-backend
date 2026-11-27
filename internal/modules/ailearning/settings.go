@@ -229,7 +229,7 @@ func (s *Service) Draft(ctx context.Context, t tenancy.Tenant, p identity.Princi
 			if in.ExpectedVersion != row.Version {
 				return conflict("Bản nháp đã thay đổi hoặc vượt giới hạn")
 			}
-			if in.Form.QuestionType != "SINGLE_CHOICE" && in.Form.QuestionType != "TRUE_FALSE" || !map[string]bool{"EASY": true, "MEDIUM": true, "HARD": true, "VERY_HARD": true}[in.Form.Difficulty] || in.Form.Quantity < 0 || in.Form.Quantity > 200 || len([]rune(in.Form.SourceFocus)) > 200 || len([]rune(in.Form.LearningObjective)) > 500 {
+			if !validGeneratedType(in.Form.QuestionType) || !map[string]bool{"EASY": true, "MEDIUM": true, "HARD": true, "VERY_HARD": true}[in.Form.Difficulty] || in.Form.Quantity < 0 || in.Form.Quantity > 200 || len([]rune(in.Form.SourceFocus)) > 200 || len([]rune(in.Form.LearningObjective)) > 500 {
 				return invalid("Bản nháp vượt giới hạn")
 			}
 			for _, value := range []*string{&in.Form.MaterialID, in.Form.SubjectID, in.Form.TopicID} {

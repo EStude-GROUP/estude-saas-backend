@@ -122,6 +122,10 @@ func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out
 		if e != nil {
 			return e
 		}
+		photos, e := answeredByPhoto(tx, id)
+		if e != nil {
+			return e
+		}
 		selected := map[uuid.UUID]Attempt{}
 		students := []map[string]any{}
 		scores, percentages, durations := []float64{}, []float64{}, []float64{}
@@ -237,7 +241,7 @@ func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out
 							ts[key] = &topicStat{Question: q}
 						}
 						ts[key].Count++
-						if equalIDs(answerFor(*best, q.QuestionID).SelectedOptionIDs, q.CorrectOptionIDs) {
+						if fullyCorrect(q, answerFor(*best, q.QuestionID)) {
 							ts[key].Correct++
 						}
 					}
@@ -293,14 +297,14 @@ func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out
 				}
 				opportunities++
 				answer := answerFor(a, q.QuestionID)
-				if len(answer.SelectedOptionIDs) > 0 || strings.TrimSpace(answer.EssayText) != "" {
+				if len(answer.SelectedOptionIDs) > 0 || len(answer.FalseOptionIDs) > 0 || strings.TrimSpace(answer.EssayText) != "" || photos[[2]uuid.UUID{a.ID, q.QuestionID}] {
 					answered++
 				}
 				for _, id := range answer.SelectedOptionIDs {
 					optionCounts[id]++
 				}
 				if scorable {
-					hit := equalIDs(answer.SelectedOptionIDs, own.CorrectOptionIDs)
+					hit := fullyCorrect(*own, answer)
 					if hit {
 						correct++
 					} else {
@@ -312,7 +316,7 @@ func (s *Service) reportTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) (out
 							continue
 						}
 						possible += other.Points
-						if equalIDs(answerFor(a, other.QuestionID).SelectedOptionIDs, other.CorrectOptionIDs) {
+						if fullyCorrect(other, answerFor(a, other.QuestionID)) {
 							rest += other.Points
 						}
 					}

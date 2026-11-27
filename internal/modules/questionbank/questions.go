@@ -23,7 +23,7 @@ func (s *Service) List(ctx context.Context, t tenancy.Tenant, p identity.Princip
 				return e
 			}
 		}
-		if f.Type != "" && !map[string]bool{"SINGLE_CHOICE": true, "MULTIPLE_CHOICE": true, "TRUE_FALSE": true, "ESSAY": true}[f.Type] {
+		if f.Type != "" && !map[string]bool{"SINGLE_CHOICE": true, "MULTIPLE_CHOICE": true, "TRUE_FALSE": true, "TRUE_FALSE_SET": true, "SHORT_ANSWER": true, "ESSAY": true}[f.Type] {
 			return invalid("Loại câu hỏi không hợp lệ")
 		}
 		if f.Difficulty != "" && !map[string]bool{"EASY": true, "MEDIUM": true, "HARD": true, "VERY_HARD": true}[f.Difficulty] {

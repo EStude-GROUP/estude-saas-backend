@@ -134,3 +134,37 @@ func TestQuestionBatchEnforcesBudgetAndCancellationBeforeProviderCall(t *testing
 		t.Fatal("cancelled request entered provider", err)
 	}
 }
+
+func TestEssayBatchesAskForOpenQuestionsAndKeepOptionsEmpty(t *testing.T) {
+	p := &batchProvider{respond: func(call, n int) (json.RawMessage, error) {
+		questions := []candidate{}
+		for i := 0; i < n; i++ {
+			q := candidate{Content: fmt.Sprintf("Analyse the source evidence in depth, essay %d.%d.", call, i+1), Type: "ESSAY", Difficulty: "MEDIUM", Options: []questionbank.Option{}, CorrectOptionIDs: []string{}, Explanation: "Key points: evidence (1); reasoning (1)."}
+			q.Source.ChunkIndex = 4
+			q.Source.Excerpt = batchEvidence
+			questions = append(questions, q)
+		}
+		raw, _ := json.Marshal(map[string]any{"questions": questions})
+		return raw, nil
+	}}
+	in := GenerateInput{QuestionType: "ESSAY", Difficulty: "MEDIUM", Quantity: 7, IncludeExplanation: true}
+	questions, _, completed, _, err := generateQuestionBatches(context.Background(), p, in, "fixture", []ai.Chunk{{Index: 4, Page: 1, Text: batchEvidence}}, nil, 1_000_000, 100)
+	if err != nil || len(questions) != 7 || completed != 2 {
+		t.Fatalf("essay batches: %d questions, %d batches, %v", len(questions), completed, err)
+	}
+	for _, q := range questions {
+		if q.Type != "ESSAY" || len(q.Options) != 0 || len(q.CorrectOptionIDs) != 0 || q.Explanation == "" {
+			t.Fatalf("malformed essay %+v", q)
+		}
+	}
+	for _, prompt := range p.prompts {
+		if !strings.Contains(prompt, "tự luận") || strings.Contains(prompt, "2–4 lựa chọn") {
+			t.Fatal("essay batch used the objective prompt")
+		}
+	}
+	// A provider that falls back to multiple choice must not slip into the question bank.
+	choice := &batchProvider{respond: func(call, n int) (json.RawMessage, error) { return batchResponse(call, n, false), nil }}
+	if _, _, _, _, err := generateQuestionBatches(context.Background(), choice, in, "fixture", []ai.Chunk{{Index: 4, Page: 1, Text: batchEvidence}}, nil, 1_000_000, 100); err == nil {
+		t.Fatal("objective questions were accepted for an essay request")
+	}
+}

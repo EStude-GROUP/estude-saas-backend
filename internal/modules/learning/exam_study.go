@@ -134,7 +134,7 @@ func examStudyInput(areas []WeakArea, qs []Question, answers []exams.Answer) (ma
 			}
 			items = append(items, map[string]any{
 				"questionId": id, "content": clip(q.Content, 800), "options": options,
-				"correctAnswer": optionTexts(q, q.CorrectOptionIDs), "studentAnswer": optionTexts(q, selectedIDs(q, answers)),
+				"correctAnswer": correctAnswerLines(q), "studentAnswer": studentAnswerLines(q, answers),
 				"teacherExplanation": clip(q.Explanation, 600),
 			})
 		}

@@ -69,6 +69,9 @@ func (s *Service) Edit(ctx context.Context, t tenancy.Tenant, p identity.Princip
 			if len(out.Options) > 4 {
 				return invalid("Tối đa 4 lựa chọn")
 			}
+			if out.Type == "ESSAY" && (len(out.Options) != 0 || len(out.CorrectOptionIDs) != 0) {
+				return invalid("Tự luận không có lựa chọn hoặc đáp án trắc nghiệm")
+			}
 			out.Source.Verification = "TEACHER_EDITED"
 		}
 		out.Revision++
