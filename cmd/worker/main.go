@@ -85,6 +85,19 @@ func run() error {
 	if mail != nil {
 		consumer.ExternalHandlers[mailer.Requested] = mail.Handle
 	}
+	consumer.ExternalHandlers["platform.question-trash.v1"] = func(ctx context.Context, t tenancy.Tenant, e jobs.Event) error {
+		var input struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(e.Payload, &input) != nil || input.Kind != "question-trash" {
+			return asynq.SkipRetry
+		}
+		questions, folders, err := (&questionbank.Service{Store: store, Storage: files}).PurgeTrash(ctx, t)
+		if err == nil && (questions > 0 || folders > 0) {
+			slog.Info("question trash purged", "tenant_id", t.ID, "questions", questions, "folders", folders)
+		}
+		return err
+	}
 	consumer.ExternalHandlers["platform.maintenance.v1"] = func(ctx context.Context, t tenancy.Tenant, e jobs.Event) error {
 		var input struct {
 			Kind string `json:"kind"`

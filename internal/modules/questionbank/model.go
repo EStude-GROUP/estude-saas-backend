@@ -31,6 +31,9 @@ type Folder struct {
 	Name      string     `json:"name"`
 	NameKey   string     `json:"-"`
 	Depth     int        `json:"depth"`
+	DeletedAt *time.Time `json:"-"`
+	// TrashBatch is the id of the top folder of a deletion; it groups what is restored together.
+	TrashBatch *uuid.UUID `json:"-"`
 }
 
 func (Folder) TableName() string { return "question_folders" }
@@ -64,6 +67,8 @@ type Question struct {
 	ImageObjectID    *uuid.UUID      `json:"-"`
 	Revision         int64           `json:"revision"`
 	DeletedAt        *time.Time      `json:"-"`
+	TrashBatch       *uuid.UUID      `json:"-"`
+	PurgedAt         *time.Time      `json:"-"`
 	ImageEnabled     bool            `json:"imageEnabled" gorm:"-"`
 }
 
@@ -161,7 +166,7 @@ func get(tx *gorm.DB, owner, id uuid.UUID) (Question, error) {
 }
 func folder(tx *gorm.DB, owner, id uuid.UUID) (Folder, error) {
 	var f Folder
-	e := tx.Where("id=? AND teacher_id=?", id, owner).Take(&f).Error
+	e := tx.Where("id=? AND teacher_id=? AND deleted_at IS NULL", id, owner).Take(&f).Error
 	return f, e
 }
 func keyword(values ...string) string {

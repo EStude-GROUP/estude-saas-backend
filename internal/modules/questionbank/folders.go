@@ -14,7 +14,7 @@ import (
 func (s *Service) Folders(ctx context.Context, t tenancy.Tenant, p identity.Principal) ([]Folder, error) {
 	out := []Folder{}
 	e := s.within(ctx, t, p, false, "questions.read", func(tx *gorm.DB, p identity.Principal) error {
-		return tx.Where("teacher_id=?", p.User.ID).Order("depth,name,id").Find(&out).Error
+		return tx.Where("teacher_id=? AND deleted_at IS NULL", p.User.ID).Order("depth,name,id").Find(&out).Error
 	})
 	return out, e
 }
@@ -69,31 +69,42 @@ func (s *Service) SaveFolder(ctx context.Context, t tenancy.Tenant, p identity.P
 	})
 	return out, e
 }
-func (s *Service) DeleteFolder(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID) error {
-	return s.within(ctx, t, p, true, "questions.delete", func(tx *gorm.DB, p identity.Principal) error {
+
+// DeleteResult tells the caller how much went to the trash.
+type DeleteResult struct {
+	Folders   int `json:"folders"`
+	Questions int `json:"questions"`
+}
+
+// DeleteFolder moves the folder, its subfolders and every question inside to the trash
+// (restorable until the daily purge, see TrashRetentionDays).
+func (s *Service) DeleteFolder(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID) (DeleteResult, error) {
+	var out DeleteResult
+	e := s.within(ctx, t, p, true, "questions.delete", func(tx *gorm.DB, p identity.Principal) error {
 		if _, e := folder(tx, p.User.ID, id); e != nil {
 			return e
 		}
-		var n int64
-		if e := tx.Model(&Folder{}).Where("parent_id=?", id).Count(&n).Error; e != nil {
+		now := time.Now().UTC()
+		// The folder and all of its live descendants.
+		var ids []uuid.UUID
+		if e := tx.Raw(`WITH RECURSIVE tree AS (
+			SELECT id FROM question_folders WHERE id=? AND teacher_id=? AND deleted_at IS NULL
+			UNION ALL
+			SELECT f.id FROM question_folders f JOIN tree ON f.parent_id=tree.id WHERE f.teacher_id=? AND f.deleted_at IS NULL
+		) SELECT id FROM tree`, id, p.User.ID, p.User.ID).Scan(&ids).Error; e != nil {
 			return e
 		}
-		if n > 0 {
-			return invalid("Hãy xóa thư mục con trước")
+		r := tx.Exec("UPDATE question_folders SET deleted_at=?,trash_batch=?,updated_at=? WHERE id IN ?", now, id, now, ids)
+		if r.Error != nil {
+			return r.Error
 		}
-		if e := tx.Model(&Question{}).Where("folder_id=? AND deleted_at IS NULL", id).Count(&n).Error; e != nil {
-			return e
+		out.Folders = int(r.RowsAffected)
+		r = tx.Exec("UPDATE questions SET deleted_at=?,trash_batch=?,updated_at=?,revision=revision+1 WHERE teacher_id=? AND folder_id IN ? AND deleted_at IS NULL", now, id, now, p.User.ID, ids)
+		if r.Error != nil {
+			return r.Error
 		}
-		if n > 0 {
-			return invalid("Hãy chuyển hoặc xóa câu hỏi trước")
-		}
-		// Soft-deleted bank entries keep their history while releasing an empty folder.
-		if e := tx.Model(&Question{}).Where("folder_id=? AND deleted_at IS NOT NULL", id).Update("folder_id", nil).Error; e != nil {
-			return e
-		}
-		if e := tx.Delete(&Folder{}, "id=?", id).Error; e != nil {
-			return e
-		}
+		out.Questions = int(r.RowsAffected)
 		return s.audit(tx, p, id, "folder.deleted")
 	})
+	return out, e
 }

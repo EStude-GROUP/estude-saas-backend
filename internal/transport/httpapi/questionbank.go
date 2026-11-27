@@ -52,8 +52,28 @@ func (s *Server) questionBankRoutes(protected *gin.RouterGroup) {
 		if !ok {
 			return
 		}
-		e := s.QuestionBank.DeleteFolder(c.Request.Context(), resolved(c).Tenant, principal(c), id)
-		replyResult(c, 200, gin.H{}, e)
+		v, e := s.QuestionBank.DeleteFolder(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
+	})
+	protected.GET("/question-bank/trash", func(c *gin.Context) {
+		v, e := s.QuestionBank.Trash(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/question-bank/trash/folders/:id/restore", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.QuestionBank.RestoreFolder(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/question-bank/trash/questions/:id/restore", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.QuestionBank.RestoreQuestion(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
 	})
 	protected.POST("/question-bank/move-folder", s.questionMove(true))
 	protected.POST("/question-bank/move-topic", s.questionMove(false))

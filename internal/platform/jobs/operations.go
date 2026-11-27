@@ -115,7 +115,12 @@ func Replay(ctx context.Context, store *tenancy.Store, t tenancy.Tenant, inspect
 
 // Multiple scheduler processes race on this key; the event and tick commit together.
 func Tick(tx *gorm.DB, name string, bucket time.Time) error {
-	if name != "maintenance" {
+	eventType, payload, consumer := "platform.maintenance.v1", `{"kind":"maintenance"}`, "maintenance.v1"
+	switch name {
+	case "maintenance":
+	case "question-trash":
+		eventType, payload, consumer = "platform.question-trash.v1", `{"kind":"question-trash"}`, "question-trash.v1"
+	default:
 		return errors.New("unknown scheduled operation")
 	}
 	key := name + ":" + bucket.UTC().Format(time.RFC3339)
@@ -129,7 +134,7 @@ func Tick(tx *gorm.DB, name string, bucket time.Time) error {
 	if n > 0 {
 		return nil
 	}
-	e := Event{ID: uuid.New(), EventType: "platform.maintenance.v1", AggregateID: uuid.New(), Payload: []byte(`{"kind":"maintenance"}`), PayloadVersion: 1, OperationID: uuid.New(), Consumer: "maintenance.v1", OccurredAt: time.Now()}
+	e := Event{ID: uuid.New(), EventType: eventType, AggregateID: uuid.New(), Payload: []byte(payload), PayloadVersion: 1, OperationID: uuid.New(), Consumer: consumer, OccurredAt: time.Now()}
 	if err := tx.Create(&e).Error; err != nil {
 		return err
 	}
