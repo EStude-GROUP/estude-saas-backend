@@ -451,5 +451,115 @@ func TestExamAnswerPhotos(t *testing.T) {
 			t.Fatalf("score ratio %v, want %v (0.25 + 0.5 + 0.5 of 1.75)", ratio, 1.25/1.75)
 		}
 	})
+	t.Run("question_bank_trash_restores_whole_folders_and_purges_after_fifteen_days", func(t *testing.T) {
+		teacher := ps["teacher"]
+		root, e := qb.SaveFolder(ctx, a, teacher, uuid.Nil, questionbank.FolderInput{Name: "Thùng rác gốc"})
+		must(t, e)
+		child, e := qb.SaveFolder(ctx, a, teacher, uuid.Nil, questionbank.FolderInput{Name: "Thùng rác con", ParentID: &root.ID})
+		must(t, e)
+		inFolder := func(f uuid.UUID, text string) questionbank.Question {
+			kind, keys := "SINGLE_CHOICE", []string{"a"}
+			q, e := qb.Save(ctx, a, teacher, uuid.Nil, questionbank.Input{FolderID: json.RawMessage(`"` + f.String() + `"`), SubjectID: &sub.ID, Content: ptr(text), Type: &kind, Difficulty: ptr("EASY"), Options: &options, CorrectOptionIDs: &keys})
+			must(t, e)
+			return q
+		}
+		q1, q2 := inFolder(root.ID, "Câu trong thư mục gốc"), inFolder(child.ID, "Câu trong thư mục con")
+		alone := inFolder(root.ID, "Câu xóa riêng")
+		live := func() int {
+			list, e := qb.List(ctx, a, teacher, questionbank.Filters{})
+			must(t, e)
+			return len(list)
+		}
+		before := live()
+
+		must(t, qb.Delete(ctx, a, teacher, alone.ID))
+		got, e := qb.DeleteFolder(ctx, a, teacher, root.ID)
+		must(t, e)
+		if got.Folders != 2 || got.Questions != 2 {
+			t.Fatalf("deleted %+v, want 2 folders and 2 questions (the single question was already in the trash)", got)
+		}
+		if live() != before-3 {
+			t.Fatal("trashed questions must disappear from the bank")
+		}
+		folders, e := qb.Folders(ctx, a, teacher)
+		must(t, e)
+		for _, f := range folders {
+			if f.ID == root.ID || f.ID == child.ID {
+				t.Fatal("trashed folders must not be listed")
+			}
+		}
+		trash, e := qb.Trash(ctx, a, teacher)
+		must(t, e)
+		if trash.RetentionDays != 15 || len(trash.Folders) != 1 || trash.Folders[0].Subfolders != 1 || trash.Folders[0].Questions != 2 || len(trash.Questions) != 1 || trash.Questions[0].ID != alone.ID {
+			t.Fatalf("trash = %+v", trash)
+		}
+		// The name is free again while the folder is in the trash.
+		again, e := qb.SaveFolder(ctx, a, teacher, uuid.Nil, questionbank.FolderInput{Name: "Thùng rác gốc"})
+		must(t, e)
+
+		restored, e := qb.RestoreFolder(ctx, a, teacher, root.ID)
+		must(t, e)
+		if restored.Name == "Thùng rác gốc" || !strings.Contains(restored.Name, "khôi phục") {
+			t.Fatalf("name clash must be resolved, got %q", restored.Name)
+		}
+		if live() != before-1 {
+			t.Fatal("restoring the folder brings back its two questions, not the one deleted on its own")
+		}
+		back, e := qb.Get(ctx, a, teacher, q2.ID)
+		must(t, e)
+		if back.FolderID == nil || *back.FolderID != child.ID {
+			t.Fatal("question must return to its subfolder")
+		}
+		must(t, qb.Delete(ctx, a, teacher, q1.ID))
+		_, e = qb.RestoreFolder(ctx, a, teacher, again.ID)
+		if e == nil {
+			t.Fatal("a live folder is not in the trash")
+		}
+		rq, e := qb.RestoreQuestion(ctx, a, teacher, alone.ID)
+		must(t, e)
+		if rq.FolderID == nil || *rq.FolderID != root.ID {
+			t.Fatal("a question deleted alone returns to its folder when the folder still exists")
+		}
+
+		// Purge: nothing is removed early, everything past 15 days is.
+		_, _, e = qb.PurgeTrash(ctx, a)
+		must(t, e)
+		trash, e = qb.Trash(ctx, a, teacher)
+		must(t, e)
+		if len(trash.Questions) != 1 {
+			t.Fatalf("a fresh deletion must survive the purge: %+v", trash)
+		}
+		_, e = qb.DeleteFolder(ctx, a, teacher, root.ID)
+		must(t, e)
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Exec("UPDATE questions SET deleted_at=now()-interval '16 days' WHERE teacher_id=? AND deleted_at IS NOT NULL", teacher.User.ID).Error
+		}))
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Exec("UPDATE question_folders SET deleted_at=now()-interval '16 days' WHERE teacher_id=? AND deleted_at IS NOT NULL", teacher.User.ID).Error
+		}))
+		nq, nf, e := qb.PurgeTrash(ctx, a)
+		must(t, e)
+		if nq < 3 || nf < 2 {
+			t.Fatalf("purged %d questions and %d folders", nq, nf)
+		}
+		trash, e = qb.Trash(ctx, a, teacher)
+		must(t, e)
+		if len(trash.Folders) != 0 || len(trash.Questions) != 0 {
+			t.Fatalf("trash must be empty after the purge: %+v", trash)
+		}
+		if _, e = qb.RestoreFolder(ctx, a, teacher, root.ID); e == nil {
+			t.Fatal("a purged folder cannot be restored")
+		}
+		var wiped int64
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			return tx.Model(&questionbank.Question{}).Where("id IN ? AND purged_at IS NOT NULL AND content='[đã xóa]' AND folder_id IS NULL", []uuid.UUID{q1.ID, q2.ID, alone.ID}).Count(&wiped).Error
+		}))
+		if wiped != 3 {
+			t.Fatalf("%d of 3 purged questions were wiped", wiped)
+		}
+		if _, e = qb.RestoreQuestion(ctx, a, teacher, q1.ID); e == nil {
+			t.Fatal("a purged question cannot be restored")
+		}
+	})
 	_ = academic.Term{}
 }

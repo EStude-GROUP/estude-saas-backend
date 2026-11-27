@@ -51,6 +51,10 @@ func run() error {
 				if e := jobs.Tick(tx, "maintenance", bucket); e != nil {
 					return e
 				}
+				// Once a day: purge question-bank trash older than the retention window.
+				if e := jobs.Tick(tx, "question-trash", time.Now().UTC().Truncate(24*time.Hour)); e != nil {
+					return e
+				}
 				if e := exams.ScheduleSweepTx(tx, t, time.Now().UTC()); e != nil {
 					return e
 				}

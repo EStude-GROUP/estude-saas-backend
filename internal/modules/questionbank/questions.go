@@ -147,11 +147,7 @@ func (s *Service) Delete(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if e = tx.Model(&q).Updates(map[string]any{"deleted_at": time.Now().UTC(), "updated_at": time.Now().UTC(), "revision": q.Revision + 1}).Error; e != nil {
 			return e
 		}
-		if q.ImageObjectID != nil {
-			if e = retireImage(tx, *q.ImageObjectID); e != nil {
-				return e
-			}
-		}
+		// The image stays until the trash is purged so the question can be restored whole.
 		return s.audit(tx, p, id, "question.deleted")
 	})
 }

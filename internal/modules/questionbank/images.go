@@ -12,7 +12,7 @@ import (
 
 func retireImage(tx *gorm.DB, id uuid.UUID) error {
 	var n int64
-	if e := tx.Model(&Question{}).Where("image_object_id=? AND deleted_at IS NULL", id).Count(&n).Error; e != nil {
+	if e := tx.Model(&Question{}).Where("image_object_id=? AND purged_at IS NULL", id).Count(&n).Error; e != nil {
 		return e
 	}
 	if n > 0 {
@@ -122,7 +122,7 @@ func (s *Service) CleanupUnusedImages(ctx context.Context, t tenancy.Tenant) (in
 			return e
 		}
 		var objects []storage.Object
-		if e := tx.Where("purpose='QUESTION' AND status='READY' AND confirmed_at<now()-interval '24 hours' AND NOT EXISTS(SELECT 1 FROM questions q WHERE q.image_object_id=private_objects.id AND q.deleted_at IS NULL) AND NOT EXISTS(SELECT 1 FROM question_snapshots s WHERE s.image_object_id=private_objects.id)").Limit(25).Find(&objects).Error; e != nil {
+		if e := tx.Where("purpose='QUESTION' AND status='READY' AND confirmed_at<now()-interval '24 hours' AND NOT EXISTS(SELECT 1 FROM questions q WHERE q.image_object_id=private_objects.id AND q.purged_at IS NULL) AND NOT EXISTS(SELECT 1 FROM question_snapshots s WHERE s.image_object_id=private_objects.id)").Limit(25).Find(&objects).Error; e != nil {
 			return e
 		}
 		for _, o := range objects {
