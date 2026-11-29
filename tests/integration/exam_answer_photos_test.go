@@ -24,6 +24,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
+	"github.com/EStude-IUH/estude-backend/internal/modules/reporting"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -559,6 +560,41 @@ func TestExamAnswerPhotos(t *testing.T) {
 		}
 		if _, e = qb.RestoreQuestion(ctx, a, teacher, q1.ID); e == nil {
 			t.Fatal("a purged question cannot be restored")
+		}
+	})
+	t.Run("teacher_overview_lists_work_waiting_and_results_per_class", func(t *testing.T) {
+		report := &reporting.Service{Store: store}
+		got, e := report.TeacherOverview(ctx, a, ps["teacher"])
+		must(t, e)
+		// Every essay in this fixture was already graded, so nothing is waiting.
+		if got.ToGradeTotal != 0 {
+			t.Fatalf("nothing should be waiting for a grade, got %d", got.ToGradeTotal)
+		}
+		// Both exams end within three days and one of the two students has not handed in.
+		if len(got.ClosingSoon) != 2 {
+			t.Fatalf("closing soon = %+v, want the two exams ending soon", got.ClosingSoon)
+		}
+		for _, item := range got.ClosingSoon {
+			if item.Recipients != 2 || item.Submitted != 1 || item.NotDone != 1 {
+				t.Fatalf("closing item %+v, want 1 of 2 handed in", item)
+			}
+		}
+		if len(got.Groups) == 0 || got.Groups[0].ClassName != "Lớp ảnh" || got.Groups[0].Exams != 2 || got.Groups[0].Students != 2 || got.Groups[0].Graded != 2 {
+			t.Fatalf("groups = %+v, want the photo class with its exams and students", got.Groups)
+		}
+		if got.Attention == nil || got.HardQuestions == nil || got.EasyQuestions == nil {
+			t.Fatalf("empty lists must be arrays, not null: %+v", got)
+		}
+		book, e := report.ExportTeacherReport(ctx, a, ps["teacher"])
+		must(t, e)
+		if len(book) < 1000 || string(book[:2]) != "PK" {
+			t.Fatalf("export is not an xlsx file (%d bytes)", len(book))
+		}
+		if _, e := report.TeacherOverview(ctx, a, ps["student"]); e == nil {
+			t.Fatal("students must not read the teacher overview")
+		}
+		if _, e := report.ExportTeacherReport(ctx, a, ps["student"]); e == nil {
+			t.Fatal("students must not export the teacher report")
 		}
 	})
 	_ = academic.Term{}
