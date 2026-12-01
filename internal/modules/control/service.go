@@ -342,6 +342,7 @@ func validateManualSubscription(current Subscription, in SubscriptionInput) erro
 
 type SettingsInput struct {
 	LogoDataURL      *string `json:"logoDataUrl,omitempty"`
+	CoverDataURL     *string `json:"coverDataUrl,omitempty"`
 	DisplayName      string  `json:"displayName"`
 	PrimaryColor     string  `json:"primaryColor"`
 	ExpectedRevision int64   `json:"expectedRevision"`
@@ -352,6 +353,14 @@ func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID
 	if in.LogoDataURL != nil {
 		var err error
 		logo, err = NormalizeLogo(*in.LogoDataURL)
+		if err != nil {
+			return err
+		}
+	}
+	var cover []byte
+	if in.CoverDataURL != nil {
+		var err error
+		cover, err = NormalizeCover(*in.CoverDataURL)
 		if err != nil {
 			return err
 		}
@@ -367,6 +376,13 @@ func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID
 				updates["logo_data"] = nil
 			} else {
 				updates["logo_data"] = logo
+			}
+		}
+		if in.CoverDataURL != nil {
+			if len(cover) == 0 {
+				updates["cover_data"] = nil
+			} else {
+				updates["cover_data"] = cover
 			}
 		}
 		r := tx.Table("platform.tenant_settings").Where("tenant_id=? AND revision=?", tenant, in.ExpectedRevision).Updates(updates)
