@@ -369,6 +369,28 @@ func TestSaaSConsole(t *testing.T) {
 		check(call("PUT", path, control.TenantUpdateInput{Settings: &coverSettings}, cookie, origin, "platform.localhost"), 200)
 		check(public(host, "/tenant/cover"), 404)
 		saved.Data.Revision++
+		contactSettings := control.SettingsInput{DisplayName: initial.Data.DisplayName, PrimaryColor: initial.Data.PrimaryColor, ExpectedRevision: saved.Data.Revision,
+			Address: ptr(" 12  Lê Lợi, Quy Nhơn "), Phone: ptr("0256 3822 123"), LoginNotice: ptr("Lịch nghỉ lễ 2/9")}
+		check(call("PUT", path, control.TenantUpdateInput{Settings: &contactSettings}, cookie, origin, "platform.localhost"), 200)
+		saved.Data.Revision++
+		var withContact struct {
+			Data struct {
+				Branding struct {
+					Address     string `json:"address"`
+					Phone       string `json:"phone"`
+					LoginNotice string `json:"loginNotice"`
+				}
+			}
+		}
+		rec = public(host, "/tenant")
+		check(rec, 200)
+		must(t, json.Unmarshal(rec.Body.Bytes(), &withContact))
+		if b := withContact.Data.Branding; b.Address != "12 Lê Lợi, Quy Nhơn" || b.Phone != "0256 3822 123" || b.LoginNotice != "Lịch nghỉ lễ 2/9" {
+			t.Fatal("contact details missing", rec.Body)
+		}
+		contactSettings.ExpectedRevision = saved.Data.Revision
+		contactSettings.Phone = ptr("not a phone")
+		check(call("PUT", path, control.TenantUpdateInput{Settings: &contactSettings}, cookie, origin, "platform.localhost"), 400)
 		check(public(host, "/tenant/logo"), 200)
 		other := provision(t, owner, "logo-other-"+uuid.NewString()[:8], "Other logo school")
 		check(public("student-"+other.Slug+".localhost", "/tenant/logo"), 404)

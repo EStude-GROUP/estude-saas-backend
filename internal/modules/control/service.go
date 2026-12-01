@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
@@ -341,8 +342,12 @@ func validateManualSubscription(current Subscription, in SubscriptionInput) erro
 }
 
 type SettingsInput struct {
-	LogoDataURL      *string `json:"logoDataUrl,omitempty"`
-	CoverDataURL     *string `json:"coverDataUrl,omitempty"`
+	LogoDataURL  *string `json:"logoDataUrl,omitempty"`
+	CoverDataURL *string `json:"coverDataUrl,omitempty"`
+	// Contact details and sign-in notice; nil keeps the stored value.
+	Address          *string `json:"address,omitempty"`
+	Phone            *string `json:"phone,omitempty"`
+	LoginNotice      *string `json:"loginNotice,omitempty"`
 	DisplayName      string  `json:"displayName"`
 	PrimaryColor     string  `json:"primaryColor"`
 	ExpectedRevision int64   `json:"expectedRevision"`
@@ -366,11 +371,18 @@ func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID
 		}
 	}
 
+	contact, err := normalizeContact(in)
+	if err != nil {
+		return err
+	}
 	if len(strings.TrimSpace(in.DisplayName)) < 2 || len(in.DisplayName) > 150 || !regexp.MustCompile(`^#[0-9a-fA-F]{6}$`).MatchString(in.PrimaryColor) {
 		return saas.ErrInvalid
 	}
 	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		updates := map[string]any{"display_name": in.DisplayName, "primary_color": in.PrimaryColor, "revision": gorm.Expr("revision+1")}
+		for column, value := range contact {
+			updates[column] = value
+		}
 		if in.LogoDataURL != nil {
 			if len(logo) == 0 {
 				updates["logo_data"] = nil
@@ -394,6 +406,31 @@ func (s *Service) SetSettings(ctx context.Context, p Principal, tenant uuid.UUID
 		}
 		return audit(tx, p.Operator.ID, tenant, "SETTINGS_UPDATE")
 	})
+}
+
+var contactPhone = regexp.MustCompile(`^[0-9+()\-. ]{0,30}$`)
+
+// normalizeContact trims the optional public contact fields and collapses
+// whitespace so the sign-in ticker stays a single line.
+func normalizeContact(in SettingsInput) (map[string]string, error) {
+	out := map[string]string{}
+	for column, field := range map[string]struct {
+		value *string
+		max   int
+	}{"address": {in.Address, 255}, "phone": {in.Phone, 30}, "login_notice": {in.LoginNotice, 500}} {
+		if field.value == nil {
+			continue
+		}
+		value := strings.Join(strings.Fields(*field.value), " ")
+		if utf8.RuneCountInString(value) > field.max {
+			return nil, saas.ErrInvalid
+		}
+		out[column] = value
+	}
+	if phone, ok := out["phone"]; ok && !contactPhone.MatchString(phone) {
+		return nil, saas.ErrInvalid
+	}
+	return out, nil
 }
 
 type RenewInput struct {
