@@ -286,6 +286,9 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 			LogoDataURL  string `json:"logoDataUrl,omitempty"`
 			CoverData    []byte `json:"-"`
 			CoverDataURL string `json:"coverDataUrl,omitempty"`
+			Address      string `json:"address"`
+			Phone        string `json:"phone"`
+			LoginNotice  string `json:"loginNotice"`
 			DisplayName  string `json:"displayName"`
 			PrimaryColor string `json:"primaryColor"`
 			Timezone     string `json:"timezone"`
