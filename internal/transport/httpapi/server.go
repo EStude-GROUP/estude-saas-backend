@@ -223,8 +223,16 @@ func HandleError(c *gin.Context, err error) {
 	}
 }
 
+// brandingBodyLimit fits a logo and a cover data URL in one settings save.
+const brandingBodyLimit = 3 << 20
+
 func Decode(c *gin.Context, output any) bool {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	return DecodeLimit(c, output, 1<<20)
+}
+
+// DecodeLimit is Decode with a route-specific request body cap.
+func DecodeLimit(c *gin.Context, output any, limit int64) bool {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 	decoder := json.NewDecoder(c.Request.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(output); err != nil {
@@ -337,6 +345,20 @@ func (s *Server) Router() *gin.Engine {
 		c.Header("Cache-Control", "public, max-age=300, must-revalidate")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Data(200, "image/png", data)
+	})
+	api.GET("/tenant/cover", func(c *gin.Context) {
+		var data []byte
+		if err := s.Tenants.Within(c.Request.Context(), resolved(c).Tenant, func(tx *gorm.DB) error { return tx.Raw(`SELECT platform.tenant_cover()`).Row().Scan(&data) }); err != nil {
+			HandleError(c, err)
+			return
+		}
+		if len(data) == 0 {
+			c.Status(404)
+			return
+		}
+		c.Header("Cache-Control", "public, max-age=300, must-revalidate")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Data(200, "image/jpeg", data)
 	})
 	api.POST("/auth/:portal/login", s.rateLimit(5, "login"), s.login)
 	api.POST("/auth/:portal/refresh-token", s.refresh)

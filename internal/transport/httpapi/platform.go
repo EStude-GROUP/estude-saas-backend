@@ -237,7 +237,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 			return
 		}
 		var input control.SettingsInput
-		if !Decode(c, &input) {
+		if !DecodeLimit(c, &input, brandingBodyLimit) {
 			return
 		}
 		if err := s.Control.SetSettings(c.Request.Context(), c.MustGet("operator").(control.Principal), id, input); err != nil {
@@ -284,6 +284,8 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		var result struct {
 			LogoData     []byte `json:"-"`
 			LogoDataURL  string `json:"logoDataUrl,omitempty"`
+			CoverData    []byte `json:"-"`
+			CoverDataURL string `json:"coverDataUrl,omitempty"`
 			DisplayName  string `json:"displayName"`
 			PrimaryColor string `json:"primaryColor"`
 			Timezone     string `json:"timezone"`
@@ -295,6 +297,9 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 		}
 		if len(result.LogoData) > 0 {
 			result.LogoDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(result.LogoData)
+		}
+		if len(result.CoverData) > 0 {
+			result.CoverDataURL = "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(result.CoverData)
 		}
 		Reply(c, 200, result)
 	})

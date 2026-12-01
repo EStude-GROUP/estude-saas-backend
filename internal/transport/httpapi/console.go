@@ -106,7 +106,7 @@ func (s *Server) consoleRoutes(g *gin.RouterGroup) {
 			return
 		}
 		var in control.TenantUpdateInput
-		if !Decode(c, &in) {
+		if !DecodeLimit(c, &in, brandingBodyLimit) {
 			return
 		}
 		err := s.Control.UpdateTenant(c.Request.Context(), c.MustGet("operator").(control.Principal), id, in)

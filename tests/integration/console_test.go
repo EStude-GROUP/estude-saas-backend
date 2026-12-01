@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -337,6 +338,38 @@ func TestSaaSConsole(t *testing.T) {
 		if _, e = png.Decode(bytes.NewReader(rec.Body.Bytes())); e != nil {
 			t.Fatal("invalid public logo", e)
 		}
+		cover := image.NewNRGBA(image.Rect(0, 0, 2400, 1200))
+		cover.Set(5, 5, color.NRGBA{G: 255, A: 255})
+		buf.Reset()
+		must(t, png.Encode(&buf, cover))
+		coverRaw := "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+		coverSettings := control.SettingsInput{DisplayName: initial.Data.DisplayName, PrimaryColor: initial.Data.PrimaryColor, ExpectedRevision: saved.Data.Revision, CoverDataURL: &coverRaw}
+		check(call("PUT", path, control.TenantUpdateInput{Settings: &coverSettings}, cookie, origin, "platform.localhost"), 200)
+		rec = public(host, "/tenant")
+		check(rec, 200)
+		var withCover struct {
+			Data struct {
+				Branding struct {
+					CoverURL string `json:"coverUrl"`
+				}
+			}
+		}
+		must(t, json.Unmarshal(rec.Body.Bytes(), &withCover))
+		if !strings.HasPrefix(withCover.Data.Branding.CoverURL, "/api/v1/tenant/cover?v=") {
+			t.Fatal("cover URL missing", rec.Body)
+		}
+		rec = public(host, "/tenant/cover")
+		check(rec, 200)
+		if config, e := jpeg.DecodeConfig(bytes.NewReader(rec.Body.Bytes())); e != nil || rec.Header().Get("Content-Type") != "image/jpeg" || config.Width != 1600 {
+			t.Fatal("invalid public cover", config, e)
+		}
+		saved.Data.Revision++
+		coverSettings.ExpectedRevision = saved.Data.Revision
+		coverSettings.CoverDataURL = ptr("")
+		check(call("PUT", path, control.TenantUpdateInput{Settings: &coverSettings}, cookie, origin, "platform.localhost"), 200)
+		check(public(host, "/tenant/cover"), 404)
+		saved.Data.Revision++
+		check(public(host, "/tenant/logo"), 200)
 		other := provision(t, owner, "logo-other-"+uuid.NewString()[:8], "Other logo school")
 		check(public("student-"+other.Slug+".localhost", "/tenant/logo"), 404)
 		bad := "data:image/svg+xml;base64,PHN2Zz4="
