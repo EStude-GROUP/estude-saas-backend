@@ -9523,14 +9523,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Update subject metadata or isActive. Disabling is allowed only when every related term is COMPLETED or LOCKED; otherwise 409. The subject and all historical references are retained."
       },
       "delete": {
         "operationId": "AcademicDataController_deleteSubject",
         "tags": [
           "AcademicData"
         ],
-        "summary": "deleteSubject",
+        "summary": "Subject deletion is disabled",
         "security": [
           {
             "tenantBearer": []
@@ -9549,41 +9550,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Success; business rules and scope remain authoritative",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data",
-                    "timestamp"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AcademicDataController_deleteSubjectData"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
           "400": {
             "description": "Validation failure",
             "content": {
@@ -9625,7 +9591,7 @@
             }
           },
           "409": {
-            "description": "Revision or invariant conflict",
+            "description": "Subject deletion is prohibited; use isActive updates instead.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9685,7 +9651,9 @@
         ],
         "x-source-state": "ACTIVE_SOURCE",
         "x-principal-bindings": [],
-        "x-call-graph-root": "src/modules/academic-data/presentation/academic-data.controller.ts:160"
+        "x-call-graph-root": "src/modules/academic-data/presentation/academic-data.controller.ts:160",
+        "deprecated": true,
+        "description": "Always returns 409 for an authorized request targeting an existing subject. Use PATCH isActive instead; no subject or grade component is deleted."
       }
     },
     "/api/v1/grade-components": {
@@ -68186,6 +68154,14 @@
           "vietnameseName": {
             "type": "string",
             "nullable": true
+          },
+          "canDeactivate": {
+            "type": "boolean",
+            "description": "Returned by the catalogue list: no related term remains ACTIVE or UPCOMING."
+          },
+          "deactivationBlockedReason": {
+            "type": "string",
+            "description": "Reason disabling is blocked. Returned when canDeactivate is false."
           }
         },
         "required": [
@@ -68418,7 +68394,8 @@
                 "name": "IsOptional",
                 "arguments": []
               }
-            ]
+            ],
+            "description": "false requires all related semesters to be COMPLETED or LOCKED. true re-enables new course/teacher assignments. No historical data is deleted."
           }
         },
         "additionalProperties": false

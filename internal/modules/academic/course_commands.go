@@ -239,6 +239,9 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 				out = current
 				err = courseAuditTx(tx, actor, id, "TEACHER_ENDED", "", before, current)
 			} else {
+				if err = assignableSubjectTx(tx, row.SubjectID); err != nil {
+					return err
+				}
 				if _, err = requireUser(tx, teacher, "TEACHER", true); err != nil {
 					return err
 				}

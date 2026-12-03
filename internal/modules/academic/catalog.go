@@ -43,9 +43,9 @@ type GradeInput struct {
 func (s *Service) Subjects(ctx context.Context, t tenancy.Tenant, p identity.Principal, f Filter) ([]Subject, error) {
 	out := []Subject{}
 	e := s.within(ctx, t, p, false, []string{"subjects.read", "reference.read", "study.create"}, func(tx *gorm.DB, _ identity.Principal) error {
-		q := tx.Model(&Subject{})
+		q := tx.Model(&Subject{}).Where("deleted_at IS NULL")
 		if !f.IncludeInactive {
-			q = q.Where("is_active AND deleted_at IS NULL")
+			q = q.Where("is_active")
 		}
 		if f.Search != "" {
 			q = q.Where("keyword LIKE ?", "%"+keyword(f.Search)+"%")
@@ -53,10 +53,66 @@ func (s *Service) Subjects(ctx context.Context, t tenancy.Tenant, p identity.Pri
 		if f.Limit > 0 {
 			q = q.Limit(f.Limit)
 		}
-		return q.Order("name,id").Find(&out).Error
+		if err := q.Order("name,id").Find(&out).Error; err != nil {
+			return err
+		}
+		return subjectAvailabilityTx(tx, out)
 	})
 	return out, e
 }
+
+const subjectPendingTerms = "Chỉ được tắt môn học khi tất cả học kỳ liên quan đã hoàn tất hoặc khóa"
+
+// Called under the academic gate shared with term changes and teacher assignment.
+// Legacy assignments without a course use the class's academic calendar.
+func subjectAvailabilityTx(tx *gorm.DB, rows []Subject) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i := range rows {
+		ids[i] = rows[i].ID
+	}
+	var blocked []uuid.UUID
+	err := tx.Raw(`SELECT DISTINCT subject_id FROM (
+        SELECT c.subject_id FROM course_offerings c JOIN terms t ON t.id=c.term_id
+        WHERE c.subject_id IN ? AND t.status NOT IN ('COMPLETED','LOCKED')
+        UNION
+        SELECT a.subject_id FROM subject_teacher_assignments a
+        JOIN school_classes cl ON cl.id=a.class_id JOIN academic_years y ON y.id=cl.academic_year_id
+        LEFT JOIN terms t ON t.academic_year_id=cl.academic_year_id AND t.deleted_at IS NULL
+        WHERE a.subject_id IN ? AND a.effective_to IS NULL
+          AND NOT EXISTS (SELECT 1 FROM course_offerings c WHERE c.subject_id=a.subject_id AND c.primary_class_id=a.class_id)
+          AND (t.status NOT IN ('COMPLETED','LOCKED') OR t.id IS NULL AND y.status<>'COMPLETED')
+    ) pending`, ids, ids).Scan(&blocked).Error
+	if err != nil {
+		return err
+	}
+	pending := make(map[uuid.UUID]bool, len(blocked))
+	for _, id := range blocked {
+		pending[id] = true
+	}
+	for i := range rows {
+		allowed := !pending[rows[i].ID]
+		rows[i].CanDeactivate = &allowed
+		if !allowed {
+			rows[i].DeactivationBlockedReason = subjectPendingTerms
+		}
+	}
+	return nil
+}
+
+func assignableSubjectTx(tx *gorm.DB, id uuid.UUID) error {
+	subject, err := requireSubject(tx, id)
+	if err != nil {
+		return err
+	}
+	if !subject.IsActive {
+		return conflict("Môn học không hoạt động; không được phân công thêm giáo viên")
+	}
+	return nil
+}
+
 func (s *Service) SaveSubject(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, in SubjectInput, remove bool) (Subject, error) {
 	var out Subject
 	perm := "subjects.update"
@@ -80,53 +136,47 @@ func (s *Service) SaveSubject(ctx context.Context, t tenancy.Tenant, p identity.
 				return e
 			}
 		}
-		if remove || in.IsActive != nil && !*in.IsActive {
-			var n int64
-			if e := tx.Table("course_offerings").Where("subject_id=?", out.ID).Count(&n).Error; e != nil {
-				return e
-			}
-			if n > 0 {
-				return conflict("Môn học đã có Course; không được xóa hoặc ngừng hoạt động")
-			}
-		}
 		if remove {
-			at := nowUTC()
-			out.IsActive = false
-			out.DeletedAt = &at
-			if e := tx.Model(&GradeComponent{}).Where("subject_id=? AND deleted_at IS NULL", id).Updates(map[string]any{"deleted_at": at, "is_active": false, "updated_at": at}).Error; e != nil {
-				return e
-			}
-		} else {
-			if in.Code != nil {
-				out.Code = strings.TrimSpace(*in.Code)
-			}
-			if in.Name != nil {
-				out.Name = strings.TrimSpace(*in.Name)
-			}
-			if in.VietnameseName != nil {
-				out.VietnameseName = strings.TrimSpace(*in.VietnameseName)
-			}
-			if create && in.VietnameseName == nil {
-				out.VietnameseName = out.Name
-			}
-			if in.Description != nil {
-				out.Description = strings.TrimSpace(*in.Description)
-			}
-			if in.IsActive != nil {
-				out.IsActive = *in.IsActive
-			}
-			if !textOK(out.Code, 2) || !textOK(out.Name, 2) || !textOK(out.VietnameseName, 2) || len(out.Description) > 20000 {
-				return invalid("Mã và tên môn học tối thiểu 2 ký tự")
-			}
-			var n int64
-			if e := tx.Model(&Subject{}).Where("lower(code)=lower(?) AND id<>?", out.Code, out.ID).Count(&n).Error; e != nil {
-				return e
-			}
-			if n > 0 {
-				return conflict("Mã môn học đã tồn tại")
-			}
-			out.Keyword = keyword(out.Code, out.Name, out.VietnameseName, out.Description)
+			return conflict("Không được xóa môn học. Hãy thay đổi trạng thái hoạt động")
 		}
+		if in.IsActive != nil && !*in.IsActive && out.IsActive {
+			available := []Subject{out}
+			if err := subjectAvailabilityTx(tx, available); err != nil {
+				return err
+			}
+			if !*available[0].CanDeactivate {
+				return conflict(available[0].DeactivationBlockedReason)
+			}
+		}
+		if in.Code != nil {
+			out.Code = strings.TrimSpace(*in.Code)
+		}
+		if in.Name != nil {
+			out.Name = strings.TrimSpace(*in.Name)
+		}
+		if in.VietnameseName != nil {
+			out.VietnameseName = strings.TrimSpace(*in.VietnameseName)
+		}
+		if create && in.VietnameseName == nil {
+			out.VietnameseName = out.Name
+		}
+		if in.Description != nil {
+			out.Description = strings.TrimSpace(*in.Description)
+		}
+		if in.IsActive != nil {
+			out.IsActive = *in.IsActive
+		}
+		if !textOK(out.Code, 2) || !textOK(out.Name, 2) || !textOK(out.VietnameseName, 2) || len(out.Description) > 20000 {
+			return invalid("Mã và tên môn học tối thiểu 2 ký tự")
+		}
+		var n int64
+		if e := tx.Model(&Subject{}).Where("lower(code)=lower(?) AND id<>?", out.Code, out.ID).Count(&n).Error; e != nil {
+			return e
+		}
+		if n > 0 {
+			return conflict("Mã môn học đã tồn tại")
+		}
+		out.Keyword = keyword(out.Code, out.Name, out.VietnameseName, out.Description)
 		out.UpdatedAt = nowUTC()
 		if e := tx.Save(&out).Error; e != nil {
 			return e

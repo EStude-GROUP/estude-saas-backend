@@ -134,6 +134,21 @@ func replaceCourseTeachersTx(tx *gorm.DB, actor identity.Principal, course Cours
 	if err := tx.Where("course_offering_id=? AND effective_to IS NULL", course.ID).Find(&current).Error; err != nil {
 		return err
 	}
+	for _, teacher := range teachers {
+		unchanged := false
+		for _, old := range current {
+			if old.TeacherID == teacher.TeacherID && old.Role == teacher.Role {
+				unchanged = true
+				break
+			}
+		}
+		if !unchanged {
+			if err := assignableSubjectTx(tx, course.SubjectID); err != nil {
+				return err
+			}
+			break
+		}
+	}
 	// End changed roles before inserting replacements to preserve unique indexes.
 	for _, old := range current {
 		if desired[old.TeacherID] == old.Role {
