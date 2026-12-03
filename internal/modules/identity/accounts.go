@@ -312,7 +312,7 @@ func normalizedEmail(v string) (string, bool) {
 	return v, err == nil && a.Address == v && len(v) <= 254 && !strings.ContainsAny(v, "\r\n")
 }
 func profileChanges(patch map[string]json.RawMessage, self bool) (map[string]any, error) {
-	columns := map[string]string{"fullName": "full_name", "accountName": "account_name", "avatarUrl": "avatar_url", "phoneNumber": "phone_number", "email": "email", "gender": "gender", "birthday": "birthday"}
+	columns := map[string]string{"fullName": "full_name", "accountName": "account_name", "avatarUrl": "avatar_url", "phoneNumber": "phone_number", "email": "email", "gender": "gender", "birthday": "birthday", "provinceCity": "province_city"}
 	changes := map[string]any{}
 	for key, raw := range patch {
 		column, ok := columns[key]
@@ -343,6 +343,10 @@ func profileChanges(patch map[string]json.RawMessage, self bool) (map[string]any
 		case "accountName":
 			v = strings.ToLower(v)
 			if !accountPattern.MatchString(v) {
+				return nil, ErrInvalid
+			}
+		case "provinceCity":
+			if len([]rune(v)) > 500 {
 				return nil, ErrInvalid
 			}
 		case "email":

@@ -77547,6 +77547,12 @@
       "UpdateUserDto": {
         "type": "object",
         "properties": {
+          "provinceCity": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Province/city. Trimmed on update; omitted preserves the current value, null or blank clears it. Requires accounts.update; not accepted by self-profile updates."
+          },
           "fullName": {
             "type": "string",
             "nullable": true,

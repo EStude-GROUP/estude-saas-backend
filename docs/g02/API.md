@@ -28,6 +28,8 @@ Giữ 35 method/path trong ledger G02, prefix `/api/v1`, envelope và tên field
 
 Account editor thiếu `authorization.manage` không được sửa/khóa manager hoặc tạo loại tài khoản mà default group có quyền quản lý. Actor không tự khóa/vô hiệu hóa hoặc tự làm mất quyền quản trị. Role change không dựa vào tên ADMIN để bypass RBAC. Audit account/policy là append-only với runtime DB role.
 
+`PATCH /users/:id` nhận thêm `provinceCity` (chuỗi tối đa 500 ký tự sau khi trim, hoặc null), cùng giới hạn với import XLSX. Bỏ qua field giữ nguyên giá trị; null/chuỗi trống xóa tỉnh/thành phố. Trường này dùng quyền `accounts.update`, không mở thêm quyền sửa địa chỉ qua `PATCH /auth/profile`. Response hồ sơ/danh sách tiếp tục trả `provinceCity`; không cần migration.
+
 `GET /users/import-template?role=` trả header TEACHER_CODE/TEACHER_NAME, STUDENT_CODE/STUDENT_NAME hoặc PARENT_CODE/PARENT_NAME cùng field hồ sơ tương ứng. Giữ alias header tiếng Việt/Anh. `POST /users/import` nhận multipart file+role, tối đa 10 MiB và 10.000 dòng dữ liệu, ZIP giải nén tối đa 64 MiB; không nhận công thức. Mọi dòng được kiểm trước khi ghi account, audit và outbox trong cùng transaction. Nếu có lỗi: `{totalRows,createdCount:0,failedCount:totalRows,errors:[{row,accountName?,message}]}`; UI Go yêu cầu sửa lỗi và nạp lại toàn tệp. Đây là thay đổi từ import từng dòng ở source để đáp ứng gate không ghi nửa chừng.
 
 `GET /users/export` dùng cùng filter nhưng xuất toàn bộ kết quả, không giới hạn theo page; giới hạn an toàn 100.000 bản ghi/request. Trả 20 cột tiếng Việt gồm hồ sơ, loại/trạng thái và actor audit; không xuất hash/password. Ghi cell dạng string, không để giá trị bắt đầu bằng `=` thành công thức.
