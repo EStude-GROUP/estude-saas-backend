@@ -50,3 +50,9 @@ Mỗi mutation dùng revision CAS, stale trả 409; kiểm lại phiên và quy�
 - Both return `{accessToken,refreshToken,refreshExpiresAt,user}` in the existing success envelope, set `Cache-Control: no-store`, and do not issue cookies. These routes only support STUDENT; tenant/portal resolve before authentication exactly as other school routes.
 - Native clients keep rotating refresh credentials in device secure storage scoped to the verified tenant. The same identity service enforces absolute session expiry, replay revocation, account status and tenant isolation. Existing web endpoints continue using HttpOnly cookies and never return refresh credentials in JSON.
 - Logout, session/device revocation and first-login completion retain existing endpoints. Mandatory setup can submit `{newPassword,confirmNewPassword}` without an OTP or email. No new DB migration is needed for native transport.
+
+### Địa chỉ hai cấp
+
+`PATCH /users/:id` nhận thêm `wardCommune` (tên phường/xã/đặc khu) và `specificAddress` (số nhà, đường, thôn/ấp), cùng `provinceCity`. Cả ba là chuỗi tùy chọn tối đa 500 ký tự Unicode, trim trước khi lưu; omitted giữ nguyên, null/blank xóa, kiểu khác hoặc quá dài trả 400 nguyên tử. Quyền `accounts.update` và audit như các field hồ sơ khác; self-profile vẫn chỉ email/phoneNumber. API giữ khả năng lưu tên địa chỉ cũ, không tự suy đoán ánh xạ địa giới hay thay đổi địa chỉ đã lưu.
+
+Migration tenant `031_user_ward_commune` chỉ thêm cột nullable `ward_commune`; không sửa province_city/specific_address cũ. Response user trả thêm `wardCommune`. Admin dùng danh mục hai cấp đóng gói theo phiên bản; mobile đọc thêm field để hiển thị địa chỉ đầy đủ. Import/export XLSX hiện hữu vẫn giữ các cột nguồn provinceCity/specificAddress.

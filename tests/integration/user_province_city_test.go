@@ -83,27 +83,42 @@ func TestUserProvinceCity(t *testing.T) {
 				return e
 			}))
 			path := "/users/" + user.ID.String()
-			call("PATCH", path, map[string]any{"provinceCity": "  Thành phố Hồ Chí Minh  "}, 200)
-			got := call("GET", path, nil, 200)
-			if got.ProvinceCity == nil || *got.ProvinceCity != "Thành phố Hồ Chí Minh" {
-				t.Fatal("province/city was not persisted")
+			values := map[string]any{"provinceCity": "  Thành phố Hồ Chí Minh  ", "wardCommune": "  Phường Sài Gòn  ", "specificAddress": "  10 Đường mẫu  "}
+			expected := map[string]string{"provinceCity": "Thành phố Hồ Chí Minh", "wardCommune": "Phường Sài Gòn", "specificAddress": "10 Đường mẫu"}
+			check := func(got identity.User, cleared bool) {
+				t.Helper()
+				for key, ptr := range map[string]*string{"provinceCity": got.ProvinceCity, "wardCommune": got.WardCommune, "specificAddress": got.SpecificAddress} {
+					if cleared {
+						if ptr != nil {
+							t.Fatalf("%s was not cleared", key)
+						}
+						continue
+					}
+					if ptr == nil || *ptr != expected[key] {
+						t.Fatalf("%s was not persisted/preserved", key)
+					}
+				}
 			}
+			// A fresh/upgraded schema starts with an unset ward and address.
+			check(call("GET", path, nil, 200), true)
+			call("PATCH", path, values, 200)
+			check(call("GET", path, nil, 200), false)
 			call("PATCH", path, map[string]any{"fullName": "Renamed fixture"}, 200)
-			got = call("GET", path, nil, 200)
-			if got.ProvinceCity == nil || *got.ProvinceCity != "Thành phố Hồ Chí Minh" {
-				t.Fatal("omitted field cleared province/city")
-			}
-			call("PATCH", path, map[string]any{"provinceCity": strings.Repeat("ắ", 501), "fullName": "Must not apply"}, 400)
-			got = call("GET", path, nil, 200)
-			if got.FullName != "Renamed fixture" || got.ProvinceCity == nil || *got.ProvinceCity != "Thành phố Hồ Chí Minh" {
-				t.Fatal("invalid update changed persisted profile")
+			check(call("GET", path, nil, 200), false)
+			for key := range values {
+				for _, invalid := range []any{strings.Repeat("ắ", 501), 123} {
+					call("PATCH", path, map[string]any{key: invalid, "fullName": "Must not apply"}, 400)
+					got := call("GET", path, nil, 200)
+					if got.FullName != "Renamed fixture" {
+						t.Fatal("invalid update was not atomic")
+					}
+					check(got, false)
+				}
 			}
 			for _, empty := range []any{nil, "   "} {
-				call("PATCH", path, map[string]any{"provinceCity": "Gia Lai"}, 200)
-				call("PATCH", path, map[string]any{"provinceCity": empty}, 200)
-				if got = call("GET", path, nil, 200); got.ProvinceCity != nil {
-					t.Fatal("province/city was not cleared")
-				}
+				call("PATCH", path, values, 200)
+				call("PATCH", path, map[string]any{"provinceCity": empty, "wardCommune": empty, "specificAddress": empty}, 200)
+				check(call("GET", path, nil, 200), true)
 			}
 		})
 	}

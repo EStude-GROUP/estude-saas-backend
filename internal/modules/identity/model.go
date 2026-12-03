@@ -39,6 +39,7 @@ type User struct {
 	Gender                  *string    `json:"gender"`
 	Birthday                *time.Time `json:"birthday"`
 	ProvinceCity            *string    `json:"provinceCity"`
+	WardCommune             *string    `json:"wardCommune"`
 	SpecificAddress         *string    `json:"specificAddress"`
 	Cccd                    *string    `json:"cccd"`
 	Degree                  *string    `json:"degree"`
