@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 	"time"
@@ -72,6 +73,14 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.PATCH("/grade-components/:id", Require("academic.update"), retiredGradeComponents)
 	protected.DELETE("/grade-components/:id", Require("academic.delete"), retiredGradeComponents)
 	protected.POST("/grade-components/validate", Require("academic.update"), retiredGradeComponents)
+	protected.GET("/year-promotions", Require("academic.read"), s.yearPromotions)
+	protected.POST("/year-promotions", Require("classes.assign"), s.schedulePromotion)
+	protected.POST("/year-promotions/preview", Require("classes.assign"), s.previewPromotion)
+	protected.DELETE("/year-promotions/:id", Require("classes.assign"), s.cancelPromotion)
+	protected.GET("/grade-levels", RequireAny("classes.read", "reference.read"), s.gradeLevels)
+	protected.POST("/grade-levels", Require("classes.create"), s.saveGradeLevel(false))
+	protected.PATCH("/grade-levels/:id", Require("classes.update"), s.saveGradeLevel(false))
+	protected.DELETE("/grade-levels/:id", Require("classes.delete"), s.saveGradeLevel(true))
 	protected.GET("/classes", RequireAny("classes.read", "reference.read"), s.academicList("class"))
 	protected.POST("/classes", Require("classes.create"), s.academicSave("class"))
 	protected.PATCH("/classes/:id", Require("classes.update"), s.academicSave("class"))
@@ -81,6 +90,8 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.POST("/classes/:id/teachers", Require("classes.assign"), s.classMember(true, false))
 	protected.DELETE("/classes/:id/teachers/:teacherId", Require("classes.assign"), s.classMember(true, true))
 	protected.POST("/classes/:id/students", Require("classes.assign"), s.classMember(false, false))
+	protected.POST("/classes/:id/students/bulk", Require("classes.assign"), s.assignClassStudents)
+	protected.POST("/classes/:id/students/:studentId/transfer", Require("classes.assign"), s.transferClassStudent)
 	protected.DELETE("/classes/:id/students/:studentId", Require("classes.assign"), s.classMember(false, true))
 	protected.GET("/teacher/assigned-classes", Require("teaching.read"), s.teacherClasses)
 	protected.GET("/teacher/students", Require("teaching.read"), func(c *gin.Context) {
@@ -107,6 +118,15 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.DELETE("/users/:id/children/:studentId", Require("parent_links.delete"), s.linkChange("REVOKED"))
 	protected.GET("/course-offerings", Require("course_offerings.read"), s.courses("list"))
 	protected.GET("/course-offerings/readiness", Require("course_offerings.read"), s.courses("readiness"))
+	protected.GET("/course-offerings/page", Require("course_offerings.read"), s.coursePage)
+	protected.GET("/course-offerings/import-template", Require("course_offerings.create"), func(c *gin.Context) {
+		data, e := academic.CourseTemplate()
+		replyWorkbook(c, data, e, "mau-import-mon-hoc-theo-lop.xlsx")
+	})
+	protected.POST("/course-offerings/import", Require("course_offerings.create"), s.importCourses)
+	protected.POST("/course-offerings/bulk-status", Require("course_offerings.lifecycle"), s.bulkCourseStatus)
+	protected.POST("/course-offerings/copy", Require("course_offerings.create"), s.copyCourses)
+	protected.POST("/course-offerings/:id/cancel", Require("course_offerings.lifecycle"), s.cancelCourseDraft)
 	protected.GET("/course-offerings/my-history", Require("course_offerings.read"), s.courses("history"))
 	protected.GET("/course-offerings/:id", Require("course_offerings.read"), s.courses("get"))
 	protected.GET("/course-offerings/:id/members", Require("course_offerings.read"), s.courses("members"))
@@ -508,4 +528,217 @@ func (s *Server) courseWrite(kind, permission string) gin.HandlerFunc {
 		out, err := s.Academic.ChangeCourse(c.Request.Context(), resolved(c).Tenant, principal(c), id, member, kind, in)
 		replyResult(c, 200, out, err)
 	}
+}
+
+func (s *Server) coursePage(c *gin.Context) {
+	f := academic.CourseFilter{Status: c.Query("status"), Search: c.Query("search"), Cancelled: c.Query("cancelled") == "true", NoPrimary: c.Query("noPrimaryTeacher") == "true"}
+	for name, target := range map[string]**uuid.UUID{"academicYearId": &f.AcademicYearID, "termId": &f.TermID, "classId": &f.ClassID, "subjectId": &f.SubjectID, "teacherId": &f.TeacherID, "gradeLevelId": &f.GradeLevelID} {
+		if raw := c.Query(name); raw != "" {
+			id, err := uuid.Parse(raw)
+			if err != nil {
+				Fail(c, 400, "Bộ lọc không hợp lệ")
+				return
+			}
+			*target = &id
+		}
+	}
+	for name, target := range map[string]*int{"offset": &f.Offset, "limit": &f.Limit} {
+		if raw := c.Query(name); raw != "" {
+			n, err := strconv.Atoi(raw)
+			if err != nil {
+				Fail(c, 400, "Phân trang không hợp lệ")
+				return
+			}
+			*target = n
+		}
+	}
+	out, err := s.Academic.CoursePage(c.Request.Context(), resolved(c).Tenant, principal(c), f)
+	replyResult(c, 200, out, err)
+}
+
+func (s *Server) cancelCourseDraft(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if c.Request.ContentLength != 0 && !Decode(c, &in) {
+		return
+	}
+	out, err := s.Academic.CancelCourseDraft(c.Request.Context(), resolved(c).Tenant, principal(c), id, in.Reason)
+	replyResult(c, 200, out, err)
+}
+
+// importCourses applies one gradebook policy from the form to every row, with
+// optional per-row overrides for annual periods and regular columns.
+func (s *Server) importCourses(c *gin.Context) {
+	data, ok := uploadFile(c, 10<<20)
+	if !ok {
+		return
+	}
+	headers := c.Request.MultipartForm.File["file"]
+	if len(headers) != 1 || !strings.HasSuffix(strings.ToLower(headers[0].Filename), ".xlsx") {
+		Fail(c, 400, "Chỉ hỗ trợ tệp Excel định dạng .xlsx")
+		return
+	}
+	termID, err := uuid.Parse(c.Request.FormValue("termId"))
+	if err != nil {
+		Fail(c, 400, "Cần chọn học kỳ")
+		return
+	}
+	var policy *gradebook.Policy
+	if raw := c.Request.FormValue("gradebook"); raw != "" {
+		policy = &gradebook.Policy{}
+		if err := json.Unmarshal([]byte(raw), policy); err != nil {
+			Fail(c, 400, "Cấu hình sổ điểm không hợp lệ")
+			return
+		}
+	}
+	var setup func(*gorm.DB, identity.Principal, academic.CourseView, academic.CourseImportRow) error
+	if policy != nil {
+		setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView, row academic.CourseImportRow) error {
+			rowPolicy := *policy
+			if row.AnnualPeriods != nil {
+				rowPolicy.AnnualPeriods = *row.AnnualPeriods
+			}
+			if row.RegularColumns != nil {
+				rowPolicy.RegularColumns = *row.RegularColumns
+			}
+			_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: rowPolicy})
+			return err
+		}
+	}
+	out, err := s.Academic.ImportCourses(c.Request.Context(), resolved(c).Tenant, principal(c), termID, data, setup)
+	replyResult(c, 201, out, err)
+}
+
+func (s *Server) bulkCourseStatus(c *gin.Context) {
+	var in struct {
+		Action    string      `json:"action"`
+		CourseIDs []uuid.UUID `json:"courseIds"`
+	}
+	if !Decode(c, &in) {
+		return
+	}
+	out, err := s.Academic.BulkCourseStatus(c.Request.Context(), resolved(c).Tenant, principal(c), in.Action, in.CourseIDs)
+	replyResult(c, 200, out, err)
+}
+
+// copyCourses carries each source course's gradebook policy to its copy, in
+// the same savepoint as the course itself.
+func (s *Server) copyCourses(c *gin.Context) {
+	var in academic.CopyCoursesInput
+	if !Decode(c, &in) {
+		return
+	}
+	setup := func(tx *gorm.DB, actor identity.Principal, course academic.CourseView, source academic.Course) error {
+		var books []gradebook.Book
+		if err := tx.Where("course_offering_id=?", source.ID).Limit(1).Find(&books).Error; err != nil {
+			return err
+		}
+		if len(books) == 0 {
+			return nil
+		}
+		policy := books[0].Policy
+		if policy.ResultMode != "INTERNAL" && policy.ResultMode != "LEGACY" {
+			policy.ResultMode = "DUAL"
+		}
+		_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: policy})
+		return err
+	}
+	out, err := s.Academic.CopyCourses(c.Request.Context(), resolved(c).Tenant, principal(c), in, setup)
+	replyResult(c, 201, out, err)
+}
+
+func (s *Server) gradeLevels(c *gin.Context) {
+	out, err := s.Academic.GradeLevels(c.Request.Context(), resolved(c).Tenant, principal(c))
+	replyResult(c, 200, out, err)
+}
+
+func (s *Server) saveGradeLevel(remove bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var id uuid.UUID
+		if c.Param("id") != "" {
+			var ok bool
+			if id, ok = parseID(c, "id"); !ok {
+				return
+			}
+		}
+		var in academic.GradeLevelInput
+		if !remove && !Decode(c, &in) {
+			return
+		}
+		out, err := s.Academic.SaveGradeLevel(c.Request.Context(), resolved(c).Tenant, principal(c), id, in, remove)
+		status := 200
+		if c.Request.Method == "POST" {
+			status = 201
+		}
+		replyResult(c, status, out, err)
+	}
+}
+
+func (s *Server) yearPromotions(c *gin.Context) {
+	out, err := s.Academic.Promotions(c.Request.Context(), resolved(c).Tenant, principal(c))
+	replyResult(c, 200, out, err)
+}
+func (s *Server) previewPromotion(c *gin.Context) {
+	var in academic.PromotionPlan
+	if !Decode(c, &in) {
+		return
+	}
+	out, err := s.Academic.PreviewPromotion(c.Request.Context(), resolved(c).Tenant, principal(c), in)
+	replyResult(c, 200, out, err)
+}
+func (s *Server) schedulePromotion(c *gin.Context) {
+	var in academic.SchedulePromotionInput
+	if !Decode(c, &in) {
+		return
+	}
+	out, err := s.Academic.SchedulePromotion(c.Request.Context(), resolved(c).Tenant, principal(c), in)
+	replyResult(c, 201, out, err)
+}
+func (s *Server) cancelPromotion(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	err := s.Academic.CancelPromotion(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+	replyResult(c, 200, gin.H{"cancelled": true}, err)
+}
+func (s *Server) transferClassStudent(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	studentID, ok := parseID(c, "studentId")
+	if !ok {
+		return
+	}
+	var in academic.ClassTransferInput
+	if !Decode(c, &in) {
+		return
+	}
+	var carry academic.TransferMarks
+	if s.Gradebook != nil {
+		carry = s.Gradebook.TransferMarksTx
+	}
+	out, err := s.Academic.TransferClassStudent(c.Request.Context(), resolved(c).Tenant, principal(c), id, studentID, in, carry)
+	replyResult(c, 200, out, err)
+}
+
+func (s *Server) assignClassStudents(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		StudentIDs []uuid.UUID `json:"studentIds"`
+	}
+	if !Decode(c, &in) {
+		return
+	}
+	out, err := s.Academic.AssignClassStudents(c.Request.Context(), resolved(c).Tenant, principal(c), id, in.StudentIDs)
+	replyResult(c, 201, out, err)
 }

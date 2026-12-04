@@ -93,3 +93,38 @@ Cả endpoint `/course-offerings/:id/archive` và lưu cấu hình với trạng
 Giữ CLOSED khi giáo viên còn hoàn tất chấm, trả điểm hoặc chốt điểm danh; ARCHIVED chỉ đọc. Nguồn thiếu cấu hình sổ điểm phải xử lý trước khi đóng môn, khi quyền cấu hình vẫn còn hiệu lực. Kiểm tra cùng khóa với writer học vụ để archive không chạy xuyên qua một lần ghi đang thực hiện. Học kỳ khóa vẫn giữ các quy tắc khóa hiện tại.
 
 Bộ chọn giáo viên và bộ chọn học sinh trong popup phụ huynh tải đủ các trang API tài khoản (100 người/trang, tối đa 4 request song song). Tìm kiếm hiện tại vì vậy dùng đầy đủ danh sách được cấp quyền, không bỏ người thứ 101. Lỗi tải trang bất kỳ không nhận tập dữ liệu một phần là danh sách đầy đủ.
+
+## Danh sách quản trị, hủy bản nháp và import Excel (04/12/2026)
+
+- `GET /course-offerings/page` (chỉ ADMIN, quyền `course_offerings.read`): lọc và phân trang ở server theo `academicYearId`, `termId`, `classId`, `subjectId`, `teacherId`, `status`, `cancelled=true`, `noPrimaryTeacher=true`, `search` (môn, lớp, tên giáo viên, tên hiển thị), `offset`, `limit` (tối đa 500). Trả `{items,total,offset,limit}`, sắp theo năm học mới nhất → học kỳ → lớp → môn.
+- `GET /course-offerings` không còn cắt ở 200 dòng; dữ liệu đi kèm (năm, kỳ, lớp, môn, giáo viên, sĩ số) được nạp theo lô thay vì mỗi dòng một lượt truy vấn.
+- `POST /course-offerings/:id/cancel` (`course_offerings.lifecycle`, body `{reason?}`): hủy môn đang là bản nháp tạo nhầm. Bảng audit chỉ được ghi thêm nên không xóa dòng; môn chuyển sang `ARCHIVED`, ghi audit `DRAFT_CANCELLED` và trả `cancelled: true`. Từ chối khi đã có chủ đề, bài tập, bài kiểm tra, cột điểm, điểm danh, buổi học online hoặc điểm. Bộ ba học kỳ/lớp/môn vẫn giữ ràng buộc duy nhất, nên không tạo lại đúng bộ ba đó sau khi hủy.
+- `GET /course-offerings/import-template` và `POST /course-offerings/import` (multipart `file`, `termId`, `gradebook` JSON tùy chọn; quyền `course_offerings.create`, thêm `course_offerings.assign` khi tệp có cột giáo viên): mỗi dòng `CLASS_CODE`, `SUBJECT_CODE`, `PRIMARY_TEACHER`, `CO_TEACHERS`, `DISPLAY_NAME`, `ANNUAL_PERIODS`, `REGULAR_COLUMNS` tạo một bản nháp kèm phân công và sổ điểm. Mỗi dòng chạy trong savepoint: lỗi nghiệp vụ chỉ bỏ dòng đó và được báo lại, lỗi hạ tầng hủy cả lần import. Tối đa 1.000 dòng, 10 MiB.
+- Kiểm chứng: `ESTUDE_TEST_RUN=TestCourseAdministration bash scripts/test-g01.sh`.
+
+`POST /classes/:id/students/bulk` (`classes.assign`, body `{studentIds}`, tối đa 500): thêm nhiều học sinh vào lớp trong một transaction, tất cả hoặc không ai. Học sinh đã thuộc lớp khác trong năm học làm cả lô bị từ chối (409, kèm tên); học sinh đã ở đúng lớp được tính vào `alreadyInClassCount`. API cần deploy trước hoặc cùng lúc với frontend.
+
+## Thao tác hàng loạt và sao chép học kỳ
+
+- `POST /course-offerings/bulk-status` `{action: "open"|"close", courseIds}` (quyền `course_offerings.lifecycle`, tối đa 200 môn). Dùng cùng quy tắc với mở/đóng từng môn; mỗi môn xử lý trong savepoint riêng. Trả `changedCount`, `skippedCount` (không ở trạng thái xuất phát) và `errors`.
+- `POST /course-offerings/copy` `{sourceTermId, targetTermId, classId?, copyTeachers}` (quyền `course_offerings.create`, thêm `course_offerings.assign` khi chép giáo viên, tối đa 1000 môn). Hai học kỳ phải cùng năm học; đích đang hoặc sắp diễn ra. Tạo bản nháp, chép cấu hình sổ điểm; bỏ qua môn đã có và bản nháp đã hủy. Không chép nội dung, bài tập, điểm, ghi danh thủ công.
+- API cần deploy trước hoặc cùng lúc với frontend.
+
+## Khối lớp
+
+Danh mục khối nằm ở bảng `grade_levels` của từng trường (migration tenant `032`), có sẵn Khối 10, 11, 12; quản trị trường thêm, sửa, xóa mềm. `GET/POST /grade-levels`, `PATCH/DELETE /grade-levels/:id` (quyền theo `classes.*`; không xóa khối đang có lớp). `school_classes.grade_level_id` để trống cho lớp có sẵn. `POST/PATCH /classes` nhận `gradeLevelId` (bỏ qua thì giữ nguyên, UUID rỗng thì xóa); `GET /course-offerings/page` lọc theo `gradeLevelId`. Cần chạy migration và deploy API trước frontend.
+
+## Chuyển lớp giữa năm
+
+`POST /classes/:id/students/:studentId/transfer` `{targetClassId, reason?}` (quyền `classes.assign`, ADMIN). Cùng năm học chưa kết thúc, một transaction: đóng ghi danh lớp cũ, mở ghi danh lớp mới, đồng bộ danh sách môn và ghi `class_student_transfers` (chỉ thêm, migration tenant `033`). Bị từ chối (409) nếu còn điểm học kỳ hoặc nhận xét chưa công bố ở lớp cũ. Điểm và nhận xét đã công bố được chép sang môn cùng môn, cùng học kỳ, cùng hình thức đánh giá và số cột (kể cả môn đã kết thúc; không chép vào môn nháp, lưu trữ hoặc học kỳ khóa); phần không khớp trả trong `skipped`. `dryRun: true` kiểm tra và báo kết quả rồi hoàn tác. Bản ở lớp cũ giữ nguyên; kết quả tự học, bài làm không chuyển; bài đã giao ở lớp mới không tự giao thêm. API cần deploy trước frontend.
+
+
+## Lên lớp theo lịch hẹn
+
+Quyền: ADMIN có `academic.create`, `classes.create`, `classes.assign`. Mỗi năm học nguồn chỉ lên lớp một lần (migration tenant `034`, bảng `year_promotions`).
+
+- `POST /year-promotions/preview` `{sourceYearId, name?, startsAt?, endsAt?, terms?}`: chạy đúng các bước thật rồi hoàn tác. Trường bỏ trống lấy theo năm nguồn cộng một năm; kế hoạch đã điền trả trong `plan`.
+- `POST /year-promotions` cùng các trường trên và `runAt` (RFC3339, từ hiện tại trở đi). Đặt lại sẽ thay lịch đang chờ.
+- `GET /year-promotions`, `DELETE /year-promotions/:id` (chỉ lịch đang chờ).
+
+Tiến trình `scheduler` kiểm tra mỗi 30 giây và chạy lịch đến hạn trong một transaction: tạo năm học (trạng thái sắp diễn ra) và hai học kỳ, hoặc dùng năm cùng tên đã chuẩn bị sẵn; tạo lớp ở khối kế tiếp theo thứ tự trong danh mục (`10A1` → `11A1`); xếp mọi học sinh đang hoạt động vào lớp mới. Không xét điểm, không có lưu ban. Khối cuối không được xếp lớp; lớp chưa gán khối hoặc ngừng hoạt động bị bỏ qua và được báo lại. Dữ liệu năm cũ giữ nguyên. Không tự tạo môn học, không phân công chủ nhiệm, không kích hoạt năm mới, không tạo lớp đầu cấp. Lỗi nghiệp vụ đánh dấu lịch `FAILED` kèm lý do; lỗi hạ tầng giữ lịch để chạy lại. Deploy backend gồm cả `scheduler` trước frontend.

@@ -28,6 +28,8 @@ type ClassInput struct {
 	Code           *string    `json:"code"`
 	Name           *string    `json:"name"`
 	IsActive       *bool      `json:"isActive"`
+	// GradeLevelID keeps the current value when omitted; the nil UUID clears it.
+	GradeLevelID *uuid.UUID `json:"gradeLevelId"`
 }
 type GradeInput struct {
 	SubjectID                      *uuid.UUID `json:"subjectId"`
@@ -261,6 +263,20 @@ func (s *Service) SaveClass(ctx context.Context, t tenancy.Tenant, p identity.Pr
 				return invalid("Mã và tên lớp tối thiểu 2 ký tự")
 			}
 			out.Keyword = keyword(out.Code, out.Name)
+			if in.GradeLevelID != nil {
+				if *in.GradeLevelID == uuid.Nil {
+					out.GradeLevelID = nil
+				} else {
+					var n int64
+					if e := tx.Model(&GradeLevel{}).Where("id=? AND deleted_at IS NULL", *in.GradeLevelID).Count(&n).Error; e != nil {
+						return e
+					}
+					if n == 0 {
+						return invalid("Khối không tồn tại")
+					}
+					out.GradeLevelID = in.GradeLevelID
+				}
+			}
 		}
 		out.UpdatedAt = nowUTC()
 		if e := tx.Save(&out).Error; e != nil {

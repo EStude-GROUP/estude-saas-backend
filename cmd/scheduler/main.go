@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
@@ -38,6 +39,7 @@ func run() error {
 		return err
 	}
 	store := tenancy.NewStore(db)
+	years := &academic.Service{Store: store}
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -61,6 +63,14 @@ func run() error {
 				return learning.ScheduleTx(tx, t, time.Now().UTC())
 			}); err != nil && ctx.Err() == nil {
 				slog.Warn("scheduler tenant tick failed", "tenant_id", t.ID)
+			}
+			// Separate transaction: a slow or failing promotion must not undo the ticks above.
+			if ran, err := years.RunDuePromotion(ctx, t); err != nil {
+				if ctx.Err() == nil {
+					slog.Warn("year promotion will be retried", "tenant_id", t.ID)
+				}
+			} else if ran != nil {
+				slog.Info("year promotion finished", "tenant_id", t.ID, "promotion_id", ran.ID, "status", ran.Status)
 			}
 		}
 		select {

@@ -67,32 +67,105 @@ type CourseView struct {
 	ReadyForOpen       bool            `json:"readyForOpen" gorm:"-"`
 	ActiveTeachers     []CourseTeacher `json:"activeTeachers" gorm:"-"`
 	ActiveStudentCount int64           `json:"activeStudentCount" gorm:"-"`
+	Cancelled          bool            `json:"cancelled" gorm:"-"`
 }
 
 func courseViewTx(tx *gorm.DB, row Course) (CourseView, error) {
-	out := CourseView{Course: row, ActiveTeachers: []CourseTeacher{}}
-	for _, item := range []struct {
-		id     uuid.UUID
-		target any
-	}{{row.AcademicYearID, &out.AcademicYear}, {row.TermID, &out.Term}, {row.PrimaryClassID, &out.SchoolClass}, {row.SubjectID, &out.Subject}} {
-		if e := tx.Where("id=?", item.id).Take(item.target).Error; e != nil {
-			return out, e
+	views, err := courseViewsTx(tx, []Course{row})
+	if err != nil {
+		return CourseView{}, err
+	}
+	return views[0], nil
+}
+
+// courseViewsTx hydrates many courses with a fixed number of queries; list
+// pages must not issue one round trip per row.
+func courseViewsTx(tx *gorm.DB, rows []Course) ([]CourseView, error) {
+	out := make([]CourseView, 0, len(rows))
+	if len(rows) == 0 {
+		return out, nil
+	}
+	ids, yearIDs, termIDs, classIDs, subjectIDs := []uuid.UUID{}, []uuid.UUID{}, []uuid.UUID{}, []uuid.UUID{}, []uuid.UUID{}
+	for _, row := range rows {
+		ids, yearIDs, termIDs = append(ids, row.ID), append(yearIDs, row.AcademicYearID), append(termIDs, row.TermID)
+		classIDs, subjectIDs = append(classIDs, row.PrimaryClassID), append(subjectIDs, row.SubjectID)
+	}
+	var years []Year
+	var terms []Term
+	var classes []Class
+	var subjects []Subject
+	var teachers []CourseTeacher
+	var counts []struct {
+		CourseOfferingID uuid.UUID
+		Total            int64
+	}
+	var cancelled []uuid.UUID
+	for _, load := range []func() error{
+		func() error { return tx.Where("id IN ?", yearIDs).Find(&years).Error },
+		func() error { return tx.Where("id IN ?", termIDs).Find(&terms).Error },
+		func() error { return tx.Where("id IN ?", classIDs).Find(&classes).Error },
+		func() error { return tx.Where("id IN ?", subjectIDs).Find(&subjects).Error },
+		func() error {
+			return tx.Where("course_offering_id IN ? AND effective_to IS NULL", ids).Order("effective_from,id").Find(&teachers).Error
+		},
+		func() error {
+			return tx.Model(&CourseEnrollment{}).Select("course_offering_id,count(*) AS total").Where("course_offering_id IN ? AND status='ACTIVE'", ids).Group("course_offering_id").Scan(&counts).Error
+		},
+		func() error {
+			return tx.Table("course_offering_audits").Distinct("course_offering_id").Where("course_offering_id IN ? AND action='DRAFT_CANCELLED'", ids).Pluck("course_offering_id", &cancelled).Error
+		},
+	} {
+		if err := load(); err != nil {
+			return nil, err
 		}
 	}
-	name := out.Subject.VietnameseName
-	if name == "" {
-		name = out.Subject.Name
+	yearByID, termByID, classByID, subjectByID := map[uuid.UUID]Year{}, map[uuid.UUID]Term{}, map[uuid.UUID]Class{}, map[uuid.UUID]Subject{}
+	for _, v := range years {
+		yearByID[v.ID] = v
 	}
-	out.DisplayName = name + " - " + out.SchoolClass.Name + " - " + out.Term.Name
-	if row.DisplayNameOverride != nil {
-		out.DisplayName = *row.DisplayNameOverride
+	for _, v := range terms {
+		termByID[v.ID] = v
 	}
-	out.ReadyForOpen = true
-	if e := tx.Where("course_offering_id=? AND effective_to IS NULL", row.ID).Find(&out.ActiveTeachers).Error; e != nil {
-		return out, e
+	for _, v := range classes {
+		classByID[v.ID] = v
 	}
-	e := tx.Model(&CourseEnrollment{}).Where("course_offering_id=? AND status='ACTIVE'", row.ID).Count(&out.ActiveStudentCount).Error
-	return out, e
+	for _, v := range subjects {
+		subjectByID[v.ID] = v
+	}
+	teachersByCourse, countByCourse := map[uuid.UUID][]CourseTeacher{}, map[uuid.UUID]int64{}
+	for _, v := range teachers {
+		teachersByCourse[v.CourseOfferingID] = append(teachersByCourse[v.CourseOfferingID], v)
+	}
+	for _, v := range counts {
+		countByCourse[v.CourseOfferingID] = v.Total
+	}
+	cancelledCourse := map[uuid.UUID]bool{}
+	for _, id := range cancelled {
+		cancelledCourse[id] = true
+	}
+	for _, row := range rows {
+		year, okYear := yearByID[row.AcademicYearID]
+		term, okTerm := termByID[row.TermID]
+		class, okClass := classByID[row.PrimaryClassID]
+		subject, okSubject := subjectByID[row.SubjectID]
+		if !okYear || !okTerm || !okClass || !okSubject {
+			return nil, gorm.ErrRecordNotFound
+		}
+		v := CourseView{Course: row, AcademicYear: year, Term: term, SchoolClass: class, Subject: subject, ReadyForOpen: true, ActiveTeachers: teachersByCourse[row.ID], ActiveStudentCount: countByCourse[row.ID], Cancelled: cancelledCourse[row.ID]}
+		if v.ActiveTeachers == nil {
+			v.ActiveTeachers = []CourseTeacher{}
+		}
+		name := subject.VietnameseName
+		if name == "" {
+			name = subject.Name
+		}
+		v.DisplayName = name + " - " + class.Name + " - " + term.Name
+		if row.DisplayNameOverride != nil {
+			v.DisplayName = *row.DisplayNameOverride
+		}
+		out = append(out, v)
+	}
+	return out, nil
 }
 func viewerTx(tx *gorm.DB, p identity.Principal, id uuid.UUID) error {
 	if p.User.Role == "ADMIN" {
@@ -189,19 +262,12 @@ func (s *Service) Courses(ctx context.Context, t tenancy.Tenant, p identity.Prin
 			}
 		}
 		var rows []Course
-		if e := q.Order("created_at DESC,id").Limit(200).Find(&rows).Error; e != nil {
+		if e := q.Order("created_at DESC,id").Find(&rows).Error; e != nil {
 			return e
 		}
-		views := []CourseView{}
-		for _, row := range rows {
-			v, e := courseViewTx(tx, row)
-			if e != nil {
-				return e
-			}
-			views = append(views, v)
-		}
+		views, e := courseViewsTx(tx, rows)
 		out = views
-		return nil
+		return e
 	})
 	return out, e
 }

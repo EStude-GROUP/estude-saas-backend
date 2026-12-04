@@ -91,6 +91,18 @@ func (s *Service) CreateCourseWithSetup(ctx context.Context, t tenancy.Tenant, p
 		if actor.User.Role != "ADMIN" {
 			return identity.ErrForbidden
 		}
+		var err error
+		out, err = s.createCourseTx(tx, actor, in, setup)
+		return err
+	})
+	return out, err
+}
+
+// createCourseTx is shared by single creation and Excel import; the caller has
+// already authorized the actor and taken the academic write gate.
+func (s *Service) createCourseTx(tx *gorm.DB, actor identity.Principal, in CourseInput, setup func(*gorm.DB, identity.Principal, CourseView) error) (CourseView, error) {
+	var out CourseView
+	err := func() error {
 		seen := make(map[uuid.UUID]bool)
 		primaryCount := 0
 		for _, teacher := range in.Teachers {
@@ -155,12 +167,11 @@ func (s *Service) CreateCourseWithSetup(ctx context.Context, t tenancy.Tenant, p
 				return err
 			}
 		}
-		out, err = courseViewTx(tx, row)
-		if err == nil && setup != nil {
+		if out, err = courseViewTx(tx, row); err == nil && setup != nil {
 			err = setup(tx, actor, out)
 		}
 		return err
-	})
+	}()
 	return out, err
 }
 

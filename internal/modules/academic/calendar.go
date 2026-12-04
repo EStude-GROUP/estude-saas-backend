@@ -187,29 +187,37 @@ func (s *Service) SaveYear(ctx context.Context, t tenancy.Tenant, p identity.Pri
 			return e
 		}
 		if create {
-			var previousEnd time.Time
-			for i, d := range in.Terms {
-				a, e := Date(d.StartsAt, false)
-				if e != nil {
-					return e
-				}
-				b, e := Date(d.EndsAt, true)
-				if e != nil {
-					return e
-				}
-				if !b.After(a) || a.Before(out.StartsAt) || b.After(out.EndsAt) || i > 0 && a.Before(previousEnd) {
-					return invalid("Hai học kỳ phải đúng thứ tự, không chồng lấn và nằm trong năm học")
-				}
-				term := Term{Record: nowRecord(), AcademicYearID: out.ID, Name: fmt.Sprintf("Học kỳ %d", i+1), StartsAt: a, EndsAt: b, DisplayOrder: i + 1, Status: "UPCOMING", DateBoundaryMode: "EXCLUSIVE"}
-				if e = tx.Create(&term).Error; e != nil {
-					return e
-				}
-				previousEnd = b
+			if e := createTermsTx(tx, out, in.Terms); e != nil {
+				return e
 			}
 		}
 		return audit(tx, actor, out.ID, "year.save")
 	})
 	return out, e
+}
+
+// createTermsTx adds the two terms of a new academic year.
+func createTermsTx(tx *gorm.DB, year Year, dates []Dates) error {
+	var previousEnd time.Time
+	for i, d := range dates {
+		a, e := Date(d.StartsAt, false)
+		if e != nil {
+			return e
+		}
+		b, e := Date(d.EndsAt, true)
+		if e != nil {
+			return e
+		}
+		if !b.After(a) || a.Before(year.StartsAt) || b.After(year.EndsAt) || i > 0 && a.Before(previousEnd) {
+			return invalid("Hai học kỳ phải đúng thứ tự, không chồng lấn và nằm trong năm học")
+		}
+		term := Term{Record: nowRecord(), AcademicYearID: year.ID, Name: fmt.Sprintf("Học kỳ %d", i+1), StartsAt: a, EndsAt: b, DisplayOrder: i + 1, Status: "UPCOMING", DateBoundaryMode: "EXCLUSIVE"}
+		if e = tx.Create(&term).Error; e != nil {
+			return e
+		}
+		previousEnd = b
+	}
+	return nil
 }
 func (s *Service) Terms(ctx context.Context, t tenancy.Tenant, p identity.Principal, year *uuid.UUID) ([]Term, error) {
 	out := []Term{}

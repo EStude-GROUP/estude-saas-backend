@@ -91,6 +91,8 @@ type Class struct {
 	Code           string    `json:"code"`
 	Name           string    `json:"name"`
 	Keyword        string    `json:"keyword"`
+	// GradeLevelID points into the school's catalogue; nil when not assigned.
+	GradeLevelID *uuid.UUID `json:"gradeLevelId"`
 }
 
 func (Class) TableName() string { return "school_classes" }
