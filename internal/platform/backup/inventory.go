@@ -20,8 +20,12 @@ import (
 const (
 	// StaleAfter flags a missing daily run with an hour of slack for the timer's
 	// randomized delay and a slow upload.
-	StaleAfter        = 26 * time.Hour
-	inventoryLimit    = 30
+	StaleAfter = 26 * time.Hour
+	// MaxPageSize bounds retention lookups per request (one S3 call per row).
+	MaxPageSize = 50
+	// latestProbe is how many newest database versions are checked for a
+	// valid lock when deciding the latest recovery point.
+	latestProbe       = 10
 	retentionWorkers  = 4
 	inventoryTimeout  = 20 * time.Second
 	maxInventoryScans = 5000
@@ -60,8 +64,12 @@ type InventoryReport struct {
 	StaleAfterHours int              `json:"staleAfterHours"`
 	DatabaseCount   int              `json:"databaseCount"`
 	TotalBytes      int64            `json:"totalBytes"`
+	Total           int              `json:"total"`
 	Backups         []InventoryEntry `json:"backups"`
 }
+
+// ErrInvalidPage reports a limit outside 1..MaxPageSize or a negative offset.
+var ErrInvalidPage = errors.New("invalid backup page")
 
 // NewInventoryFromEnv returns nil, nil when the reader credential is absent,
 // so the console can show "not configured" instead of failing startup. The
@@ -116,9 +124,12 @@ type retention struct {
 	Until *time.Time
 }
 
-// Report lists the newest backups with their lock state. A nil Inventory
-// reports "not configured".
-func (i *Inventory) Report(ctx context.Context, now time.Time) (InventoryReport, error) {
+// Report summarises the bucket and returns one page of backup versions,
+// newest first, with their lock state. A nil Inventory reports "not configured".
+func (i *Inventory) Report(ctx context.Context, now time.Time, limit, offset int) (InventoryReport, error) {
+	if limit < 1 || limit > MaxPageSize || offset < 0 {
+		return InventoryReport{}, ErrInvalidPage
+	}
 	if i == nil {
 		return InventoryReport{StaleAfterHours: int(StaleAfter / time.Hour), Backups: []InventoryEntry{}}, nil
 	}
@@ -157,9 +168,11 @@ func (i *Inventory) Report(ctx context.Context, now time.Time) (InventoryReport,
 		}
 		objects = append(objects, listedObject{Key: object.Key, VersionID: object.VersionID, Latest: object.IsLatest, Size: object.Size, LastModified: object.LastModified})
 	}
-	newest := newestBackups(objects, inventoryLimit)
-	locks := i.retentions(ctx, newest)
-	return buildReport(report, objects, newest, locks, now), nil
+	sorted := sortedBackups(objects)
+	page := pageOf(sorted, limit, offset)
+	candidates := newestDatabases(sorted, latestProbe)
+	latest := latestLocked(candidates, i.retentions(ctx, candidates), now)
+	return buildReport(report, sorted, page, i.retentions(ctx, page), latest, now), nil
 }
 
 // retentions reads each lock with bounded concurrency. A failed read leaves the
@@ -188,8 +201,8 @@ func (i *Inventory) retentions(ctx context.Context, objects []listedObject) []re
 	return result
 }
 
-func newestBackups(objects []listedObject, limit int) []listedObject {
-	var backups []listedObject
+func sortedBackups(objects []listedObject) []listedObject {
+	backups := []listedObject{}
 	for _, object := range objects {
 		if strings.HasSuffix(object.Key, objectSuffix) {
 			backups = append(backups, object)
@@ -204,40 +217,63 @@ func newestBackups(objects []listedObject, limit int) []listedObject {
 		}
 		return backups[a].VersionID > backups[b].VersionID
 	})
-	if len(backups) > limit {
-		backups = backups[:limit]
-	}
 	return backups
 }
 
-func buildReport(report InventoryReport, all, newest []listedObject, locks []retention, now time.Time) InventoryReport {
+func pageOf(sorted []listedObject, limit, offset int) []listedObject {
+	if offset >= len(sorted) {
+		return []listedObject{}
+	}
+	return sorted[offset:min(offset+limit, len(sorted))]
+}
+
+func newestDatabases(sorted []listedObject, n int) []listedObject {
+	var result []listedObject
+	for _, object := range sorted {
+		if len(result) == n {
+			break
+		}
+		if backupKind(object.Key) == "database" {
+			result = append(result, object)
+		}
+	}
+	return result
+}
+
+// latestLocked returns the newest database version whose lock is still in
+// force. An unlocked object (e.g. written by an attacker) never counts, so it
+// cannot make the backups look current.
+func latestLocked(candidates []listedObject, locks []retention, now time.Time) *time.Time {
+	for n, object := range candidates {
+		if n < len(locks) && locks[n].Until != nil && locks[n].Until.After(now) {
+			created := object.LastModified.UTC()
+			return &created
+		}
+	}
+	return nil
+}
+
+func buildReport(report InventoryReport, sorted, page []listedObject, locks []retention, latest *time.Time, now time.Time) InventoryReport {
 	report.StaleAfterHours = int(StaleAfter / time.Hour)
 	report.Protected = report.ObjectLock == "Enabled" && report.Versioning == "Enabled"
-	report.Backups = make([]InventoryEntry, 0, len(newest))
-	for _, object := range all {
-		if !strings.HasSuffix(object.Key, objectSuffix) {
-			continue
-		}
+	report.Total = len(sorted)
+	for _, object := range sorted {
 		report.TotalBytes += object.Size
 		if backupKind(object.Key) == "database" {
 			report.DatabaseCount++
 		}
 	}
-	// Only a locked version counts as a recovery point, so a fresh unlocked
-	// object written by an attacker cannot make the backups look current.
-	for n, object := range newest {
+	report.Backups = make([]InventoryEntry, 0, len(page))
+	for n, object := range page {
 		entry := InventoryEntry{Name: path.Base(object.Key), VersionID: object.VersionID, Current: object.Latest, Kind: backupKind(object.Key), Size: object.Size, CreatedAt: object.LastModified.UTC()}
 		if n < len(locks) && locks[n].Until != nil && locks[n].Until.After(now) {
 			until := locks[n].Until.UTC()
 			entry.Mode, entry.RetainUntil = locks[n].Mode, &until
-			if entry.Kind == "database" && (report.LatestDatabase == nil || entry.CreatedAt.After(*report.LatestDatabase)) {
-				created := entry.CreatedAt
-				report.LatestDatabase = &created
-			}
 		}
 		report.Backups = append(report.Backups, entry)
 	}
-	report.Stale = report.LatestDatabase == nil || now.Sub(*report.LatestDatabase) > StaleAfter
+	report.LatestDatabase = latest
+	report.Stale = latest == nil || now.Sub(*latest) > StaleAfter
 	return report
 }
 

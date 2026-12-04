@@ -89,13 +89,13 @@ func TestS3ObjectLockIntegration(t *testing.T) {
 
 	// The console's read-only inventory sees the locked backup but not content.
 	inventory := &Inventory{client: store.client, bucket: cfg.Bucket, prefix: cfg.Prefix}
-	report, err := inventory.Report(ctx, time.Now())
+	report, err := inventory.Report(ctx, time.Now(), 20, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Both versions are listed: the attacker's unlocked overwrite (current) and
 	// the locked original, which alone counts as the latest recovery point.
-	if !report.Protected || report.Stale || report.DatabaseCount != 2 || len(report.Backups) != 2 {
+	if !report.Protected || report.Stale || report.DatabaseCount != 2 || report.Total != 2 || len(report.Backups) != 2 {
 		t.Fatalf("unexpected inventory %+v", report)
 	}
 	var locked, overwrite InventoryEntry
@@ -120,7 +120,7 @@ func TestS3ObjectLockIntegration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if report, err := reader.Report(ctx, time.Now()); err != nil || report.LatestDatabase == nil {
+		if report, err := reader.Report(ctx, time.Now(), 1, 1); err != nil || report.LatestDatabase == nil || report.Total != 2 || len(report.Backups) != 1 {
 			t.Fatalf("reader inventory failed: %+v %v", report, err)
 		}
 		object, err := reader.client.GetObject(ctx, cfg.Bucket, uploaded.Key, minio.GetObjectOptions{})
