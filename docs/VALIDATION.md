@@ -4,7 +4,7 @@ Chạy từ `estude-backend-go`. Các lệnh dưới đây kiểm source hiện 
 
 ```bash
 make check                 # gofmt, vet và unit tests với race detector
-make build                 # build bảy binary Go
+make build                 # build tám binary Go
 make integration           # PostgreSQL/Redis/S3 fixture cô lập
 make test-g12              # API hồi quy, hai Next apps, Chrome và Docker
 ESTUDE_G12_API_ONLY=1 make test-g12

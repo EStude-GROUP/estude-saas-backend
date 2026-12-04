@@ -8,7 +8,7 @@ CGO_ENABLED ?= 0
 LDFLAGS ?= -s -w
 IMAGE ?= estude-go:local
 
-COMMANDS := api worker dispatcher scheduler control provisioner estude
+COMMANDS := api worker dispatcher scheduler control provisioner estude backup
 BUILD_TARGETS := $(addprefix build-,$(COMMANDS))
 RUN_COMMANDS := api worker dispatcher scheduler control provisioner
 RUN_TARGETS := $(addprefix run-,$(RUN_COMMANDS))
@@ -29,7 +29,7 @@ help: ## Hiển thị các lệnh thường dùng
 	@printf '\nBuild riêng: make build-api / build-worker / build-control / build-estude ...\n'
 	@printf 'Chạy host: make run-api / run-worker / run-control ... (cần export env).\n'
 
-build: $(BUILD_TARGETS) ## Build toàn bộ 7 binary vào bin/
+build: $(BUILD_TARGETS) ## Build toàn bộ 8 binary vào bin/
 
 $(BUILD_TARGETS): build-%:
 	@mkdir -p "$(BIN_DIR)"

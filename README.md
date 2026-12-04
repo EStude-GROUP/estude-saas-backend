@@ -48,13 +48,18 @@ Push `main` chạy CI, publish image SaaS lên GHCR rồi deploy EC2, sao lưu v
 database trước khi khởi động phiên bản mới. Pull request/nhánh khác chỉ chạy CI.
 Cần cấu hình [GitHub Secrets cho CD](deploy/ec2/README.md#cicd-github-actions) trước lần push đầu tiên.
 
+Sao lưu dữ liệu tất cả các trường ra ngoài EC2: lệnh `cmd/backup` mã hóa dump
+PostgreSQL và lưu vào bucket S3 riêng có **Object Lock** (không xóa/ghi đè được
+trong thời gian giữ), chạy 6 giờ/lần bằng systemd timer. Xem
+[thiết lập AWS, IAM, timer và khôi phục](deploy/ec2/BACKUP.md).
+
 ## Chạy local
 
 Các lệnh thường dùng qua Makefile:
 
 ```bash
 make help                 # Xem các target
-make build                # Build 7 binary vào bin/
+make build                # Build 8 binary vào bin/
 make build-api            # Chỉ build API
 make build-control        # Chỉ build control API
 make check                # Format check + vet + race tests
@@ -66,7 +71,7 @@ make ps                   # Xem trạng thái
 make logs SERVICES="api control"
 ```
 
-`make build` tạo `api`, `worker`, `dispatcher`, `scheduler`, `control`, `provisioner`, `estude` trong `bin/`. Có thể build song song bằng `make -j2 build`, đổi thư mục bằng `BIN_DIR=...` hoặc đổi image bằng `make docker-build IMAGE=estude-go:dev`. Build mặc định dùng `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"` như Dockerfile; không cần database hoặc `.env` để build.
+`make build` tạo `api`, `worker`, `dispatcher`, `scheduler`, `control`, `provisioner`, `estude`, `backup` trong `bin/`. Có thể build song song bằng `make -j2 build`, đổi thư mục bằng `BIN_DIR=...` hoặc đổi image bằng `make docker-build IMAGE=estude-go:dev`. Build mặc định dùng `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"` như Dockerfile; không cần database hoặc `.env` để build.
 
 Compose targets tự dùng `.env` và thêm `.env.platform-local` khi file tồn tại, để giữ khóa quản trị SaaS riêng. `make infra-up` chỉ bật PostgreSQL/Redis. Sau khi đã migrate và tạo tenant, dùng `make start` để build và chạy cả backend nghiệp vụ lẫn control API/provisioner trong một lệnh; lệnh này không tự chạy migration hoặc frontend. Có thể chạy riêng bằng `make up` và `make control-up`. Thiết lập control local lần đầu theo [hướng dẫn SaaS Console](docs/saas-console/README.md). `make down` giữ volume dữ liệu.
 
@@ -198,7 +203,7 @@ go run ./cmd/estude tenant-status --slug demo-school --status ACTIVE --operator 
 go run ./cmd/estude migrate-tenants
 ```
 
-Migration là thao tác operator riêng. API, dispatcher và worker không cần owner credential và không tự chạy DDL/AutoMigrate. Compose hiện là môi trường local với credential mẫu, chưa phải cấu hình production. Runtime credentials, Redis authentication/TLS, TLS ở edge, backup/restore và giám sát queue cần cấu hình cho môi trường thật.
+Migration là thao tác operator riêng. API, dispatcher và worker không cần owner credential và không tự chạy DDL/AutoMigrate. Compose hiện là môi trường local với credential mẫu, chưa phải cấu hình production. Runtime credentials, Redis authentication/TLS, TLS ở edge và giám sát queue cần cấu hình cho môi trường thật; backup ngoài server theo [BACKUP.md](deploy/ec2/BACKUP.md).
 
 `user-create` là công cụ bootstrap có mật khẩu chỉ định qua `BOOTSTRAP_USER_PASSWORD`, chưa thay thế luồng tài khoản nhà trường cấp, default password và first-login OTP của LMS cũ.
 

@@ -148,7 +148,7 @@ mới hơn thay thế. Các lần chạy cùng nhánh được tuần tự hóa,
 đang chạy; server còn có `flock` chống chạy trùng với deploy thủ công.
 
 Ba job `verify`, `integration` và `image` chạy song song. Job `image` biên dịch
-bảy binary trong một lệnh Go trên runner, lưu module/package cache theo revision
+tám binary trong một lệnh Go trên runner, lưu module/package cache theo revision
 và đóng gói bằng target `ci` của Dockerfile. Runtime và PostgreSQL fixture dùng
 cache BuildKit riêng. Lệnh `docker build .` thông thường vẫn biên dịch từ source.
 
@@ -212,6 +212,8 @@ thay đổi. Sửa nguyên nhân rồi chạy lại workflow của `main` hiện
 khôi phục dữ liệu, dùng backup trong thời gian bảo trì. Không tự chạy image cũ
 với schema mới. Backup chứa dữ liệu và `.env` bí mật, không đưa vào Git/artifact;
 chuyển bản sao ra nơi lưu trữ riêng và quản lý thời gian giữ theo nhu cầu.
+Sao lưu định kỳ ra S3 Object Lock (không xóa được khi bị tấn công) xem
+[BACKUP.md](BACKUP.md); `backup.sh` và unit systemd cài thủ công, CD không tự cập nhật.
 
 CD không build trên EC2, không chạy `compose down`, không xóa volumes hay prune
 image. Image/backup cũ được giữ để phục hồi; theo dõi dung lượng ổ đĩa sau các

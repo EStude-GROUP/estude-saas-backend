@@ -216,6 +216,26 @@ services:
       BILLING_PUBLIC_URL: ${BILLING_PUBLIC_URL:-}
       MIGRATION_DATABASE_USER: estude_owner
       MIGRATION_DATABASE_PASSWORD: ${MIGRATION_DATABASE_PASSWORD}
+  # Run only by backup.sh (`compose run backup`); holds no database or
+  # application credentials, only write-once access to the backup bucket.
+  backup:
+    <<: *app
+    profiles: [backup]
+    restart: "no"
+    command: ["/app/backup", "check"]
+    mem_limit: 128m
+    volumes: []
+    environment:
+      GOMEMLIMIT: 96MiB
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-estude-saas/postgres/}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_LOCK_MODE: ${BACKUP_LOCK_MODE:-COMPLIANCE}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
 
 networks:
   saas:
