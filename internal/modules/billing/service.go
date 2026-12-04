@@ -882,34 +882,42 @@ type OperatorOrder struct {
 	Payments []PaymentRecord `json:"payments,omitempty"`
 }
 
-func (s *Service) ListOrders(ctx context.Context, status string, limit, offset int) ([]OperatorOrder, error) {
+// ListOrders returns one page of orders, newest first, and the total number of
+// orders matching the filter so the console can number its pages.
+func (s *Service) ListOrders(ctx context.Context, status string, limit, offset int) ([]OperatorOrder, int64, error) {
 	if status != "" && status != StatusPending && status != StatusPaid && status != StatusCancelled && status != StatusExpired && status != "FAILED" {
-		return nil, saas.ErrInvalid
+		return nil, 0, saas.ErrInvalid
 	}
 	if limit < 1 || limit > 100 || offset < 0 {
-		return nil, saas.ErrInvalid
+		return nil, 0, saas.ErrInvalid
 	}
-	q := s.DB.WithContext(ctx).Select(controlOrderColumns).Order("created_at DESC,id")
-	switch status {
-	case "":
-	case "FAILED":
-		q = q.Where("fulfilment_status='FAILED'")
-	default:
-		q = q.Where("status=?", status)
+	filter := func(q *gorm.DB) *gorm.DB {
+		switch status {
+		case "":
+			return q
+		case "FAILED":
+			return q.Where("fulfilment_status='FAILED'")
+		default:
+			return q.Where("status=?", status)
+		}
+	}
+	var total int64
+	if err := filter(s.DB.WithContext(ctx).Model(&Order{})).Count(&total).Error; err != nil {
+		return nil, 0, err
 	}
 	var orders []Order
-	if err := q.Limit(limit).Offset(offset).Find(&orders).Error; err != nil {
-		return nil, err
+	if err := filter(s.DB.WithContext(ctx).Select(controlOrderColumns)).Order("created_at DESC,id").Limit(limit).Offset(offset).Find(&orders).Error; err != nil {
+		return nil, 0, err
 	}
 	names, err := s.planNames(ctx)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	out := make([]OperatorOrder, 0, len(orders))
 	for _, o := range orders {
 		out = append(out, OperatorOrder{Order: o, PlanCode: names[o.PlanID][0]})
 	}
-	return out, nil
+	return out, total, nil
 }
 
 func (s *Service) OperatorOrder(ctx context.Context, code int64, reconcile bool) (OperatorOrder, error) {

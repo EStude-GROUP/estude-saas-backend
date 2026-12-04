@@ -286,8 +286,13 @@ func (s *Server) billingOperatorRoutes(protected *gin.RouterGroup) {
 			HandleError(c, saas.ErrInvalid)
 			return
 		}
-		orders, err := s.Billing.ListOrders(c.Request.Context(), c.Query("status"), limit, offset)
-		replyResult(c, 200, orders, err)
+		orders, total, err := s.Billing.ListOrders(c.Request.Context(), c.Query("status"), limit, offset)
+		if err != nil {
+			HandleError(c, err)
+			return
+		}
+		c.Header("X-Total-Count", strconv.FormatInt(total, 10))
+		Reply(c, 200, orders)
 	})
 	protected.GET("/billing/orders/:code", func(c *gin.Context) {
 		code, ok := orderCodeParam(c)

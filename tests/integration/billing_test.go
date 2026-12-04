@@ -1149,8 +1149,11 @@ func TestBillingPayOS(t *testing.T) {
 			t.Fatalf("expected FAILED with a reason, got %+v", r)
 		}
 		var failedList []billing.OperatorOrder
-		failedList, err := ctlSvc.ListOrders(ctx, "FAILED", 20, 0)
+		failedList, failedTotal, err := ctlSvc.ListOrders(ctx, "FAILED", 20, 0)
 		must(t, err)
+		if failedTotal < int64(len(failedList)) || failedTotal < 1 {
+			t.Fatalf("total %d does not cover listed failed orders %d", failedTotal, len(failedList))
+		}
 		found := false
 		for _, o := range failedList {
 			found = found || o.OrderCode == created.OrderCode
