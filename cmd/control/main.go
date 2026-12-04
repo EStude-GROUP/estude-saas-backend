@@ -14,6 +14,7 @@ import (
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/billing"
 	"github.com/EStude-IUH/estude-backend/internal/modules/control"
+	"github.com/EStude-IUH/estude-backend/internal/platform/backup"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/database"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
@@ -56,7 +57,11 @@ func run() error {
 		return err
 	}
 	billingService.LookupSecret = cfg.PlatformJWTSecret
-	app := &httpapi.Server{Billing: billingService, Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
+	backups, err := backup.NewInventoryFromEnv()
+	if err != nil {
+		return err
+	}
+	app := &httpapi.Server{Billing: billingService, Backups: backups, Config: cfg, DB: db, Redis: cache, Control: &control.Service{DB: db, Inspector: inspector, Secret: cfg.PlatformJWTSecret, Issuer: cfg.JWTIssuer, DefaultBaseDomain: cfg.BaseDomain}}
 	address := os.Getenv("CONTROL_HTTP_ADDR")
 	if address == "" {
 		address = ":8092"

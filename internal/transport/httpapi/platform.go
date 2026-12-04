@@ -172,6 +172,7 @@ func (s *Server) platformRoutes(r *gin.Engine) {
 	})
 	s.consoleRoutes(protected)
 	s.billingRevenueRoute(protected)
+	s.backupRoutes(protected)
 	s.contractOperatorRoutes(protected)
 	if s.Billing != nil {
 		s.billingOperatorRoutes(protected)

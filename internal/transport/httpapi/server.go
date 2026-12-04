@@ -37,6 +37,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/studycoach"
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
 	"github.com/EStude-IUH/estude-backend/internal/platform/aiqueue"
+	"github.com/EStude-IUH/estude-backend/internal/platform/backup"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
 	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
 	"github.com/EStude-IUH/estude-backend/internal/platform/security"
@@ -60,6 +61,7 @@ type Server struct {
 	Identity       *identity.Service
 	Control        *control.Service
 	Billing        *billing.Service
+	Backups        *backup.Inventory
 	Storage        *storage.Service
 	Academic       *academic.Service
 	Content        *content.Service

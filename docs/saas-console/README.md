@@ -74,6 +74,7 @@ Base: `/api/platform/v1`, chỉ đúng `PLATFORM_HOST`.
 | POST | /refresh-token | Xoay vòng refresh cookie, cấp access token mới; bắt buộc Origin cùng host |
 | GET | /me | Khôi phục phiên |
 | GET | /overview | Tổng hợp trạng thái |
+| GET | /backups | Trạng thái sao lưu S3 Object Lock, chỉ xem (xem [BACKUP.md](../../deploy/ec2/BACKUP.md#5-tab-sao-lưu-trong-saas-admin)) |
 | GET | /tenants?q=&status=&limit=20&offset=0 | Danh sách array, header X-Total-Count |
 | POST | /tenants | 202 và yêu cầu tạo trường |
 | GET | /provision-requests | Trạng thái 100 yêu cầu gần nhất |

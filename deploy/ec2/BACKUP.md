@@ -180,6 +180,50 @@ Muốn khôi phục **một trường**, restore vào database tạm rồi chọ
 Diễn tập khôi phục ít nhất mỗi quý trên server thử nghiệm; một bản backup chưa
 từng restore thử chưa được coi là dùng được.
 
+## 5. Tab "Sao lưu" trong SaaS Admin
+
+Tab **Sao lưu** chỉ để xem: bucket có bật Object Lock/versioning không, bản dữ liệu
+gần nhất, 30 bản mới nhất cùng chế độ khóa và ngày hết hạn. Tab cảnh báo khi không
+có bản **đã khóa** nào trong 26 giờ (timer ngừng chạy). Không có nút tải, khôi phục
+hay xóa; các thao tác đó làm trên server theo mục 4.
+
+Control API dùng **IAM user thứ hai chỉ đọc** (ví dụ `estude-saas-backup-reader`),
+không dùng key ghi của `backup.sh`. User này liệt kê được object và đọc retention
+nhưng **không tải được** nội dung, nên lộ phiên quản trị cũng không lộ dữ liệu. Thay `BUCKET`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListBackups",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:ListBucketVersions", "s3:GetBucketObjectLockConfiguration", "s3:GetBucketVersioning"],
+      "Resource": "arn:aws:s3:::BUCKET"
+    },
+    {
+      "Sid": "ReadRetentionOnly",
+      "Effect": "Allow",
+      "Action": ["s3:GetObjectRetention"],
+      "Resource": "arn:aws:s3:::BUCKET/estude-saas/postgres/*"
+    }
+  ]
+}
+```
+
+Thêm vào `.env` trên EC2 rồi khởi động lại control (`docker compose up -d --no-deps control`):
+
+```dotenv
+BACKUP_READER_ACCESS_KEY=<access key IAM reader>
+BACKUP_READER_SECRET_KEY=<secret key IAM reader>
+```
+
+Control dùng chung `BACKUP_S3_REGION/BUCKET/PREFIX` với `backup.sh` nhưng không bao
+giờ nhận `BACKUP_S3_SECRET_KEY` hay `BACKUP_ENCRYPTION_KEY` (nếu có, control từ chối
+khởi động). Thiếu key reader thì tab báo "Chưa kết nối kho sao lưu", control vẫn chạy.
+Tab liệt kê theo **phiên bản**: nếu một key bị ghi đè, bản khóa cũ vẫn hiện và chỉ
+bản có khóa còn hạn được tính là bản khôi phục.
+
 ## Giới hạn
 
 - Chỉ sao lưu PostgreSQL. File tài liệu/ảnh của trường nằm ở bucket `STORAGE_*`
