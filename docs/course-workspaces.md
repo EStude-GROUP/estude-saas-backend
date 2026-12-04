@@ -128,3 +128,15 @@ Quyền: ADMIN có `academic.create`, `classes.create`, `classes.assign`. Mỗi 
 - `GET /year-promotions`, `DELETE /year-promotions/:id` (chỉ lịch đang chờ).
 
 Tiến trình `scheduler` kiểm tra mỗi 30 giây và chạy lịch đến hạn trong một transaction: tạo năm học (trạng thái sắp diễn ra) và hai học kỳ, hoặc dùng năm cùng tên đã chuẩn bị sẵn; tạo lớp ở khối kế tiếp theo thứ tự trong danh mục (`10A1` → `11A1`); xếp mọi học sinh đang hoạt động vào lớp mới. Không xét điểm, không có lưu ban. Khối cuối không được xếp lớp; lớp chưa gán khối hoặc ngừng hoạt động bị bỏ qua và được báo lại. Dữ liệu năm cũ giữ nguyên. Không tự tạo môn học, không phân công chủ nhiệm, không kích hoạt năm mới, không tạo lớp đầu cấp. Lỗi nghiệp vụ đánh dấu lịch `FAILED` kèm lý do; lỗi hạ tầng giữ lịch để chạy lại. Deploy backend gồm cả `scheduler` trước frontend.
+
+## Công cụ quản trị: hàng loạt, Excel, nhật ký, số tiết, khôi phục
+
+Chỉ tài khoản ADMIN. Không cần migration mới.
+
+- `POST /users/bulk`: `{ids, action: "status"|"password", status?, newPassword?, confirmNewPassword?}`, tối đa 100 tài khoản. Từng tài khoản được xử lý và ghi nhật ký như thao tác đơn lẻ; tài khoản bị từ chối trả về trong `errors`.
+- `GET /classes/import-template`, `POST /classes/import` (`file`, `academicYearId`): trang `LOP` và `HOC_SINH`. Lớp đã có được giữ nguyên (chỉ gán chủ nhiệm nếu chưa có); import lại cùng tệp không tạo trùng.
+- `GET /course-offerings/teacher-import-template`, `POST /course-offerings/import-teachers` (`file`, `termId`): trang `PHAN_CONG`, chỉ cho môn đã tạo; mỗi dòng áp dụng trọn vẹn hoặc không.
+- `GET /classes/export` (`academicYearId`, `gradeLevelId`), `GET /course-offerings/export` (cùng bộ lọc với `/course-offerings/page`).
+- `GET /activity-log` (`source`, `search`, `from`, `to`, `offset`, `limit`≤200): gộp các bảng audit, quyền `system_settings.read`.
+- `GET /teacher-loads?termId`: số môn, lớp và tổng tiết **cả năm** theo cấu hình sổ điểm; môn chưa có sổ điểm đếm ở `coursesWithoutPeriods`. Giao diện ước tính tiết học kỳ bằng một nửa.
+- `GET /academic-trash`, `POST /academic-years|terms|classes/:id/restore`: năm học và học kỳ trở lại trạng thái sắp diễn ra; khôi phục năm kèm các học kỳ bị xóa cùng lúc.

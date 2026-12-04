@@ -405,6 +405,7 @@ func (s *Server) Router() *gin.Engine {
 	}
 	s.billingTenantRoutes(protected)
 	s.academicRoutes(protected)
+	s.adminToolRoutes(protected)
 	if s.Content == nil {
 		s.Content = &content.Service{Store: s.Tenants, Storage: s.Storage}
 	}

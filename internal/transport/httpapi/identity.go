@@ -37,6 +37,14 @@ func (s *Server) identityRoutes(api, protected *gin.RouterGroup) {
 	protected.POST("/users/import", Require("accounts.import"), s.importUsers)
 	protected.GET("/users/export", Require("accounts.export"), s.exportUsers)
 	protected.POST("/users", Require("accounts.create"), s.createUser)
+	protected.POST("/users/bulk", RequireAny("accounts.status", "accounts.reset_password"), func(c *gin.Context) {
+		var in identity.BulkAccountInput
+		if !Decode(c, &in) {
+			return
+		}
+		out, err := s.Identity.BulkAccounts(c.Request.Context(), resolved(c).Tenant, principal(c), in)
+		replyResult(c, 200, out, err)
+	})
 	protected.GET("/users", Require("accounts.read"), s.listUsers)
 	protected.GET("/users/:id", Require("accounts.read"), s.getUser)
 	protected.POST("/users/:id/password", Require("accounts.reset_password"), func(c *gin.Context) {

@@ -67,6 +67,7 @@ func TestCourseAdministration(t *testing.T) {
 		return err
 	}))
 	router := (&httpapi.Server{Config: cfg, DB: runtime, Redis: cache, Tenants: store, Identity: ids, Academic: ac, Gradebook: &gradebook.Service{Store: store}}).Router()
+	requests := 0
 	send := func(method, path, contentType string, body []byte, want int, target any) {
 		t.Helper()
 		req := httptest.NewRequest(method, "http://admin-"+tenant.Slug+".localhost/api/v1"+path, bytes.NewReader(body))
@@ -74,6 +75,9 @@ func TestCourseAdministration(t *testing.T) {
 			req.Header.Set("Content-Type", contentType)
 		}
 		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
+		// Stay under the per-address API rate limit.
+		requests++
+		req.RemoteAddr = fmt.Sprintf("192.0.2.%d:1000", requests/100+1)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 		if rec.Code != want {
@@ -573,6 +577,7 @@ func TestCourseAdministration(t *testing.T) {
 	}
 
 	checkYearPromotion(t, ctx, call, store, ac, tenant, admin, year)
+	checkAdminTools(t, ctx, call, send, store, ac, tenant, admin, year)
 }
 
 // The scheduled promotion previews without changes, runs once when due and
@@ -719,5 +724,197 @@ func checkYearPromotion(t *testing.T, ctx context.Context, call func(string, str
 	}
 	if count("class_student_enrollments", "student_id=? AND class_id=? AND left_at IS NULL", students["10P1"], prepared.ID) != 1 {
 		t.Fatal("student did not join the prepared class")
+	}
+}
+
+// Bulk account changes, Excel import and export, activity log, teacher load and
+// restoring soft-deleted academic records.
+func checkAdminTools(t *testing.T, ctx context.Context, call func(string, string, any, int, any), send func(string, string, string, []byte, int, any), store *tenancy.Store, ac *academic.Service, tenant tenancy.Tenant, admin identity.Principal, year academic.Year) {
+	t.Helper()
+	count := func(table, where string, args ...any) int64 {
+		t.Helper()
+		var n int64
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Table(table).Where(where, args...).Count(&n).Error }))
+		return n
+	}
+	account := func(name, role string) identity.User {
+		t.Helper()
+		var out identity.User
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var err error
+			out, err = identity.CreateUser(tx, "Tool "+name, name, password, role)
+			return err
+		}))
+		return out
+	}
+	one, two := account("tool-s1", "STUDENT"), account("tool-s2", "STUDENT")
+	main1, main2, co := account("tool-gv1", "TEACHER"), account("tool-gv2", "TEACHER"), account("tool-gv3", "TEACHER")
+
+	var bulk identity.BulkAccountResult
+	call("POST", "/users/bulk", map[string]any{"action": "status", "status": "LOCKED", "ids": []uuid.UUID{one.ID, two.ID, admin.User.ID}}, 200, &bulk)
+	if bulk.ChangedCount != 2 || len(bulk.Errors) != 1 || count("users", "id IN ? AND status='LOCKED'", []uuid.UUID{one.ID, two.ID}) != 2 {
+		t.Fatalf("bulk lock must skip the own account: %+v", bulk)
+	}
+	call("POST", "/users/bulk", map[string]any{"action": "status", "status": "ACTIVE", "ids": []uuid.UUID{one.ID, two.ID}}, 200, &bulk)
+	call("POST", "/users/bulk", map[string]any{"action": "password", "newPassword": "Temp!Pass2026x", "confirmNewPassword": "Temp!Pass2026x", "ids": []uuid.UUID{one.ID, two.ID}}, 200, &bulk)
+	if bulk.ChangedCount != 2 || count("users", "id IN ? AND password_reset_required", []uuid.UUID{one.ID, two.ID}) != 2 {
+		t.Fatalf("bulk reset failed: %+v", bulk)
+	}
+	call("POST", "/users/bulk", map[string]any{"action": "status", "status": "ACTIVE", "ids": []uuid.UUID{}}, 400, nil)
+
+	workbook := func(sheets map[string][][]string) []byte {
+		t.Helper()
+		book := excelize.NewFile()
+		defer book.Close()
+		for name, rows := range sheets {
+			_, err := book.NewSheet(name)
+			must(t, err)
+			for r, values := range rows {
+				for c, v := range values {
+					cell, _ := excelize.CoordinatesToCellName(c+1, r+1)
+					must(t, book.SetCellStr(name, cell, v))
+				}
+			}
+		}
+		b, err := book.WriteToBuffer()
+		must(t, err)
+		return b.Bytes()
+	}
+	upload := func(path, field, value string, data []byte, target any) {
+		t.Helper()
+		var body bytes.Buffer
+		w := multipart.NewWriter(&body)
+		must(t, w.WriteField(field, value))
+		part, err := w.CreateFormFile("file", "data.xlsx")
+		must(t, err)
+		_, err = part.Write(data)
+		must(t, err)
+		must(t, w.Close())
+		send("POST", path, w.FormDataContentType(), body.Bytes(), 200, target)
+	}
+	classFile := workbook(map[string][][]string{
+		"LOP":      {{"CLASS_CODE", "CLASS_NAME", "GRADE_LEVEL", "HOMEROOM_TEACHER"}, {"IMP1", "Lớp nhập 1", "10", "tool-gv1"}, {"IMP2", "Lớp nhập 2", "Khối 99", ""}},
+		"HOC_SINH": {{"CLASS_CODE", "STUDENT_ACCOUNT"}, {"IMP1", "tool-s1"}, {"IMP1", "tool-s2"}, {"IMP1", "nobody"}},
+	})
+	var imported academic.ClassImportResult
+	upload("/classes/import", "academicYearId", year.ID.String(), classFile, &imported)
+	if imported.CreatedCount != 1 || imported.StudentsAddedCount != 2 || len(imported.Errors) != 2 {
+		t.Fatalf("class import is incorrect: %+v", imported)
+	}
+	upload("/classes/import", "academicYearId", year.ID.String(), classFile, &imported)
+	if imported.CreatedCount != 0 || imported.ExistingCount != 1 || imported.StudentsAddedCount != 0 || imported.StudentsSkippedCount != 2 {
+		t.Fatalf("importing again must change nothing: %+v", imported)
+	}
+	var class academic.Class
+	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Where("code='IMP1'").Take(&class).Error }))
+	if class.GradeLevelID == nil || count("class_teacher_assignments", "class_id=? AND teacher_id=? AND ended_at IS NULL", class.ID, main1.ID) != 1 {
+		t.Fatal("imported class must have its grade level and homeroom teacher")
+	}
+
+	var subjects []academic.Subject
+	call("GET", "/subjects", nil, 200, &subjects)
+	terms, err := ac.Terms(ctx, tenant, admin, &year.ID)
+	must(t, err)
+	term := terms[1]
+	course, err := ac.CreateCourse(ctx, tenant, admin, academic.CourseInput{TermID: term.ID, PrimaryClassID: class.ID, SubjectID: subjects[0].ID, EnrollmentMode: "CLASS_ROSTER"})
+	must(t, err)
+	assign := func(primary, others string) academic.TeacherImportResult {
+		t.Helper()
+		var out academic.TeacherImportResult
+		upload("/course-offerings/import-teachers", "termId", term.ID.String(), workbook(map[string][][]string{"PHAN_CONG": {{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS"}, {"IMP1", subjects[0].Code, primary, others}}}), &out)
+		return out
+	}
+	active := func(teacher uuid.UUID, role string) int64 {
+		return count("course_teacher_assignments", "course_offering_id=? AND teacher_id=? AND role=? AND effective_to IS NULL", course.ID, teacher, role)
+	}
+	if r := assign("tool-gv1", "tool-gv3"); r.AssignedCount != 1 || active(main1.ID, "PRIMARY_TEACHER") != 1 || active(co.ID, "CO_TEACHER") != 1 {
+		t.Fatalf("teacher import is incorrect: %+v", r)
+	}
+	if r := assign("tool-gv1", "tool-gv3"); r.SkippedCount != 1 || r.AssignedCount != 0 {
+		t.Fatalf("unchanged rows must be skipped: %+v", r)
+	}
+	if r := assign("tool-gv2", "nobody"); len(r.Errors) != 1 || active(main1.ID, "PRIMARY_TEACHER") != 1 || active(main2.ID, "PRIMARY_TEACHER") != 0 {
+		t.Fatalf("a wrong row must change nothing: %+v", r)
+	}
+	if r := assign("tool-gv2", ""); r.AssignedCount != 1 || active(main2.ID, "PRIMARY_TEACHER") != 1 || active(main1.ID, "PRIMARY_TEACHER") != 0 {
+		t.Fatalf("primary teacher must be replaced: %+v", r)
+	}
+
+	var loads []academic.TeacherLoad
+	call("GET", "/teacher-loads?termId="+term.ID.String(), nil, 200, &loads)
+	found := map[uuid.UUID]academic.TeacherLoad{}
+	for _, l := range loads {
+		found[l.TeacherID] = l
+	}
+	if found[main2.ID].PrimaryCourses != 1 || found[co.ID].CoCourses != 1 || found[main2.ID].Classes != 1 || found[main2.ID].CoursesWithoutPeriods != 1 || found[main1.ID].PrimaryCourses != 0 {
+		t.Fatalf("teacher load is incorrect: %+v", found)
+	}
+
+	for _, build := range []func() ([]byte, error){academic.ClassTemplate, academic.TeacherAssignmentTemplate, func() ([]byte, error) {
+		return ac.ExportCourses(ctx, tenant, admin, academic.CourseFilter{TermID: &term.ID})
+	}} {
+		data, err := build()
+		must(t, err)
+		if len(data) == 0 {
+			t.Fatal("empty workbook")
+		}
+	}
+	exported, err := ac.ExportClasses(ctx, tenant, admin, &year.ID, nil)
+	must(t, err)
+	book, err := excelize.OpenReader(bytes.NewReader(exported))
+	must(t, err)
+	defer book.Close()
+	rows, err := book.GetRows("LOP")
+	must(t, err)
+	if !strings.Contains(fmt.Sprint(rows), "IMP1") || !strings.Contains(fmt.Sprint(rows), "tool-gv1") {
+		t.Fatalf("export is missing data: %v", rows)
+	}
+
+	var log academic.ActivityPage
+	call("GET", "/activity-log?limit=5", nil, 200, &log)
+	if log.Total == 0 || len(log.Items) != 5 || log.Items[0].ActorName == "" {
+		t.Fatalf("activity log is empty: %+v", log)
+	}
+	for _, source := range []string{"ACADEMIC", "ACCOUNT", "COURSE", "PERMISSION", "GRADE", "PARENT_LINK", "ATTENDANCE"} {
+		_, err := ac.ActivityLog(ctx, tenant, admin, academic.ActivityFilter{Source: source, From: "2020-01-01", To: "2100-01-01", Search: "a"})
+		must(t, err)
+	}
+	call("GET", "/activity-log?source=ACCOUNT&search=tool-s1", nil, 200, &log)
+	if log.Total < 2 || log.Items[0].Source != "ACCOUNT" || !strings.Contains(log.Items[0].Target, "tool-s1") {
+		t.Fatalf("activity search is incorrect: %+v", log)
+	}
+	call("GET", "/activity-log?source=nope", nil, 400, nil)
+
+	// Restore a class, then a whole year with its two terms.
+	empty, err := ac.SaveClass(ctx, tenant, admin, uuid.Nil, academic.ClassInput{AcademicYearID: &year.ID, Code: ptr("TRASH1"), Name: ptr("Trash class")}, false)
+	must(t, err)
+	_, err = ac.SaveClass(ctx, tenant, admin, empty.ID, academic.ClassInput{}, true)
+	must(t, err)
+	old, err := ac.SaveYear(ctx, tenant, admin, uuid.Nil, academic.YearInput{Name: ptr("Năm đã xóa"), StartsAt: ptr("2010-08-01"), EndsAt: ptr("2011-05-31"), Terms: []academic.Dates{{StartsAt: "2010-08-01", EndsAt: "2010-12-31"}, {StartsAt: "2011-01-01", EndsAt: "2011-05-31"}}}, false)
+	must(t, err)
+	_, err = ac.SaveYear(ctx, tenant, admin, old.ID, academic.YearInput{}, true)
+	must(t, err)
+	var trash []academic.TrashItem
+	call("GET", "/academic-trash", nil, 200, &trash)
+	kinds := map[uuid.UUID]string{}
+	for _, item := range trash {
+		kinds[item.ID] = item.Kind
+	}
+	if kinds[empty.ID] != "class" || kinds[old.ID] != "year" {
+		t.Fatalf("trash is incorrect: %+v", trash)
+	}
+	call("POST", "/classes/"+empty.ID.String()+"/restore", nil, 200, nil)
+	call("POST", "/classes/"+empty.ID.String()+"/restore", nil, 409, nil)
+	call("POST", "/academic-years/"+old.ID.String()+"/restore", nil, 200, nil)
+	if count("school_classes", "id=? AND deleted_at IS NULL AND is_active", empty.ID) != 1 || count("academic_years", "id=? AND deleted_at IS NULL AND status='UPCOMING'", old.ID) != 1 || count("terms", "academic_year_id=? AND deleted_at IS NULL AND status='UPCOMING'", old.ID) != 2 {
+		t.Fatal("restore did not bring the records back")
+	}
+	restored, err := ac.Terms(ctx, tenant, admin, &old.ID)
+	must(t, err)
+	_, err = ac.SaveTerm(ctx, tenant, admin, restored[1].ID, academic.TermInput{}, true)
+	must(t, err)
+	call("POST", "/terms/"+restored[1].ID.String()+"/restore", nil, 200, nil)
+	if count("terms", "id=? AND deleted_at IS NULL", restored[1].ID) != 1 {
+		t.Fatal("term was not restored")
 	}
 }

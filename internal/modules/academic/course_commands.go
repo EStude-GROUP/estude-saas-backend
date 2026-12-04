@@ -130,7 +130,7 @@ func (s *Service) createCourseTx(tx *gorm.DB, actor identity.Principal, in Cours
 		if in.DisplayNameOverride != nil {
 			v := strings.TrimSpace(*in.DisplayNameOverride)
 			if len([]rune(v)) > 120 {
-				return invalid("Tên lớp môn học tối đa 120 ký tự")
+				return invalid("Tên môn học theo lớp tối đa 120 ký tự")
 			}
 			in.DisplayNameOverride = nil
 			if v != "" {
@@ -142,14 +142,14 @@ func (s *Service) createCourseTx(tx *gorm.DB, actor identity.Principal, in Cours
 			return err
 		}
 		if term.Status != "ACTIVE" && term.Status != "UPCOMING" {
-			return conflict("Không tạo lớp môn học trong học kỳ đã kết thúc hoặc khóa")
+			return conflict("Không tạo môn học theo lớp trong học kỳ đã kết thúc hoặc khóa")
 		}
 		var count int64
 		if err = tx.Model(&Course{}).Where("term_id=? AND primary_class_id=? AND subject_id=? AND section_key=?", term.ID, c.ID, in.SubjectID, in.SectionKey).Count(&count).Error; err != nil {
 			return err
 		}
 		if count > 0 {
-			return conflict("Lớp môn học/nhóm này đã tồn tại trong học kỳ")
+			return conflict("Môn học theo lớp/nhóm này đã tồn tại trong học kỳ")
 		}
 		row := Course{Record: nowRecord(), AcademicYearID: c.AcademicYearID, TermID: term.ID, PrimaryClassID: c.ID, SubjectID: in.SubjectID, SectionKey: in.SectionKey, EnrollmentMode: in.EnrollmentMode, DisplayNameOverride: in.DisplayNameOverride, Status: "DRAFT", Revision: 1, CreatedByID: actor.User.ID}
 		if err = tx.Create(&row).Error; err != nil {
@@ -190,20 +190,20 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 			return err
 		}
 		if row.Status == "ARCHIVED" {
-			return conflict("Lớp môn học đã lưu trữ, chỉ được xem")
+			return conflict("Môn học theo lớp đã lưu trữ, chỉ được xem")
 		}
 		at := nowUTC()
 		var err error
 		switch action {
 		case "update":
 			if row.Status != "DRAFT" {
-				return conflict("Chỉ sửa tên lớp môn học khi còn bản nháp")
+				return conflict("Chỉ sửa tên môn học theo lớp khi còn bản nháp")
 			}
 			var title *string
 			if in.DisplayNameOverride != nil {
 				v := strings.TrimSpace(*in.DisplayNameOverride)
 				if len([]rune(v)) > 120 {
-					return invalid("Tên lớp môn học tối đa 120 ký tự")
+					return invalid("Tên môn học theo lớp tối đa 120 ký tự")
 				}
 				if v != "" {
 					title = &v
@@ -213,87 +213,7 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 			row.DisplayNameOverride = title
 			err = courseAuditTx(tx, actor, id, "UPDATED", "", map[string]any{"displayNameOverride": before}, map[string]any{"displayNameOverride": title})
 		case "teacher", "primary", "endTeacher":
-			teacher := in.TeacherID
-			if action == "endTeacher" {
-				teacher = member
-			}
-			if teacher == uuid.Nil {
-				return invalid("Cần chọn giáo viên")
-			}
-			var rows []CourseTeacher
-			if err = tx.Where("course_offering_id=? AND effective_to IS NULL", id).Find(&rows).Error; err != nil {
-				return err
-			}
-			var current, primary *CourseTeacher
-			for i := range rows {
-				if rows[i].TeacherID == teacher {
-					current = &rows[i]
-				}
-				if rows[i].Role == "PRIMARY_TEACHER" {
-					primary = &rows[i]
-				}
-			}
-			if action == "endTeacher" {
-				if current == nil {
-					return gorm.ErrRecordNotFound
-				}
-				if row.Status == "OPEN" && current.Role == "PRIMARY_TEACHER" {
-					return conflict("Phải thay giáo viên chính trước khi kết thúc phân công")
-				}
-				if err = endCourseTeacherTx(tx, *current, actor.User.ID, at); err != nil {
-					return err
-				}
-				before := *current
-				current.EffectiveTo = &at
-				current.EndedByID = &actor.User.ID
-				current.UpdatedAt = at
-				out = current
-				err = courseAuditTx(tx, actor, id, "TEACHER_ENDED", "", before, current)
-			} else {
-				if err = assignableSubjectTx(tx, row.SubjectID); err != nil {
-					return err
-				}
-				if _, err = requireUser(tx, teacher, "TEACHER", true); err != nil {
-					return err
-				}
-				role := in.Role
-				if action == "primary" {
-					role = "PRIMARY_TEACHER"
-				}
-				if role != "PRIMARY_TEACHER" && role != "CO_TEACHER" {
-					return invalid("Vai trò giáo viên không hợp lệ")
-				}
-				if action == "teacher" {
-					if current != nil {
-						return conflict("Giáo viên đã được phân công vào lớp môn học")
-					}
-					if role == "PRIMARY_TEACHER" && primary != nil {
-						return conflict("Đã có giáo viên chính; hãy dùng thao tác thay thế")
-					}
-				} else {
-					if primary != nil && primary.TeacherID == teacher {
-						out = *primary
-						return nil
-					}
-					for _, old := range []*CourseTeacher{primary, current} {
-						if old != nil {
-							if err = endCourseTeacherTx(tx, *old, actor.User.ID, at); err != nil {
-								return err
-							}
-						}
-					}
-				}
-				next := CourseTeacher{Record: nowRecord(), CourseOfferingID: id, TeacherID: teacher, Role: role, EffectiveFrom: at, AssignedByID: actor.User.ID}
-				if err = tx.Create(&next).Error; err != nil {
-					return err
-				}
-				out = next
-				verb := "TEACHER_ASSIGNED"
-				if action == "primary" {
-					verb = "PRIMARY_REPLACED"
-				}
-				err = courseAuditTx(tx, actor, id, verb, "", primary, next)
-			}
+			out, err = courseTeacherTx(tx, actor, row, member, action, in, at)
 		case "enroll", "withdraw":
 			student := in.StudentID
 			if action == "withdraw" {
@@ -303,7 +223,7 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 				return invalid("Cần chọn học sinh")
 			}
 			if row.Status != "DRAFT" && row.Status != "OPEN" {
-				return conflict("Lớp môn học đã đóng, không thay đổi ghi danh")
+				return conflict("Môn học đã kết thúc, không thay đổi ghi danh")
 			}
 			if row.EnrollmentMode != "MANUAL" {
 				return conflict("Danh sách cả lớp được đồng bộ từ lớp học")
@@ -332,7 +252,7 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 				}
 				var source Enrollment
 				if err = tx.Where("class_id=? AND student_id=? AND is_active AND left_at IS NULL", row.PrimaryClassID, student).Take(&source).Error; err != nil {
-					return invalid("Học sinh phải đang thuộc lớp của lớp môn học")
+					return invalid("Học sinh phải đang thuộc lớp của môn học này")
 				}
 				if current.ID != uuid.Nil {
 					out = current
@@ -361,6 +281,99 @@ func (s *Service) ChangeCourse(ctx context.Context, t tenancy.Tenant, p identity
 		}
 		return err
 	})
+	return out, err
+}
+
+// courseTeacherTx assigns, replaces or ends a teacher of one course. The
+// caller bumps the course revision.
+func courseTeacherTx(tx *gorm.DB, actor identity.Principal, row Course, member uuid.UUID, action string, in CourseChange, at time.Time) (any, error) {
+	var out any
+	id := row.ID
+	err := func() error {
+		var err error
+		teacher := in.TeacherID
+		if action == "endTeacher" {
+			teacher = member
+		}
+		if teacher == uuid.Nil {
+			return invalid("Cần chọn giáo viên")
+		}
+		var rows []CourseTeacher
+		if err = tx.Where("course_offering_id=? AND effective_to IS NULL", id).Find(&rows).Error; err != nil {
+			return err
+		}
+		var current, primary *CourseTeacher
+		for i := range rows {
+			if rows[i].TeacherID == teacher {
+				current = &rows[i]
+			}
+			if rows[i].Role == "PRIMARY_TEACHER" {
+				primary = &rows[i]
+			}
+		}
+		if action == "endTeacher" {
+			if current == nil {
+				return gorm.ErrRecordNotFound
+			}
+			if row.Status == "OPEN" && current.Role == "PRIMARY_TEACHER" {
+				return conflict("Phải thay giáo viên chính trước khi kết thúc phân công")
+			}
+			if err = endCourseTeacherTx(tx, *current, actor.User.ID, at); err != nil {
+				return err
+			}
+			before := *current
+			current.EffectiveTo = &at
+			current.EndedByID = &actor.User.ID
+			current.UpdatedAt = at
+			out = current
+			err = courseAuditTx(tx, actor, id, "TEACHER_ENDED", "", before, current)
+		} else {
+			if err = assignableSubjectTx(tx, row.SubjectID); err != nil {
+				return err
+			}
+			if _, err = requireUser(tx, teacher, "TEACHER", true); err != nil {
+				return err
+			}
+			role := in.Role
+			if action == "primary" {
+				role = "PRIMARY_TEACHER"
+			}
+			if role != "PRIMARY_TEACHER" && role != "CO_TEACHER" {
+				return invalid("Vai trò giáo viên không hợp lệ")
+			}
+			if action == "teacher" {
+				if current != nil {
+					return conflict("Giáo viên đã được phân công vào môn học theo lớp")
+				}
+				if role == "PRIMARY_TEACHER" && primary != nil {
+					return conflict("Đã có giáo viên chính; hãy dùng thao tác thay thế")
+				}
+			} else {
+				if primary != nil && primary.TeacherID == teacher {
+					out = *primary
+					return nil
+				}
+				for _, old := range []*CourseTeacher{primary, current} {
+					if old != nil {
+						if err = endCourseTeacherTx(tx, *old, actor.User.ID, at); err != nil {
+							return err
+						}
+					}
+				}
+			}
+			next := CourseTeacher{Record: nowRecord(), CourseOfferingID: id, TeacherID: teacher, Role: role, EffectiveFrom: at, AssignedByID: actor.User.ID}
+			if err = tx.Create(&next).Error; err != nil {
+				return err
+			}
+			out = next
+			verb := "TEACHER_ASSIGNED"
+			if action == "primary" {
+				verb = "PRIMARY_REPLACED"
+			}
+			err = courseAuditTx(tx, actor, id, verb, "", primary, next)
+		}
+		return err
+	}()
 	return out, err
 }
 

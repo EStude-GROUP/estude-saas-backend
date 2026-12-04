@@ -104,8 +104,8 @@ func (s *Service) Dashboard(ctx context.Context, t tenancy.Tenant, p identity.Pr
 				}
 				coverage = append(coverage, map[string]any{"id": cl.ID, "code": cl.Code, "name": cl.Name, "students": n, "assignments": a})
 			}
-			metric("students", "Học viên", students, fmt.Sprintf("%d tài khoản đang hoạt động", activeStudents), "brand")
-			metric("teachers", "Giảng viên", teachers, fmt.Sprintf("%d tài khoản đang hoạt động", activeTeachers), "cyan")
+			metric("students", "Học sinh", students, fmt.Sprintf("%d tài khoản đang hoạt động", activeStudents), "brand")
+			metric("teachers", "Giáo viên", teachers, fmt.Sprintf("%d tài khoản đang hoạt động", activeTeachers), "cyan")
 			metric("classes", "Lớp đang mở", len(scope.Classes), fmt.Sprintf("%d lớp chưa phân công bộ môn", unassigned), "violet")
 			metric("subjects", "Môn học", len(scope.Subjects), fmt.Sprintf("%d môn chưa cấu hình thành phần điểm", missing), "emerald")
 			warn("pending-accounts", "Tài khoản chờ kích hoạt", "Kiểm tra trước khi cấp quyền truy cập.", pending, "/admin/accounts")
@@ -198,7 +198,7 @@ func (s *Service) Dashboard(ctx context.Context, t tenancy.Tenant, p identity.Pr
 				}
 			}
 			metric("classes", "Lớp phụ trách", len(classes), fmt.Sprintf("%d phân công bộ môn", len(scope.Assignments)), "brand")
-			metric("students", "Học viên", len(students), "Học sinh hiện đang thuộc lớp được phân công", "cyan")
+			metric("students", "Học sinh", len(students), "Học sinh hiện đang thuộc lớp được phân công", "cyan")
 			metric("questions", "Câu hỏi", questions, "Ngân hàng câu hỏi của bạn", "violet")
 			metric("exams", "Bài kiểm tra", published, fmt.Sprintf("%d lượt bài đã nộp", xs.Submitted), "emerald")
 			warn("draft-exams", "Bài kiểm tra chưa công bố", "Hoàn thiện nội dung và lịch mở.", drafts, "/teacher/exams")

@@ -118,6 +118,7 @@ func (s *Server) academicRoutes(protected *gin.RouterGroup) {
 	protected.DELETE("/users/:id/children/:studentId", Require("parent_links.delete"), s.linkChange("REVOKED"))
 	protected.GET("/course-offerings", Require("course_offerings.read"), s.courses("list"))
 	protected.GET("/course-offerings/readiness", Require("course_offerings.read"), s.courses("readiness"))
+	protected.GET("/course-offerings/export", Require("course_offerings.read"), s.exportCourses)
 	protected.GET("/course-offerings/page", Require("course_offerings.read"), s.coursePage)
 	protected.GET("/course-offerings/import-template", Require("course_offerings.create"), func(c *gin.Context) {
 		data, e := academic.CourseTemplate()
@@ -530,14 +531,14 @@ func (s *Server) courseWrite(kind, permission string) gin.HandlerFunc {
 	}
 }
 
-func (s *Server) coursePage(c *gin.Context) {
+func courseFilter(c *gin.Context) (academic.CourseFilter, bool) {
 	f := academic.CourseFilter{Status: c.Query("status"), Search: c.Query("search"), Cancelled: c.Query("cancelled") == "true", NoPrimary: c.Query("noPrimaryTeacher") == "true"}
 	for name, target := range map[string]**uuid.UUID{"academicYearId": &f.AcademicYearID, "termId": &f.TermID, "classId": &f.ClassID, "subjectId": &f.SubjectID, "teacherId": &f.TeacherID, "gradeLevelId": &f.GradeLevelID} {
 		if raw := c.Query(name); raw != "" {
 			id, err := uuid.Parse(raw)
 			if err != nil {
 				Fail(c, 400, "Bộ lọc không hợp lệ")
-				return
+				return f, false
 			}
 			*target = &id
 		}
@@ -547,10 +548,25 @@ func (s *Server) coursePage(c *gin.Context) {
 			n, err := strconv.Atoi(raw)
 			if err != nil {
 				Fail(c, 400, "Phân trang không hợp lệ")
-				return
+				return f, false
 			}
 			*target = n
 		}
+	}
+	return f, true
+}
+func (s *Server) exportCourses(c *gin.Context) {
+	f, ok := courseFilter(c)
+	if !ok {
+		return
+	}
+	data, err := s.Academic.ExportCourses(c.Request.Context(), resolved(c).Tenant, principal(c), f)
+	replyWorkbook(c, data, err, "mon-hoc-theo-lop.xlsx")
+}
+func (s *Server) coursePage(c *gin.Context) {
+	f, ok := courseFilter(c)
+	if !ok {
+		return
 	}
 	out, err := s.Academic.CoursePage(c.Request.Context(), resolved(c).Tenant, principal(c), f)
 	replyResult(c, 200, out, err)

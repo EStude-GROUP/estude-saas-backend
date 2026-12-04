@@ -16,7 +16,7 @@ import (
 func courseTx(tx *gorm.DB, p identity.Principal, id uuid.UUID, mode string) (academic.Course, error) {
 	var c academic.Course
 	if id == uuid.Nil {
-		return c, invalid("Cần chọn lớp môn học")
+		return c, invalid("Cần chọn môn học theo lớp")
 	}
 	if p.User.Role == "ADMIN" && !p.Can("online_sessions.manage") {
 		return c, identity.ErrForbidden
@@ -279,7 +279,7 @@ func (s *Service) Save(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		}
 		if in.Status == "SCHEDULED" {
 			if c.Status != "OPEN" {
-				return conflict("Cần mở lớp môn học trước khi công bố")
+				return conflict("Cần bắt đầu giảng dạy môn học trước khi công bố")
 			}
 			if e = academic.RequireWritableTx(tx, academic.AcademicScope{ClassID: c.PrimaryClassID, SubjectID: c.SubjectID, TermID: c.TermID}, now); e != nil {
 				return e
@@ -321,7 +321,7 @@ func (s *Service) Save(ctx context.Context, t tenancy.Tenant, p identity.Princip
 		}
 		for _, v := range in.StudentIDs {
 			if !valid[v] || seen[v] {
-				return invalid("Học sinh không thuộc lớp môn học hoặc bị chọn trùng")
+				return invalid("Học sinh không thuộc môn học theo lớp hoặc bị chọn trùng")
 			}
 			seen[v] = true
 		}

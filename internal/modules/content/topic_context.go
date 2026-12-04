@@ -56,7 +56,7 @@ func topicContextsTx(tx *gorm.DB, p identity.Principal, top Topic, student bool)
 func topicMatchesCourseTx(tx *gorm.DB, top Topic, course *uuid.UUID) error {
 	if top.CourseOfferingID != nil {
 		if course == nil || *course != *top.CourseOfferingID {
-			return invalid("Chủ đề không thuộc lớp môn học đã chọn")
+			return invalid("Chủ đề không thuộc môn học theo lớp đã chọn")
 		}
 		return nil
 	}
@@ -68,7 +68,7 @@ func topicMatchesCourseTx(tx *gorm.DB, top Topic, course *uuid.UUID) error {
 		return err
 	}
 	if n == 0 {
-		return invalid("Chủ đề không thuộc lớp môn học đã chọn")
+		return invalid("Chủ đề không thuộc môn học theo lớp đã chọn")
 	}
 	return nil
 }

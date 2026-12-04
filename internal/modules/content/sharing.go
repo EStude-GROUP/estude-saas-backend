@@ -56,7 +56,7 @@ func (s *Service) Assign(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			if courseID == nil {
 				courseID = in.CourseOfferingID
 			} else if in.CourseOfferingID != nil && *courseID != *in.CourseOfferingID {
-				return invalid("Lớp môn học của đích không khớp yêu cầu")
+				return invalid("Môn học theo lớp của đích không khớp yêu cầu")
 			}
 			if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
 				return e

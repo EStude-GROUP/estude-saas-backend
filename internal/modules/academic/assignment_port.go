@@ -44,10 +44,10 @@ func AssignmentContextTx(tx *gorm.DB, class, subject, term uuid.UUID, mode strin
 			return out, e
 		}
 		if course.TermID != term || course.PrimaryClassID != class || course.SubjectID != subject {
-			return out, invalid("Nội dung không thuộc lớp môn học đã chọn")
+			return out, invalid("Nội dung không thuộc môn học theo lớp đã chọn")
 		}
 		if mode != "READ" && (course.Status == "ARCHIVED" || mode != "GRADE" && course.Status == "CLOSED" || mode == "LEARN" && course.Status != "OPEN") {
-			return out, conflict("Lớp môn học không còn cho phép thao tác này")
+			return out, conflict("Môn học theo lớp không còn cho phép thao tác này")
 		}
 	}
 	if mode == "READ" {

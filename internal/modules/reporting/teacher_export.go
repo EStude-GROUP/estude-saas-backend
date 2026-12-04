@@ -198,7 +198,7 @@ func buildTeacherWorkbook(now time.Time, teacher string, in overviewInputs) ([]b
 	if e != nil {
 		return nil, e
 	}
-	add("Giảng viên", teacher)
+	add("Giáo viên", teacher)
 	add("Xuất lúc", now.In(loc).Format("02/01/2006 15:04"))
 	add("Cách tính điểm", "Lần làm tốt nhất đã chấm xong của mỗi học sinh, thang 10")
 	add("Mốc đạt", overview.PassMarkNotice)

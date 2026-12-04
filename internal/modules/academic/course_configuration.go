@@ -232,7 +232,7 @@ func replaceCourseStudentsTx(tx *gorm.DB, actor identity.Principal, course Cours
 func (s *Service) transitionCourseTx(tx *gorm.DB, actor identity.Principal, row *Course, action, reason string, at time.Time) error {
 	expected := map[string]string{"open": "DRAFT", "close": "OPEN", "archive": "CLOSED"}[action]
 	if expected == "" || row.Status != expected {
-		return conflict("Chuyển trạng thái lớp môn học không hợp lệ")
+		return conflict("Chuyển trạng thái môn học theo lớp không hợp lệ")
 	}
 	if len([]rune(strings.TrimSpace(reason))) > 500 {
 		return invalid("Lý do tối đa 500 ký tự")
@@ -243,11 +243,11 @@ func (s *Service) transitionCourseTx(tx *gorm.DB, actor identity.Principal, row 
 			return err
 		}
 		if term.Status != "ACTIVE" {
-			return conflict("Chỉ mở lớp môn học khi học kỳ đang diễn ra")
+			return conflict("Chỉ bắt đầu giảng dạy môn học khi học kỳ đang diễn ra")
 		}
 		var primary CourseTeacher
 		if err = tx.Where("course_offering_id=? AND role='PRIMARY_TEACHER' AND effective_to IS NULL", row.ID).Take(&primary).Error; err != nil {
-			return conflict("Cần phân công giáo viên chính trước khi mở lớp môn học")
+			return conflict("Cần phân công giáo viên chính trước khi bắt đầu giảng dạy")
 		}
 		if _, err = requireUser(tx, primary.TeacherID, "TEACHER", true); err != nil {
 			return err

@@ -61,7 +61,7 @@ func (s *Service) lesson(tx *gorm.DB, p identity.Principal, v Exam, publish bool
 		return e
 	}
 	if t.CourseOfferingID != nil && (v.CourseOfferingID == nil || *t.CourseOfferingID != *v.CourseOfferingID) {
-		return invalid("Bài học không thuộc lớp môn học của đề")
+		return invalid("Bài học không thuộc môn học theo lớp của đề")
 	}
 	if t.ClassID != v.ClassID || t.SubjectID != v.SubjectID || l.Status == "ARCHIVED" || t.Status == "ARCHIVED" {
 		return invalid("Bài học không thuộc lớp/môn hợp lệ")
@@ -118,7 +118,7 @@ func (s *Service) definition(tx *gorm.DB, p identity.Principal, in Input, old *E
 		return v, bindErr
 	}
 	if old != nil && old.CourseOfferingID != nil && (v.CourseOfferingID == nil || *old.CourseOfferingID != *v.CourseOfferingID) {
-		return v, invalid("Không chuyển đề sang lớp môn học khác")
+		return v, invalid("Không chuyển đề sang môn học theo lớp khác")
 	}
 	c, e := s.teacher(tx, p, v, "PLAN")
 	if e != nil {

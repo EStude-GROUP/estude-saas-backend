@@ -56,7 +56,7 @@ func CourseSourceTx(tx *gorm.DB, p identity.Principal, id *uuid.UUID, mode strin
 		return identity.ErrForbidden
 	}
 	if mode == "PLAN" && (c.Status != "DRAFT" && c.Status != "OPEN") || mode == "LEARN" && c.Status != "OPEN" || mode == "GRADE" && c.Status == "ARCHIVED" {
-		return conflict("Lớp môn học đã đóng hoặc lưu trữ, không cho phép thao tác này")
+		return conflict("Môn học đã kết thúc hoặc lưu trữ, không cho phép thao tác này")
 	}
 	return tx.Exec(`SELECT set_config('estude.work_course',?,true)`, c.ID.String()).Error
 }
@@ -87,7 +87,7 @@ func BindCourseTx(tx *gorm.DB, p identity.Principal, class, subject, term uuid.U
 			return nil, err
 		}
 		if len(rows) > 1 {
-			return nil, conflict("Có nhiều lớp môn học; hãy chọn đúng học kỳ và nhóm")
+			return nil, conflict("Có nhiều môn học theo lớp; hãy chọn đúng học kỳ và nhóm")
 		}
 		if len(rows) == 1 {
 			id = &rows[0].ID
@@ -101,7 +101,7 @@ func BindCourseTx(tx *gorm.DB, p identity.Principal, class, subject, term uuid.U
 		return nil, err
 	}
 	if term != uuid.Nil && c.TermID != term {
-		return nil, invalid("Học kỳ không thuộc lớp môn học đã chọn")
+		return nil, invalid("Học kỳ không thuộc môn học theo lớp đã chọn")
 	}
 	return id, CourseSourceTx(tx, p, id, mode)
 }
