@@ -182,7 +182,7 @@ func TestBusinessFlowFixes(t *testing.T) {
 		_, err = ac.ChangeCourse(ctx, tenant, ps["admin"], c.ID, uuid.Nil, "open", academic.CourseChange{})
 		must(t, err)
 		gb := &gradebook.Service{Store: store}
-		book, err := gb.Configure(ctx, tenant, ps["admin"], gradebook.ConfigureInput{CourseOfferingID: &c.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}})
+		book, err := gb.Configure(ctx, tenant, ps["admin"], gradebook.ConfigureInput{CourseOfferingID: &c.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC"}})
 		must(t, err)
 		item, err := gb.CreateManual(ctx, tenant, ps["teacher1"], book.ID, gradebook.ManualInput{Title: "Draft activity grade", MaxScore: 10, AssessmentPurpose: "REGULAR"})
 		must(t, err)

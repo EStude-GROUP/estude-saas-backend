@@ -588,7 +588,7 @@ func (s *Server) cancelCourseDraft(c *gin.Context) {
 }
 
 // importCourses applies one gradebook policy from the form to every row, with
-// optional per-row overrides for annual periods and regular columns.
+// optional per-row override for regular columns.
 func (s *Server) importCourses(c *gin.Context) {
 	data, ok := uploadFile(c, 10<<20)
 	if !ok {
@@ -616,9 +616,6 @@ func (s *Server) importCourses(c *gin.Context) {
 	if policy != nil {
 		setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView, row academic.CourseImportRow) error {
 			rowPolicy := *policy
-			if row.AnnualPeriods != nil {
-				rowPolicy.AnnualPeriods = *row.AnnualPeriods
-			}
 			if row.RegularColumns != nil {
 				rowPolicy.RegularColumns = *row.RegularColumns
 			}

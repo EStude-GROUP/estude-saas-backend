@@ -163,7 +163,6 @@ func (s *Service) CancelCourseDraft(ctx context.Context, t tenancy.Tenant, p ide
 // (which owns the gradebook port) can configure the book in the same savepoint.
 type CourseImportRow struct {
 	Row            int
-	AnnualPeriods  *int
 	RegularColumns *int
 }
 
@@ -173,7 +172,7 @@ type courseImportCandidate struct {
 	coTeachers                               []string
 }
 
-var courseImportHeaders = []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS", "DISPLAY_NAME", "ANNUAL_PERIODS", "REGULAR_COLUMNS"}
+var courseImportHeaders = []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS", "DISPLAY_NAME", "REGULAR_COLUMNS"}
 
 func CourseTemplate() ([]byte, error) {
 	book := excelize.NewFile()
@@ -181,8 +180,8 @@ func CourseTemplate() ([]byte, error) {
 	sheet := book.GetSheetName(0)
 	rows := [][]string{
 		courseImportHeaders,
-		{"10A1", "TOAN", "gv.nguyenvana", "", "", "105", "4"},
-		{"10A1", "VAN", "gv.tranthib", "gv.levanc", "", "", ""},
+		{"10A1", "TOAN", "gv.nguyenvana", "", "", "4"},
+		{"10A1", "VAN", "gv.tranthib", "gv.levanc", "", ""},
 	}
 	for r, values := range rows {
 		for c, v := range values {
@@ -201,7 +200,6 @@ func CourseTemplate() ([]byte, error) {
 		"PRIMARY_TEACHER: tên tài khoản giáo viên chính (có thể để trống, phân công sau).",
 		"CO_TEACHERS: tên tài khoản giáo viên đồng giảng, cách nhau bằng dấu phẩy.",
 		"DISPLAY_NAME: tên hiển thị; để trống để dùng tên tự động.",
-		"ANNUAL_PERIODS: số tiết/năm (35–1000); để trống để dùng cấu hình chung.",
 		"REGULAR_COLUMNS: số cột điểm thường xuyên (1–20); để trống để dùng cấu hình chung.",
 		"Mỗi dòng tạo một môn học ở trạng thái bản nháp. Dòng lỗi được bỏ qua và báo lại, các dòng hợp lệ vẫn được tạo.",
 	} {
@@ -213,7 +211,7 @@ func CourseTemplate() ([]byte, error) {
 	if err := book.SetColWidth("HUONG_DAN", "A", "A", 110); err != nil {
 		return nil, err
 	}
-	if err := book.SetColWidth(sheet, "A", "G", 22); err != nil {
+	if err := book.SetColWidth(sheet, "A", "F", 22); err != nil {
 		return nil, err
 	}
 	if err := book.SetPanes(sheet, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"}); err != nil {
@@ -255,7 +253,6 @@ func parseCourseWorkbook(data []byte) ([]courseImportCandidate, ImportResult, bo
 		"primary": {"primaryteacher", "giaovienchinh", "gvchinh"},
 		"co":      {"coteachers", "giaoviendonggiang", "donggiang"},
 		"display": {"displayname", "tenhienthi"},
-		"annual":  {"annualperiods", "sotietnam", "sotiet"},
 		"regular": {"regularcolumns", "socotthuongxuyen", "socottx"},
 	}
 	cols := map[string]int{}
@@ -309,8 +306,8 @@ func parseCourseWorkbook(data []byte) ([]courseImportCandidate, ImportResult, bo
 			return strings.TrimSpace(cells[i])
 		}
 		c := courseImportCandidate{CourseImportRow: CourseImportRow{Row: physical}, classCode: get("class"), subjectCode: get("subject"), primary: get("primary"), display: get("display")}
-		annual, regular, co := get("annual"), get("regular"), get("co")
-		if c.classCode+c.subjectCode+c.primary+c.display+annual+regular+co == "" && !formula {
+		regular, co := get("regular"), get("co")
+		if c.classCode+c.subjectCode+c.primary+c.display+regular+co == "" && !formula {
 			continue
 		}
 		out.TotalRows++
@@ -334,7 +331,6 @@ func parseCourseWorkbook(data []byte) ([]courseImportCandidate, ImportResult, bo
 			}
 			return &value
 		}
-		c.AnnualPeriods = number(annual, 35, 1000, "Số tiết/năm")
 		c.RegularColumns = number(regular, 1, 20, "Số cột thường xuyên")
 		if len([]rune(c.display)) > 120 {
 			message = "Tên hiển thị tối đa 120 ký tự"

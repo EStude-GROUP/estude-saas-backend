@@ -201,14 +201,14 @@ func TestCourseAdministration(t *testing.T) {
 	must(t, book.RemoveRow(sheet, 3))
 	must(t, book.RemoveRow(sheet, 2))
 	for r, values := range [][]string{
-		{"C00", "SUB00", "", "", "", "", ""},                                // already exists
-		{"C01", "SUB00", "course-teacher", "", "Toán nâng cao", "105", "4"}, // valid
-		{"C02", "SUB00", "", "course-teacher", "", "", ""},                  // valid, co-teacher only
-		{"C03", "SUB00", "missing-teacher", "", "", "", ""},                 // unknown teacher
-		{"C99", "SUB00", "", "", "", "", ""},                                // unknown class
-		{"C04", "NOPE", "", "", "", "", ""},                                 // unknown subject
-		{"C05", "SUB00", "", "", "", "5", ""},                               // invalid periods
-		{"C02", "SUB00", "", "", "", "", ""},                                // duplicated in file
+		{"C00", "SUB00", "", "", "", ""},                             // already exists
+		{"C01", "SUB00", "course-teacher", "", "Toán nâng cao", "4"}, // valid
+		{"C02", "SUB00", "", "course-teacher", "", ""},               // valid, co-teacher only
+		{"C03", "SUB00", "missing-teacher", "", "", ""},              // unknown teacher
+		{"C99", "SUB00", "", "", "", ""},                             // unknown class
+		{"C04", "NOPE", "", "", "", ""},                              // unknown subject
+		{"C05", "SUB00", "", "", "", "25"},                           // invalid column count
+		{"C02", "SUB00", "", "", "", ""},                             // duplicated in file
 	} {
 		for c, v := range values {
 			cell, _ := excelize.CoordinatesToCellName(c+1, r+2)
@@ -248,11 +248,11 @@ func TestCourseAdministration(t *testing.T) {
 			if course.DisplayName != "Toán nâng cao" || len(course.ActiveTeachers) != 1 || course.ActiveTeachers[0].Role != "PRIMARY_TEACHER" {
 				t.Fatalf("imported teacher or name missing: %+v", course)
 			}
-			var book struct{ AnnualPeriods, RegularColumns int }
+			var book struct{ RegularColumns int }
 			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
-				return tx.Table("gradebooks").Select("annual_periods,regular_columns").Where("course_offering_id=?", course.ID).Take(&book).Error
+				return tx.Table("gradebooks").Select("regular_columns").Where("course_offering_id=?", course.ID).Take(&book).Error
 			}))
-			if book.AnnualPeriods != 105 || book.RegularColumns != 4 {
+			if book.RegularColumns != 4 {
 				t.Fatalf("per-row gradebook overrides were not applied: %+v", book)
 			}
 		}
@@ -312,7 +312,7 @@ func TestCourseAdministration(t *testing.T) {
 	_, err = ac.ChangeCourse(ctx, tenant, admin, source.ID, uuid.Nil, "primary", academic.CourseChange{TeacherID: teacher.ID})
 	must(t, err)
 	books := &gradebook.Service{Store: store}
-	_, err = books.Configure(ctx, tenant, admin, gradebook.ConfigureInput{CourseOfferingID: &source.ID, Scope: gradebook.Scope{ClassID: classes[7].ID, SubjectID: subjects[0].ID, TermID: terms[0].ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", AnnualPeriods: 70, RegularColumns: 5, RegularWeight: 1, MidtermWeight: 2, FinalWeight: 3}})
+	_, err = books.Configure(ctx, tenant, admin, gradebook.ConfigureInput{CourseOfferingID: &source.ID, Scope: gradebook.Scope{ClassID: classes[7].ID, SubjectID: subjects[0].ID, TermID: terms[0].ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", RegularColumns: 5, RegularWeight: 1, MidtermWeight: 2, FinalWeight: 3}})
 	must(t, err)
 	copyBody := map[string]any{"sourceTermId": terms[0].ID, "targetTermId": terms[1].ID, "classId": classes[7].ID, "copyTeachers": true}
 	var copied academic.CopyCoursesResult
@@ -324,11 +324,11 @@ func TestCourseAdministration(t *testing.T) {
 	if target.Status != "DRAFT" || len(target.ActiveTeachers) != 1 || target.ActiveTeachers[0].TeacherID != teacher.ID {
 		t.Fatalf("copied course must be a draft with the same teacher: %+v", target)
 	}
-	var copiedBook struct{ AnnualPeriods, RegularColumns int }
+	var copiedBook struct{ RegularColumns int }
 	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
-		return tx.Table("gradebooks").Select("annual_periods,regular_columns").Where("course_offering_id=?", target.ID).Take(&copiedBook).Error
+		return tx.Table("gradebooks").Select("regular_columns").Where("course_offering_id=?", target.ID).Take(&copiedBook).Error
 	}))
-	if copiedBook.AnnualPeriods != 70 || copiedBook.RegularColumns != 5 {
+	if copiedBook.RegularColumns != 5 {
 		t.Fatalf("gradebook policy was not copied: %+v", copiedBook)
 	}
 	call("POST", "/course-offerings/copy", copyBody, 201, &copied)
@@ -487,7 +487,7 @@ func TestCourseAdministration(t *testing.T) {
 		course := courseOf(terms[0].ID, class.ID, subject.ID)
 		_, err := ac.ChangeCourse(ctx, tenant, admin, course.ID, uuid.Nil, "primary", academic.CourseChange{TeacherID: teacher.ID})
 		must(t, err)
-		book, err := books.Configure(ctx, tenant, admin, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: class.ID, SubjectID: subject.ID, TermID: terms[0].ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35, RegularColumns: columns, RegularWeight: 1, MidtermWeight: 2, FinalWeight: 3}})
+		book, err := books.Configure(ctx, tenant, admin, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: class.ID, SubjectID: subject.ID, TermID: terms[0].ID}, Policy: gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", RegularColumns: columns, RegularWeight: 1, MidtermWeight: 2, FinalWeight: 3}})
 		must(t, err)
 		if open {
 			_, err = ac.ChangeCourse(ctx, tenant, admin, course.ID, uuid.Nil, "open", academic.CourseChange{})
@@ -846,7 +846,7 @@ func checkAdminTools(t *testing.T, ctx context.Context, call func(string, string
 	for _, l := range loads {
 		found[l.TeacherID] = l
 	}
-	if found[main2.ID].PrimaryCourses != 1 || found[co.ID].CoCourses != 1 || found[main2.ID].Classes != 1 || found[main2.ID].CoursesWithoutPeriods != 1 || found[main1.ID].PrimaryCourses != 0 {
+	if found[main2.ID].PrimaryCourses != 1 || found[co.ID].CoCourses != 1 || found[main2.ID].Classes != 1 || found[main1.ID].PrimaryCourses != 0 {
 		t.Fatalf("teacher load is incorrect: %+v", found)
 	}
 

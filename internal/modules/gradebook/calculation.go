@@ -13,8 +13,10 @@ type Policy struct {
 	FinalWeight    float64 `json:"finalWeight" gorm:"default:3"`
 	ResultMode     string  `json:"resultMode"`
 	AssessmentMode string  `json:"assessmentMode"`
-	AnnualPeriods  int     `json:"annualPeriods"`
 	Specialized    bool    `json:"specialized"`
+	// IgnoredAnnualPeriods keeps requests from older clients valid: the API
+	// rejects unknown fields. Periods are not managed, stored or returned.
+	IgnoredAnnualPeriods int `json:"annualPeriods,omitempty" gorm:"-"`
 }
 type Marks struct {
 	Regular []any `json:"regular"`
@@ -35,19 +37,7 @@ func RegularCount(p Policy) int {
 	if p.RegularColumns > 0 {
 		return p.RegularColumns
 	}
-	if p.AssessmentMode == "COMMENT" {
-		return 2
-	}
-	n := 4
-	if p.AnnualPeriods <= 35 {
-		n = 2
-	} else if p.AnnualPeriods <= 70 {
-		n = 3
-	}
-	if p.Specialized {
-		n++
-	}
-	return n
+	return 2
 }
 func Weights(p Policy) (float64, float64, float64) {
 	rw, mw, fw := p.RegularWeight, p.MidtermWeight, p.FinalWeight
@@ -64,6 +54,7 @@ func Weights(p Policy) (float64, float64, float64) {
 }
 func NormalizePolicy(p Policy) Policy {
 	p.ResultMode = "DUAL"
+	p.IgnoredAnnualPeriods = 0
 	p.RegularColumns = RegularCount(p)
 	p.RegularWeight, p.MidtermWeight, p.FinalWeight = Weights(p)
 	return p

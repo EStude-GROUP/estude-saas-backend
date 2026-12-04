@@ -99,7 +99,7 @@ Bộ chọn giáo viên và bộ chọn học sinh trong popup phụ huynh tải
 - `GET /course-offerings/page` (chỉ ADMIN, quyền `course_offerings.read`): lọc và phân trang ở server theo `academicYearId`, `termId`, `classId`, `subjectId`, `teacherId`, `status`, `cancelled=true`, `noPrimaryTeacher=true`, `search` (môn, lớp, tên giáo viên, tên hiển thị), `offset`, `limit` (tối đa 500). Trả `{items,total,offset,limit}`, sắp theo năm học mới nhất → học kỳ → lớp → môn.
 - `GET /course-offerings` không còn cắt ở 200 dòng; dữ liệu đi kèm (năm, kỳ, lớp, môn, giáo viên, sĩ số) được nạp theo lô thay vì mỗi dòng một lượt truy vấn.
 - `POST /course-offerings/:id/cancel` (`course_offerings.lifecycle`, body `{reason?}`): hủy môn đang là bản nháp tạo nhầm. Bảng audit chỉ được ghi thêm nên không xóa dòng; môn chuyển sang `ARCHIVED`, ghi audit `DRAFT_CANCELLED` và trả `cancelled: true`. Từ chối khi đã có chủ đề, bài tập, bài kiểm tra, cột điểm, điểm danh, buổi học online hoặc điểm. Bộ ba học kỳ/lớp/môn vẫn giữ ràng buộc duy nhất, nên không tạo lại đúng bộ ba đó sau khi hủy.
-- `GET /course-offerings/import-template` và `POST /course-offerings/import` (multipart `file`, `termId`, `gradebook` JSON tùy chọn; quyền `course_offerings.create`, thêm `course_offerings.assign` khi tệp có cột giáo viên): mỗi dòng `CLASS_CODE`, `SUBJECT_CODE`, `PRIMARY_TEACHER`, `CO_TEACHERS`, `DISPLAY_NAME`, `ANNUAL_PERIODS`, `REGULAR_COLUMNS` tạo một bản nháp kèm phân công và sổ điểm. Mỗi dòng chạy trong savepoint: lỗi nghiệp vụ chỉ bỏ dòng đó và được báo lại, lỗi hạ tầng hủy cả lần import. Tối đa 1.000 dòng, 10 MiB.
+- `GET /course-offerings/import-template` và `POST /course-offerings/import` (multipart `file`, `termId`, `gradebook` JSON tùy chọn; quyền `course_offerings.create`, thêm `course_offerings.assign` khi tệp có cột giáo viên): mỗi dòng `CLASS_CODE`, `SUBJECT_CODE`, `PRIMARY_TEACHER`, `CO_TEACHERS`, `DISPLAY_NAME`, `REGULAR_COLUMNS` tạo một bản nháp kèm phân công và sổ điểm. Mỗi dòng chạy trong savepoint: lỗi nghiệp vụ chỉ bỏ dòng đó và được báo lại, lỗi hạ tầng hủy cả lần import. Tối đa 1.000 dòng, 10 MiB.
 - Kiểm chứng: `ESTUDE_TEST_RUN=TestCourseAdministration bash scripts/test-g01.sh`.
 
 `POST /classes/:id/students/bulk` (`classes.assign`, body `{studentIds}`, tối đa 500): thêm nhiều học sinh vào lớp trong một transaction, tất cả hoặc không ai. Học sinh đã thuộc lớp khác trong năm học làm cả lô bị từ chối (409, kèm tên); học sinh đã ở đúng lớp được tính vào `alreadyInClassCount`. API cần deploy trước hoặc cùng lúc với frontend.
@@ -129,7 +129,7 @@ Quyền: ADMIN có `academic.create`, `classes.create`, `classes.assign`. Mỗi 
 
 Tiến trình `scheduler` kiểm tra mỗi 30 giây và chạy lịch đến hạn trong một transaction: tạo năm học (trạng thái sắp diễn ra) và hai học kỳ, hoặc dùng năm cùng tên đã chuẩn bị sẵn; tạo lớp ở khối kế tiếp theo thứ tự trong danh mục (`10A1` → `11A1`); xếp mọi học sinh đang hoạt động vào lớp mới. Không xét điểm, không có lưu ban. Khối cuối không được xếp lớp; lớp chưa gán khối hoặc ngừng hoạt động bị bỏ qua và được báo lại. Dữ liệu năm cũ giữ nguyên. Không tự tạo môn học, không phân công chủ nhiệm, không kích hoạt năm mới, không tạo lớp đầu cấp. Lỗi nghiệp vụ đánh dấu lịch `FAILED` kèm lý do; lỗi hạ tầng giữ lịch để chạy lại. Deploy backend gồm cả `scheduler` trước frontend.
 
-## Công cụ quản trị: hàng loạt, Excel, nhật ký, số tiết, khôi phục
+## Công cụ quản trị: hàng loạt, Excel, nhật ký, thống kê phân công, khôi phục
 
 Chỉ tài khoản ADMIN. Không cần migration mới.
 
@@ -138,5 +138,5 @@ Chỉ tài khoản ADMIN. Không cần migration mới.
 - `GET /course-offerings/teacher-import-template`, `POST /course-offerings/import-teachers` (`file`, `termId`): trang `PHAN_CONG`, chỉ cho môn đã tạo; mỗi dòng áp dụng trọn vẹn hoặc không.
 - `GET /classes/export` (`academicYearId`, `gradeLevelId`), `GET /course-offerings/export` (cùng bộ lọc với `/course-offerings/page`).
 - `GET /activity-log` (`source`, `search`, `from`, `to`, `offset`, `limit`≤200): gộp các bảng audit, quyền `system_settings.read`.
-- `GET /teacher-loads?termId`: số môn, lớp và tổng tiết **cả năm** theo cấu hình sổ điểm; môn chưa có sổ điểm đếm ở `coursesWithoutPeriods`. Giao diện ước tính tiết học kỳ bằng một nửa.
+- `GET /teacher-loads?termId`: số môn dạy chính, môn đồng giảng, số lớp và số môn học của từng giáo viên trong học kỳ. Hệ thống không quản lý số tiết.
 - `GET /academic-trash`, `POST /academic-years|terms|classes/:id/restore`: năm học và học kỳ trở lại trạng thái sắp diễn ra; khôi phục năm kèm các học kỳ bị xóa cùng lúc.

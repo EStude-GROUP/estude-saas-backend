@@ -167,11 +167,8 @@ func (s *Service) ConfigureTx(tx *gorm.DB, p identity.Principal, in ConfigureInp
 		if in.AssessmentMode != "NUMERIC" && in.AssessmentMode != "COMMENT" || in.Revision < 0 {
 			return invalid("Cấu hình sổ điểm không hợp lệ")
 		}
-		if in.AnnualPeriods == 0 {
-			in.AnnualPeriods = 35
-		}
-		if in.AnnualPeriods < 35 || in.AnnualPeriods > 1000 || in.AssessmentMode == "COMMENT" && in.Specialized {
-			return invalid("Số tiết hoặc hình thức đánh giá không hợp lệ")
+		if in.AssessmentMode == "COMMENT" && in.Specialized {
+			return invalid("Hình thức đánh giá không hợp lệ")
 		}
 		bound, bindErr := academic.BindCourseTx(tx, p, in.ClassID, in.SubjectID, in.TermID, in.CourseOfferingID, "READ")
 		if bindErr != nil {

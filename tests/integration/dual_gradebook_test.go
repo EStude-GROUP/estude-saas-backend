@@ -130,7 +130,7 @@ func TestDualGradebooks(t *testing.T) {
 	request("POST", base+"/teachers", "admin", map[string]any{"teacherId": users["teacher1"].ID, "role": "PRIMARY_TEACHER"}, 200, nil)
 	request("POST", base+"/open", "admin", nil, 200, nil)
 	scope := gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}
-	policy := gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", RegularColumns: 3, RegularWeight: 2, MidtermWeight: 3, FinalWeight: 4, AnnualPeriods: 35}
+	policy := gradebook.Policy{ResultMode: "DUAL", AssessmentMode: "NUMERIC", RegularColumns: 3, RegularWeight: 2, MidtermWeight: 3, FinalWeight: 4}
 	var book gradebook.Book
 	configure := gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: scope, Policy: policy}
 	request("POST", "/gradebooks/configure", "admin", configure, 201, &book)

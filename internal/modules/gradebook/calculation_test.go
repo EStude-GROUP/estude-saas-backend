@@ -7,16 +7,15 @@ import (
 )
 
 func TestOfficialPolicyCalculations(t *testing.T) {
-	for _, v := range []struct {
-		periods     int
-		specialized bool
-		count       int
-	}{{35, false, 2}, {36, false, 3}, {70, true, 4}, {71, false, 4}, {1000, true, 5}} {
-		if n := RegularCount(Policy{AnnualPeriods: v.periods, Specialized: v.specialized}); n != v.count {
+	for _, v := range []struct{ columns, count int }{{0, 2}, {1, 1}, {5, 5}, {20, 20}} {
+		if n := RegularCount(Policy{RegularColumns: v.columns}); n != v.count {
 			t.Fatal(v, n)
 		}
 	}
-	p := Policy{AssessmentMode: "NUMERIC", AnnualPeriods: 35}
+	if n := NormalizePolicy(Policy{IgnoredAnnualPeriods: 105}); n.IgnoredAnnualPeriods != 0 || n.RegularColumns != 2 {
+		t.Fatal("annual periods must not affect the policy", n)
+	}
+	p := Policy{AssessmentMode: "NUMERIC"}
 	zero := Marks{Regular: []any{0.0, 0.0}, Midterm: 0.0, Final: 0.0}
 	if o := Semester(p, &zero); !o.Complete || o.Average == nil || *o.Average != 0 {
 		t.Fatal(o)
@@ -52,7 +51,7 @@ func TestOfficialPolicyCalculations(t *testing.T) {
 	}
 }
 func TestOfficialProjectionUsesPublishedSnapshotAndSingleRounding(t *testing.T) {
-	b := Book{Record: Record{ID: uuid.New()}, Policy: Policy{AssessmentMode: "NUMERIC", AnnualPeriods: 35}}
+	b := Book{Record: Record{ID: uuid.New()}, Policy: Policy{AssessmentMode: "NUMERIC"}}
 	item := Item{Record: Record{ID: uuid.New()}, GradebookID: &b.ID, MaxScore: 10}
 	student := uuid.New()
 	ev := "GRADED"

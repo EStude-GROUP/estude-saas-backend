@@ -32,7 +32,7 @@ POST trả 201 theo contract; GET trả 200. Import template trả binary XLSX. 
 
 ## Điểm học kỳ và kết quả tự học (migration 020)
 
-`POST /gradebooks/configure` nhận thêm `regularColumns` (1–20), `regularWeight`, `midtermWeight`, `finalWeight` (>0, ≤100). `resultMode` chuẩn hóa thành `DUAL`; `INTERNAL`/`LEGACY` cũ được nhận để tương thích. Số cột và hình thức đánh giá không đổi sau khi có điểm học kỳ; hoạt động tự học không khóa cấu hình học kỳ. Hệ số có thể đổi và tính lại trung bình.
+`POST /gradebooks/configure` nhận thêm `regularColumns` (1–20), `regularWeight`, `midtermWeight`, `finalWeight` (>0, ≤100). `resultMode` chuẩn hóa thành `DUAL`; `INTERNAL`/`LEGACY` cũ được nhận để tương thích. Hệ thống không quản lý số tiết: số cột thường kỳ được nhập trực tiếp (bỏ trống là 2); `annualPeriods` từ client cũ được nhận nhưng bỏ qua, và không còn trả về. Số cột và hình thức đánh giá không đổi sau khi có điểm học kỳ; hoạt động tự học không khóa cấu hình học kỳ. Hệ số có thể đổi và tính lại trung bình.
 
 `POST /gradebooks/:id/records` và `/records/bulk`: `publish:false` lưu nháp; đây là mặc định của sổ DUAL. `publish:true` cho phép lưu và công bố trong một transaction. Báo cáo giáo viên trả điểm nháp, `hasDraft` và `hasPublished` theo học sinh. Báo cáo học sinh/phụ huynh chỉ trả snapshot công bố, gồm cả nhận xét.
 

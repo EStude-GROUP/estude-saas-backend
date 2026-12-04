@@ -229,8 +229,8 @@ func TestCourseWorkspace(t *testing.T) {
 		request("GET", "/student/assignments/"+task.ID.String(), "student2", uuid.Nil, nil, 404, nil)
 		request("POST", "/student/assignments/"+task.ID.String()+"/submissions", "student1", uuid.Nil, assignments.SubmitInput{IdempotencyKey: "course_submission_123456", TextContent: "Bài làm nhóm A", FileIDs: []uuid.UUID{}}, 201, nil)
 		var aBook, bBook gradebook.Book
-		request("POST", "/gradebooks/configure", "admin", first.ID, gradebook.ConfigureInput{CourseOfferingID: &first.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}, 201, &aBook)
-		request("POST", "/gradebooks/configure", "admin", second.ID, gradebook.ConfigureInput{CourseOfferingID: &second.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}}, 201, &bBook)
+		request("POST", "/gradebooks/configure", "admin", first.ID, gradebook.ConfigureInput{CourseOfferingID: &first.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"}}, 201, &aBook)
+		request("POST", "/gradebooks/configure", "admin", second.ID, gradebook.ConfigureInput{CourseOfferingID: &second.ID, Scope: gradebook.Scope{ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID}, Policy: gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"}}, 201, &bBook)
 		if aBook.ID == bBook.ID {
 			t.Fatal("groups share a gradebook")
 		}
@@ -576,7 +576,7 @@ func TestCourseWorkspace(t *testing.T) {
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
 			"sectionKey": "MAIN", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Toán nâng cao",
 			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
-			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35},
+			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"},
 		}
 		counts := func() map[string]int64 {
 			t.Helper()
@@ -618,14 +618,14 @@ func TestCourseWorkspace(t *testing.T) {
 			request("POST", "/course-offerings", "admin", uuid.Nil, bad, 400, nil)
 			unchanged()
 		}
-		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "INVALID", AnnualPeriods: 35}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "INVALID"}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
 		unchanged()
-		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
-		input["gradebook"] = gradebook.Policy{ResultMode: "INVALID", AssessmentMode: "NUMERIC", AnnualPeriods: 70, Specialized: true}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INVALID", AssessmentMode: "NUMERIC", Specialized: true}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 400, nil)
 		unchanged()
-		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35}
+		input["gradebook"] = gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"}
 		gs.BeforeCommit = func(*gorm.DB, string) error { return errors.New("setup commit failure") }
 		t.Cleanup(func() { gs.BeforeCommit = nil })
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 500, nil)
@@ -647,7 +647,7 @@ func TestCourseWorkspace(t *testing.T) {
 			Book *gradebook.Book `json:"book"`
 		}
 		request("GET", fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, created.ID), "admin", uuid.Nil, nil, 200, &view)
-		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "DUAL" || view.Book.AnnualPeriods != 35 || view.Book.Specialized {
+		if view.Book == nil || view.Book.CourseOfferingID == nil || *view.Book.CourseOfferingID != created.ID || view.Book.ResultMode != "DUAL" || view.Book.Specialized {
 			t.Fatal(view.Book)
 		}
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 409, nil)
@@ -660,7 +660,7 @@ func TestCourseWorkspace(t *testing.T) {
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
 			"sectionKey": "EDIT_CONFIGURATION", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Tên cũ",
 			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
-			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC", AnnualPeriods: 35},
+			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"},
 		}, 201, &c)
 		base := "/course-offerings/" + c.ID.String()
 		endpoint := base + "/configuration"
