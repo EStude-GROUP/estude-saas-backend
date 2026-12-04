@@ -8,7 +8,7 @@ mã hóa volume). Mỗi lần chạy lưu **toàn bộ** database `estude_saas`:
 ## Cơ chế
 
 ```text
-timer (6 giờ/lần) → backup.sh
+timer (mỗi ngày 02:15) → backup.sh
   pg_dumpall --roles-only --no-role-passwords → roles.sql
   pg_dump -Fc → database.dump → pg_restore --list (kiểm tra)
   → container `backup` (/app/backup upload)
@@ -62,7 +62,7 @@ aws s3api put-bucket-lifecycle-configuration --bucket estude-saas-backup-<tên-r
 > **COMPLIANCE là không thể đảo ngược**: không rút ngắn được thời gian giữ, không
 > xóa sớm được, kể cả khi upload nhầm. Hãy thử trước bằng `BACKUP_LOCK_MODE=GOVERNANCE`
 > và `BACKUP_RETENTION_DAYS=1` trên bucket thử nghiệm. Chi phí ước tính: kích thước
-> dump × 4 lần/ngày × 35 ngày.
+> dump × 1 lần/ngày × 35 ngày.
 
 ## 2. IAM user chỉ ghi cho EC2
 
@@ -144,8 +144,8 @@ systemctl list-timers estude-saas-backup.timer
 journalctl -u estude-saas-backup.service -n 50
 ```
 
-Timer chạy 02:15, 08:15, 14:15, 20:15 giờ Việt Nam; `Persistent=true` chạy bù nếu
-server tắt. Mất tối đa ~6 giờ dữ liệu (RPO); muốn ngắn hơn thì tăng tần suất.
+Timer chạy mỗi ngày lúc 02:15 giờ Việt Nam; `Persistent=true` chạy bù nếu
+server tắt. Mất tối đa ~1 ngày dữ liệu (RPO); muốn ngắn hơn thì thêm giờ vào `OnCalendar`.
 `check` yêu cầu bucket đã bật versioning + Object Lock, nếu không lệnh dừng.
 
 ## 4. Xem, kiểm tra và khôi phục

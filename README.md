@@ -50,7 +50,7 @@ Cần cấu hình [GitHub Secrets cho CD](deploy/ec2/README.md#cicd-github-actio
 
 Sao lưu dữ liệu tất cả các trường ra ngoài EC2: lệnh `cmd/backup` mã hóa dump
 PostgreSQL và lưu vào bucket S3 riêng có **Object Lock** (không xóa/ghi đè được
-trong thời gian giữ), chạy 6 giờ/lần bằng systemd timer. Xem
+trong thời gian giữ), chạy mỗi ngày 02:15 bằng systemd timer. Xem
 [thiết lập AWS, IAM, timer và khôi phục](deploy/ec2/BACKUP.md).
 
 ## Chạy local
