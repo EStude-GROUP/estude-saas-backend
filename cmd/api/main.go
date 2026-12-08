@@ -51,6 +51,7 @@ func run() error {
 		return err
 	}
 	store := tenancy.NewStore(db)
+	store.OutboxCommitted = (&jobs.Signals{Redis: cache}).Notify
 	files, mail, err := adapters.Load(store, cfg.Environment == "production")
 	if err != nil {
 		return err

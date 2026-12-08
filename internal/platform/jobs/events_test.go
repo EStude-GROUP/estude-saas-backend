@@ -1,8 +1,11 @@
 package jobs
 
 import (
+	"context"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestTaskTimeoutAllowsStudyPreprocessingAndPublication(t *testing.T) {
@@ -16,4 +19,10 @@ func TestTaskTimeoutAllowsStudyPreprocessingAndPublication(t *testing.T) {
 			t.Fatalf("%s: got %s, want %s", consumer, got, want)
 		}
 	}
+}
+
+func TestSignalsNotifyWithoutRedisIsANoop(t *testing.T) {
+	var missing *Signals
+	missing.Notify(context.Background(), uuid.New())
+	(&Signals{}).Notify(context.Background(), uuid.New())
 }
