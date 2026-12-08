@@ -50,17 +50,31 @@ func run() error {
 	inspector := asynq.NewInspectorFromRedisClient(cache)
 	stopMetrics := telemetry.Serve(ctx, inspector)
 	defer stopMetrics()
-	dispatcher := &jobs.Dispatcher{DB: db, Client: client, Inspector: inspector}
-	lastReconcile := time.Time{}
+	dispatcher := &jobs.Dispatcher{DB: db, Client: client, Inspector: inspector, Signals: &jobs.Signals{Redis: cache}}
+	// Each second only tenants signalled through Redis are visited. A full sweep
+	// every minute (and at start) covers lost signals and refreshes the gauges.
+	lastSweep, lastReconcile := time.Time{}, time.Time{}
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
-		if _, err := dispatcher.Once(ctx); err != nil && ctx.Err() == nil {
+		var err error
+		if time.Since(lastSweep) >= time.Minute {
+			_, err = dispatcher.Once(ctx)
+			lastSweep = time.Now()
+		} else {
+			_, err = dispatcher.Signaled(ctx)
+		}
+		if err != nil && ctx.Err() == nil {
 			slog.Error("outbox poll failed")
 		}
 		if time.Since(lastReconcile) > time.Minute {
-			if _, err := dispatcher.Reconcile(ctx); err != nil && ctx.Err() == nil {
+			requeued, err := dispatcher.Reconcile(ctx)
+			if err != nil && ctx.Err() == nil {
 				slog.Warn("outbox reconciliation failed")
+			}
+			if requeued > 0 {
+				// Reconcile resets events in place without signalling.
+				lastSweep = time.Time{}
 			}
 			lastReconcile = time.Now()
 		}

@@ -38,7 +38,13 @@ func run() error {
 	if err := database.CheckRuntimeRole(ctx, db, "estude_worker"); err != nil {
 		return err
 	}
+	cache, _, err := jobs.Redis(cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer cache.Close()
 	store := tenancy.NewStore(db)
+	store.OutboxCommitted = (&jobs.Signals{Redis: cache}).Notify
 	years := &academic.Service{Store: store}
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()

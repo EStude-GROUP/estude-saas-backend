@@ -7,6 +7,7 @@ import (
 	"net"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,7 +34,27 @@ type Resolved struct {
 	Tenant Tenant
 	Portal string
 }
-type Store struct{ db *gorm.DB }
+type Store struct {
+	db *gorm.DB
+	// OutboxCommitted, when set, runs after a Within transaction that wrote or
+	// rescheduled an outbox event has committed. It is only a wake-up hint for
+	// the dispatcher: it must be fast and must not fail the caller.
+	OutboxCommitted func(context.Context, uuid.UUID)
+}
+
+type outboxWrites struct{ written atomic.Bool }
+type outboxWritesKey struct{}
+
+// MarkOutbox records that tx, a transaction opened by Within, wrote or
+// rescheduled an outbox event. Outside Within it does nothing.
+func MarkOutbox(tx *gorm.DB) {
+	if tx == nil || tx.Statement == nil || tx.Statement.Context == nil {
+		return
+	}
+	if writes, ok := tx.Statement.Context.Value(outboxWritesKey{}).(*outboxWrites); ok {
+		writes.written.Store(true)
+	}
+}
 
 func NewStore(db *gorm.DB) *Store { return &Store{db: db} }
 
@@ -100,7 +121,8 @@ func (s *Store) Within(ctx context.Context, tenant Tenant, fn func(*gorm.DB) err
 	if tenant.ID == uuid.Nil || tenant.SchemaName != Schema(tenant.ID) {
 		return ErrUnavailable
 	}
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	writes := &outboxWrites{}
+	err := s.db.WithContext(context.WithValue(ctx, outboxWritesKey{}, writes)).Transaction(func(tx *gorm.DB) error {
 		if err := CheckSchema(tx, "control", "platform"); err != nil {
 			return err
 		}
@@ -139,6 +161,10 @@ func (s *Store) Within(ctx context.Context, tenant Tenant, fn func(*gorm.DB) err
 		}
 		return fn(tx)
 	})
+	if err == nil && writes.written.Load() && s.OutboxCommitted != nil {
+		s.OutboxCommitted(ctx, tenant.ID)
+	}
+	return err
 }
 
 func unavailable(err error) error {

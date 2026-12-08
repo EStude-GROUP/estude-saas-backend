@@ -459,6 +459,100 @@ func TestSaaSFoundation(t *testing.T) {
 		}
 		t.Fatal("Asynq did not persist tenant B notification")
 	})
+
+	t.Run("redis_signals_wake_only_tenants_with_outbox_work", func(t *testing.T) {
+		if err := cache.Del(ctx, "estude:outbox:dirty", "estude:outbox:due").Err(); err != nil {
+			t.Fatal(err)
+		}
+		signals := &jobs.Signals{Redis: cache}
+		signalled := tenancy.NewStore(api)
+		signalled.OutboxCommitted = signals.Notify
+		if err := signalled.Within(ctx, tenantA, func(tx *gorm.DB) error { return tx.Exec("SELECT 1").Error }); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := cache.SCard(ctx, "estude:outbox:dirty").Result(); err != nil || n != 0 {
+			t.Fatal("transaction without outbox work signalled the dispatcher", n, err)
+		}
+		emit := func(tenant tenancy.Tenant, delay time.Duration) uuid.UUID {
+			operation := uuid.New()
+			if err := signalled.Within(ctx, tenant, func(tx *gorm.DB) error {
+				if err := jobs.EmitFor(tx, "integration.signal.v1", "integration.v1", tenant.ID, 1, operation, map[string]string{"kind": "signal"}); err != nil {
+					return err
+				}
+				return tx.Model(&jobs.Event{}).Where("operation_id=?", operation).Update("available_at", time.Now().UTC().Add(delay)).Error
+			}); err != nil {
+				t.Fatal(err)
+			}
+			var event jobs.Event
+			if err := store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Where("operation_id=?", operation).Take(&event).Error }); err != nil {
+				t.Fatal(err)
+			}
+			return event.ID
+		}
+		dueNow := emit(tenantA, 0)
+		dueLater := emit(tenantB, 2*time.Second)
+		if members, err := cache.SMembers(ctx, "estude:outbox:dirty").Result(); err != nil || len(members) != 2 {
+			t.Fatal("committed outbox work was not signalled", members, err)
+		}
+		queue := &recordingQueue{}
+		dispatcher := jobs.Dispatcher{DB: dispatcherDB, Client: queue, Signals: signals}
+		if _, err := dispatcher.Signaled(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if !queue.has(dueNow) || queue.has(dueLater) {
+			t.Fatal("signalled dispatch did not respect available_at", queue.events())
+		}
+		if n, err := cache.SCard(ctx, "estude:outbox:dirty").Result(); err != nil || n != 0 {
+			t.Fatal("dirty set was not drained", n, err)
+		}
+		if _, err := cache.ZScore(ctx, "estude:outbox:due", tenantB.ID.String()).Result(); err != nil {
+			t.Fatal("future event was not scheduled", err)
+		}
+		deadline := time.Now().Add(10 * time.Second)
+		for !queue.has(dueLater) && time.Now().Before(deadline) {
+			time.Sleep(200 * time.Millisecond)
+			if _, err := dispatcher.Signaled(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !queue.has(dueLater) {
+			t.Fatal("scheduled event was not dispatched once due", queue.events())
+		}
+		if n, err := cache.ZCard(ctx, "estude:outbox:due").Result(); err != nil || n != 0 {
+			t.Fatal("drained tenants stayed scheduled", n, err)
+		}
+	})
+}
+
+type recordingQueue struct {
+	mu   sync.Mutex
+	seen []uuid.UUID
+}
+
+func (q *recordingQueue) EnqueueContext(_ context.Context, task *asynq.Task, _ ...asynq.Option) (*asynq.TaskInfo, error) {
+	var ref jobs.Reference
+	if err := json.Unmarshal(task.Payload(), &ref); err != nil {
+		return nil, err
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.seen = append(q.seen, ref.EventID)
+	return &asynq.TaskInfo{}, nil
+}
+func (q *recordingQueue) has(id uuid.UUID) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, seen := range q.seen {
+		if seen == id {
+			return true
+		}
+	}
+	return false
+}
+func (q *recordingQueue) events() []uuid.UUID {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return append([]uuid.UUID(nil), q.seen...)
 }
 
 type rejectingQueue struct{}

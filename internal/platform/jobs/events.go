@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/platform/telemetry"
@@ -50,7 +51,11 @@ func EmitFor(tx *gorm.DB, eventType, consumer string, aggregateID uuid.UUID, ver
 	if len(data) > 64<<10 {
 		return errors.New("event payload exceeds 64 KiB")
 	}
-	return tx.Create(&Event{ID: uuid.New(), EventType: eventType, AggregateID: aggregateID, Payload: data, OccurredAt: time.Now().UTC(), Consumer: consumer, PayloadVersion: version, OperationID: operation}).Error
+	if err := tx.Create(&Event{ID: uuid.New(), EventType: eventType, AggregateID: aggregateID, Payload: data, OccurredAt: time.Now().UTC(), Consumer: consumer, PayloadVersion: version, OperationID: operation}).Error; err != nil {
+		return err
+	}
+	tenancy.MarkOutbox(tx)
+	return nil
 }
 
 type Enqueuer interface {
@@ -65,6 +70,9 @@ type Dispatcher struct {
 	DB        *gorm.DB
 	Client    Enqueuer
 	Inspector Inspector
+	// Signals is optional. With it, Signaled only visits tenants that have new
+	// or due work; without it, Signaled scans every tenant like Once.
+	Signals *Signals
 }
 
 func Queue(e Event) string {
@@ -87,11 +95,52 @@ func TaskTimeout(e Event) time.Duration {
 	return 30 * time.Second
 }
 func TaskID(tenant, event uuid.UUID) string { return tenant.String() + ":" + event.String() }
+
+// Once is a full sweep: it visits every active tenant and refreshes the queue
+// gauges. The dispatcher runs it periodically even when Signals is set, so it
+// also rebuilds the due schedule after Redis loses it.
 func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 	var tenants []tenancy.Tenant
 	if err := d.DB.WithContext(ctx).Where("status='ACTIVE'").Order("id").Find(&tenants).Error; err != nil {
 		return 0, err
 	}
+	return d.dispatch(ctx, tenants, true)
+}
+
+// Signaled visits only tenants that committed outbox work or have an event
+// coming due. It falls back to a full sweep without Signals or when Redis
+// cannot be read, which is how the dispatcher behaved before Signals existed.
+func (d *Dispatcher) Signaled(ctx context.Context) (int, error) {
+	if d.Signals == nil || d.Signals.Redis == nil {
+		return d.Once(ctx)
+	}
+	ids, err := d.Signals.take(ctx, time.Now())
+	if err != nil {
+		slog.Warn("outbox signals unavailable; falling back to a full sweep")
+		return d.Once(ctx)
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var tenants []tenancy.Tenant
+	if err := d.DB.WithContext(ctx).Where("id IN ? AND status='ACTIVE'", ids).Order("id").Find(&tenants).Error; err != nil {
+		// The drained hints are lost here; the next full sweep picks them up.
+		return 0, err
+	}
+	active := map[uuid.UUID]bool{}
+	for _, t := range tenants {
+		active[t.ID] = true
+	}
+	for _, id := range ids {
+		if !active[id] {
+			// Suspended or removed tenants must not be revisited every tick.
+			d.Signals.schedule(ctx, id, nil)
+		}
+	}
+	return d.dispatch(ctx, tenants, false)
+}
+
+func (d *Dispatcher) dispatch(ctx context.Context, tenants []tenancy.Tenant, gauges bool) (int, error) {
 	count := 0
 	pending, dead := int64(0), int64(0)
 	var failures error
@@ -101,11 +150,14 @@ func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 			continue
 		}
 		table := `"` + tenant.SchemaName + `".outbox_events`
-		var stats struct{ Pending, Dead int64 }
-		if err := d.DB.WithContext(ctx).Raw(`SELECT count(*) FILTER(WHERE published_at IS NULL AND dead_letter_at IS NULL) AS pending,count(*) FILTER(WHERE dead_letter_at IS NOT NULL) AS dead FROM ` + table).Scan(&stats).Error; err == nil {
-			pending += stats.Pending
-			dead += stats.Dead
+		if gauges {
+			var stats struct{ Pending, Dead int64 }
+			if err := d.DB.WithContext(ctx).Raw(`SELECT count(*) FILTER(WHERE published_at IS NULL AND dead_letter_at IS NULL) AS pending,count(*) FILTER(WHERE dead_letter_at IS NOT NULL) AS dead FROM ` + table).Scan(&stats).Error; err == nil {
+				pending += stats.Pending
+				dead += stats.Dead
+			}
 		}
+		tenantFailed := false
 		for i := 0; i < 50; i++ {
 			found, published := false, false
 			err := d.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -146,6 +198,7 @@ func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 			})
 			if err != nil {
 				failures = errors.Join(failures, err)
+				tenantFailed = true
 				break
 			}
 			if published {
@@ -156,10 +209,29 @@ func (d *Dispatcher) Once(ctx context.Context) (int, error) {
 				break
 			}
 		}
+		if d.Signals != nil && d.Signals.Redis != nil {
+			d.Signals.schedule(ctx, tenant.ID, d.nextDue(ctx, table, tenantFailed))
+		}
 	}
-	telemetry.Pending.Set(float64(pending))
-	telemetry.Dead.Set(float64(dead))
+	if gauges {
+		telemetry.Pending.Set(float64(pending))
+		telemetry.Dead.Set(float64(dead))
+	}
 	return count, failures
+}
+
+// nextDue returns when the tenant next has pending work. More than one batch
+// of due events yields a time in the past, so the next tick continues them.
+func (d *Dispatcher) nextDue(ctx context.Context, table string, failed bool) *time.Time {
+	retry := time.Now().Add(5 * time.Second)
+	if failed {
+		return &retry
+	}
+	var row struct{ Next *time.Time }
+	if err := d.DB.WithContext(ctx).Raw(`SELECT min(available_at) AS next FROM ` + table + ` WHERE published_at IS NULL AND dead_letter_at IS NULL`).Scan(&row).Error; err != nil {
+		return &retry
+	}
+	return row.Next
 }
 
 type Handler func(context.Context, *gorm.DB, Event) error

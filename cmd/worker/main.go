@@ -63,6 +63,7 @@ func run() error {
 	stopMetrics := telemetry.Serve(ctx, asynq.NewInspectorFromRedisClient(cache))
 	defer stopMetrics()
 	store := tenancy.NewStore(db)
+	store.OutboxCommitted = (&jobs.Signals{Redis: cache}).Notify
 	files, mail, err := adapters.Load(store, cfg.Environment == "production")
 	if err != nil {
 		return err

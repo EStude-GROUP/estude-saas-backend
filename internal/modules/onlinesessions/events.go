@@ -10,6 +10,7 @@ import (
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/jobs"
+	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"gorm.io/gorm"
@@ -94,6 +95,7 @@ func scheduleTx(tx *gorm.DB, row Session, now time.Time) error {
 	if e := tx.Create(&event).Error; e != nil {
 		return e
 	}
+	tenancy.MarkOutbox(tx)
 	at := row.StartsAt.Add(-15 * time.Minute)
 	if at.Before(now) {
 		at = now
