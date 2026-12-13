@@ -71,7 +71,11 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 		if e != nil {
 			return e
 		}
-		if material.GenerationID == nil || *material.GenerationID != job.ID || material.Version != job.ContentVersion {
+		expectedBundle := job.ID
+		if job.BaseBundleID != nil {
+			expectedBundle = *job.BaseBundleID
+		}
+		if material.GenerationID == nil || *material.GenerationID != expectedBundle || material.Version != job.ContentVersion {
 			return conflict("Tác vụ đã bị thay thế")
 		}
 		if _, e = academic.ContentSubjectTx(tx, material.SubjectID); e != nil {
@@ -138,6 +142,26 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 		return e
 	}
 	prompt := generationPrompt(chunks)
+	var base Bundle
+	schema := bundleSchema()
+	if job.BaseBundleID != nil {
+		e = s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
+			_, row, b, err := bundleTx(tx, p.User.ID, job.MaterialID)
+			if err != nil {
+				return err
+			}
+			if row.ID != *job.BaseBundleID {
+				return conflict("Bộ học đã thay đổi")
+			}
+			base = b
+			return nil
+		})
+		if e != nil {
+			return e
+		}
+		prompt = practicePrompt(chunks, base, job.PracticeKind)
+		schema = practiceSchema(job.PracticeKind, false)
+	}
 	budget := int64(len(prompt) + studyMaxOutputTokens)
 	e = s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
 		if e := tx.Where("id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, token).Take(&Job{}).Error; e != nil {
@@ -160,11 +184,16 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	if e != nil {
 		return e
 	}
-	raw, usage, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, bundleSchema(), ai.GenerationOptions{Timeout: 2 * time.Minute, MaxOutputTokens: studyMaxOutputTokens})
+	raw, usage, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, schema, ai.GenerationOptions{Timeout: 2 * time.Minute, MaxOutputTokens: studyMaxOutputTokens})
 	if e != nil {
 		return e
 	}
-	bundle, e := validateBundle(raw, chunks)
+	var bundle Bundle
+	if job.BaseBundleID == nil {
+		bundle, e = validateBundle(raw, chunks)
+	} else {
+		bundle, e = validatePractice(raw, chunks, base, job.PracticeKind)
+	}
 	if e != nil {
 		return e
 	}
@@ -178,7 +207,11 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 		if e != nil {
 			return e
 		}
-		if m.GenerationID == nil || *m.GenerationID != job.ID || m.Version != job.ContentVersion {
+		expectedBundle := job.ID
+		if job.BaseBundleID != nil {
+			expectedBundle = *job.BaseBundleID
+		}
+		if m.GenerationID == nil || *m.GenerationID != expectedBundle || m.Version != job.ContentVersion {
 			return conflict("Phiên bản tài liệu đã thay đổi")
 		}
 		currentSource, e := storage.StudySourceTx(tx, m.ObjectID, p.User.ID)
@@ -192,8 +225,28 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 			return e
 		}
 		row := BundleRow{ID: job.ID, MaterialID: m.ID, OwnerID: p.User.ID, GenerationVersion: job.GenerationVersion, SourceHash: job.SourceHash, Model: job.Model, Payload: canonical, CreatedAt: time.Now().UTC()}
-		if e = tx.Create(&row).Error; e != nil {
-			return e
+		if job.BaseBundleID == nil {
+			if e = tx.Create(&row).Error; e != nil {
+				return e
+			}
+		} else {
+			_, original, currentBundle, err := bundleTx(tx, p.User.ID, m.ID)
+			if err != nil {
+				return err
+			}
+			merged, err := appendPractice(currentBundle, bundle)
+			if err != nil {
+				return err
+			}
+			added := Bundle{Flashcards: merged.Flashcards[len(currentBundle.Flashcards):], Questions: merged.Questions[len(currentBundle.Questions):]}
+			payload, err := json.Marshal(added)
+			if err != nil {
+				return err
+			}
+			batch := PracticeBatch{ID: job.ID, BundleID: original.ID, OwnerID: p.User.ID, GenerationVersion: job.GenerationVersion, Payload: payload, CreatedAt: time.Now().UTC()}
+			if e = tx.Create(&batch).Error; e != nil {
+				return e
+			}
 		}
 		if s.BeforePublish != nil {
 			if e = s.BeforePublish(tx); e != nil {
@@ -253,6 +306,9 @@ func (s *Service) finishFailure(ctx context.Context, t tenancy.Tenant, job Job, 
 		if e = tx.Model(&current).Updates(map[string]any{"status": status, "lease_token": nil, "lease_until": nil, "reservation_id": nil, "error_code": code, "retryable": retry, "updated_at": now}).Error; e != nil {
 			return e
 		}
+		if current.BaseBundleID != nil {
+			return nil
+		}
 		mstatus := "FAILED"
 		if retry {
 			mstatus = "PROCESSING"
@@ -282,7 +338,7 @@ func (s *Service) Recover(ctx context.Context, t tenancy.Tenant) error {
 			if e := tx.Model(&j).Updates(map[string]any{"status": status, "lease_token": nil, "lease_until": nil, "reservation_id": nil, "error_code": "STUDY_LEASE_EXPIRED", "retryable": j.Attempts < 3, "updated_at": time.Now().UTC()}).Error; e != nil {
 				return e
 			}
-			if status == "FAILED" {
+			if status == "FAILED" && j.BaseBundleID == nil {
 				if e := tx.Model(&Material{}).Where("id=? AND generation_id=?", j.MaterialID, j.ID).Updates(map[string]any{"processing_status": "FAILED", "failure_code": "STUDY_LEASE_EXPIRED"}).Error; e != nil {
 					return e
 				}

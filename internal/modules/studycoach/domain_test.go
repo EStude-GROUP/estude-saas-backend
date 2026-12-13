@@ -55,7 +55,7 @@ func TestReviewAndMasteryPolicy(t *testing.T) {
 		t.Fatal(s)
 	}
 	s = nextSchedule(s, 1, now)
-	if s.Repetitions != 0 || s.Lapses != 1 || s.IntervalDays != 1 {
+	if s.Repetitions != 0 || s.Lapses != 1 || s.IntervalDays != 0 || s.NextReviewAt.Sub(now) != time.Minute {
 		t.Fatal(s)
 	}
 	if state, _, _ := masteryState(2, 0); state != "NEW" {

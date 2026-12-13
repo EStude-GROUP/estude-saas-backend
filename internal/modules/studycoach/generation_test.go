@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/platform/ai"
+	"github.com/EStude-IUH/estude-backend/internal/platform/saas"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func TestGeminiStudySchemaAndBackendLimits(t *testing.T) {
@@ -74,19 +76,19 @@ func TestGeminiStudySchemaAndBackendLimits(t *testing.T) {
 	}
 }
 
-func TestGenerationPlanMatchesLegacyPageSizing(t *testing.T) {
-	if got := buildGenerationPlan([]ai.Chunk{{Page: 1}, {Page: 1}}); got != (generationPlan{1, 4, 3, 4, 5}) {
+func TestGenerationPlanScalesPracticeWithSource(t *testing.T) {
+	if got := buildGenerationPlan([]ai.Chunk{{Page: 1}, {Page: 1}}); got != (generationPlan{1, 4, 3, 12, 12}) {
 		t.Fatal(got)
 	}
 	chunks := []ai.Chunk{}
 	for i := 1; i <= 100; i++ {
 		chunks = append(chunks, ai.Chunk{Page: i})
 	}
-	if got := buildGenerationPlan(chunks); got != (generationPlan{12, 40, 39, 30, 30}) {
+	if got := buildGenerationPlan(chunks); got != (generationPlan{12, 40, 39, 60, 60}) {
 		t.Fatal(got)
 	}
 	prompt := generationPrompt([]ai.Chunk{{Index: 0, Page: 1, Text: "Synthetic source only."}})
-	for _, word := range []string{"GENERATION_LIMITS", `"maxFlashcards":4`, `"pageNumber":1`, `"chunkIndex":0`, "FILL_BLANK", "sourceReferences"} {
+	for _, word := range []string{"GENERATION_LIMITS", `"maxFlashcards":12`, `"pageNumber":1`, `"chunkIndex":0`, "FILL_BLANK", "sourceReferences"} {
 		if !strings.Contains(prompt, word) {
 			t.Fatal(word)
 		}
@@ -121,5 +123,13 @@ func TestStudyErrorsUsePublicLegacyVocabulary(t *testing.T) {
 	}
 	if got := studyFailureCode(context.DeadlineExceeded); got != "AI_TIMEOUT" {
 		t.Fatal(got)
+	}
+}
+
+func TestQuotaFailureIsActionableWithoutProviderDetails(t *testing.T) {
+	for _, err := range []error{saas.ErrQuota, &pgconn.PgError{Code: "P0001", Message: "quota exceeded"}, &pgconn.PgError{Code: "42501", Message: "subscription unavailable"}} {
+		if studyFailureCode(err) != "AI_QUOTA_EXCEEDED" {
+			t.Fatal(err)
+		}
 	}
 }

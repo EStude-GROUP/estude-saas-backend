@@ -71,6 +71,8 @@ func (m Material) view() Material {
 }
 
 type Job struct {
+	BaseBundleID      *uuid.UUID `json:"-"`
+	PracticeKind      string     `json:"practiceKind"`
 	ID                uuid.UUID  `json:"jobId"`
 	OwnerID           uuid.UUID  `json:"-"`
 	SessionID         uuid.UUID  `json:"-"`
@@ -149,6 +151,9 @@ func bundleTx(tx *gorm.DB, owner, material uuid.UUID) (Material, BundleRow, Bund
 	e = tx.Where("id=? AND owner_id=? AND material_id=?", m.GenerationID, owner, m.ID).Take(&row).Error
 	if e == nil {
 		e = json.Unmarshal(row.Payload, &bundle)
+		if e == nil {
+			bundle, e = practiceBankTx(tx, row, bundle)
+		}
 	}
 	return m, row, bundle, e
 }

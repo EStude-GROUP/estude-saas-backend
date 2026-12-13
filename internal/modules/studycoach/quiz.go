@@ -72,6 +72,29 @@ func attemptView(a Attempt, m Material) map[string]any {
 	if a.Status == "SUBMITTED" {
 		var out map[string]any
 		_ = json.Unmarshal(a.Result, &out)
+		if rows, ok := out["questions"].([]any); ok {
+			for _, item := range rows {
+				row, ok := item.(map[string]any)
+				if !ok {
+					continue
+				}
+				for _, q := range a.Questions {
+					if row["questionId"] == q.ID.String() {
+						row["explanation"] = q.Explanation
+						answer, answered := Answer{}, false
+						for _, saved := range a.Answers {
+							if saved.QuestionID == q.ID {
+								answer, answered = saved, true
+								break
+							}
+						}
+						row["answerFeedback"] = quizAnswerFeedback(q, answer, answered)
+						row["sourceReferences"] = q.SourceReferences
+						row["correctOptionIndexes"] = q.CorrectOptionIndexes
+					}
+				}
+			}
+		}
 		return out
 	}
 	answered := map[uuid.UUID]bool{}
@@ -203,6 +226,11 @@ func (s *Service) Start(ctx context.Context, t tenancy.Tenant, p identity.Princi
 		if e == gorm.ErrRecordNotFound {
 			id := uuid.New()
 			qs := quizQuestions(row, b)
+			previous := []Attempt{}
+			if e = tx.Where("owner_id=? AND material_id=? AND status='SUBMITTED'", p.User.ID, m.ID).Order("submitted_at DESC").Limit(100).Find(&previous).Error; e != nil {
+				return e
+			}
+			exposure := quizExposure(previous)
 			masters := []masteryRow{}
 			if e = tx.Where("owner_id=? AND bundle_id=?", p.User.ID, row.ID).Find(&masters).Error; e != nil {
 				return e
@@ -230,6 +258,9 @@ func (s *Service) Start(ctx context.Context, t tenancy.Tenant, p identity.Princi
 				return rank, score, distance
 			}
 			sort.SliceStable(qs, func(i, j int) bool {
+				if order := compareExposure(exposure[qs[i].ID], exposure[qs[j].ID]); order != 0 {
+					return order < 0
+				}
 				ri, si, di := priority(qs[i])
 				rj, sj, dj := priority(qs[j])
 				if ri != rj {
@@ -244,7 +275,7 @@ func (s *Service) Start(ctx context.Context, t tenancy.Tenant, p identity.Princi
 				return stableID(id, "order", qs[i].ID.String()).String() < stableID(id, "order", qs[j].ID.String()).String()
 			})
 			now := time.Now().UTC()
-			a = Attempt{ID: id, OwnerID: p.User.ID, BundleID: row.ID, MaterialID: m.ID, Status: "IN_PROGRESS", Questions: qs[:min(len(qs), 10)], Answers: []Answer{}, StartedAt: now, UpdatedAt: now}
+			a = Attempt{ID: id, OwnerID: p.User.ID, BundleID: row.ID, MaterialID: m.ID, Status: "IN_PROGRESS", Questions: qs[:min(len(qs), 30)], Answers: []Answer{}, StartedAt: now, UpdatedAt: now}
 			if e = tx.Create(&a).Error; e != nil {
 				return e
 			}
@@ -317,11 +348,12 @@ func (s *Service) Answer(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if q == nil {
 			return gorm.ErrRecordNotFound
 		}
-		if q.Type == "FILL_BLANK" {
+		clearing := len(in.SelectedOptionIndexes) == 0 && (in.TextAnswer == nil || strings.TrimSpace(*in.TextAnswer) == "")
+		if !clearing && q.Type == "FILL_BLANK" {
 			if in.TextAnswer == nil || !text(*in.TextAnswer, 1, 500) || len(in.SelectedOptionIndexes) != 0 {
 				return invalid("Nhập đáp án văn bản")
 			}
-		} else {
+		} else if !clearing {
 			if in.TextAnswer != nil || len(in.SelectedOptionIndexes) < 1 || len(in.SelectedOptionIndexes) > len(q.Options) {
 				return invalid("Chọn đáp án hợp lệ")
 			}
@@ -341,9 +373,14 @@ func (s *Service) Answer(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if answer.SelectedOptionIndexes == nil {
 			answer.SelectedOptionIndexes = []int{}
 		}
-		replaced := false
+		if clearing {
+			a.Answers = removeAnswer(a.Answers, q.ID)
+			answer.SelectedOptionIndexes = []int{}
+			answer.TextAnswer = nil
+		}
+		replaced := clearing
 		for i := range a.Answers {
-			if a.Answers[i].QuestionID == q.ID {
+			if !clearing && a.Answers[i].QuestionID == q.ID {
 				a.Answers[i] = answer
 				replaced = true
 				break
@@ -356,7 +393,7 @@ func (s *Service) Answer(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		if e = tx.Model(&a).Updates(map[string]any{"answers": json.RawMessage(raw), "updated_at": now}).Error; e != nil {
 			return e
 		}
-		out = map[string]any{"attemptId": a.ID, "examId": a.BundleID, "questionId": q.ID, "selectedOptionIndexes": answer.SelectedOptionIndexes, "textAnswer": answer.TextAnswer, "answeredAt": now, "responseTimeMs": answer.ResponseTimeMs, "idempotentReplay": false, "progress": map[string]any{"answeredCount": len(a.Answers), "totalQuestions": len(a.Questions)}}
+		out = map[string]any{"attemptId": a.ID, "examId": a.BundleID, "questionId": q.ID, "cleared": clearing, "selectedOptionIndexes": answer.SelectedOptionIndexes, "textAnswer": answer.TextAnswer, "answeredAt": now, "responseTimeMs": answer.ResponseTimeMs, "idempotentReplay": false, "progress": map[string]any{"answeredCount": len(a.Answers), "totalQuestions": len(a.Questions)}}
 		return saveEvent(tx, p.User.ID, m.ID, in.ClientEventID, "QUIZ_ANSWERED", input, out, uuid.New())
 	})
 	return out, e
@@ -448,7 +485,7 @@ func (s *Service) Submit(ctx context.Context, t tenancy.Tenant, p identity.Princ
 			if answer.SelectedOptionIndexes == nil {
 				answer.SelectedOptionIndexes = []int{}
 			}
-			rows = append(rows, map[string]any{"questionId": q.ID, "order": i + 1, "isCorrect": right, "selectedOptionIndexes": answer.SelectedOptionIndexes, "textAnswer": answer.TextAnswer, "correctAnswers": accepted, "score": score, "maxScore": 1, "type": q.Type, "content": q.Stem, "options": options(q.Question), "conceptIds": q.ConceptIDs})
+			rows = append(rows, map[string]any{"questionId": q.ID, "order": i + 1, "isCorrect": right, "selectedOptionIndexes": answer.SelectedOptionIndexes, "textAnswer": answer.TextAnswer, "correctAnswers": accepted, "score": score, "maxScore": 1, "type": q.Type, "content": q.Stem, "options": options(q.Question), "conceptIds": q.ConceptIDs, "explanation": q.Explanation, "answerFeedback": quizAnswerFeedback(q, answer, ok), "sourceReferences": q.SourceReferences, "correctOptionIndexes": q.CorrectOptionIndexes})
 		}
 		now := time.Now().UTC()
 		out = map[string]any{"attemptId": a.ID, "examId": a.BundleID, "status": "SUBMITTED", "title": m.Title, "submittedAt": now, "durationSeconds": max(0, int(now.Sub(a.StartedAt).Seconds())), "idempotentReplay": false, "totalQuestions": len(a.Questions), "answeredCount": len(a.Answers), "correctCount": correct, "incorrectCount": incorrect, "unansweredCount": unanswered, "percentage": math.Round(float64(correct)*10000/float64(len(a.Questions))) / 100, "score": correct, "maxScore": len(a.Questions), "questions": rows}

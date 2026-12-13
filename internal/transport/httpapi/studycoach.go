@@ -74,6 +74,28 @@ func (s *Server) studyCoachRoutes(protected *gin.RouterGroup) {
 		v, e := s.StudyCoach.Confirm(c.Request.Context(), resolved(c).Tenant, principal(c), id)
 		replyResult(c, 201, v, e)
 	})
+	protected.GET("/study-coach/materials/:id/practice-generation", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.StudyCoach.PracticeJob(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/study-coach/materials/:id/practice-generation", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		var in struct {
+			Kind string `json:"kind"`
+		}
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.StudyCoach.GeneratePractice(c.Request.Context(), resolved(c).Tenant, principal(c), id, in.Kind)
+		replyResult(c, 202, v, e)
+	})
 	protected.POST("/study-coach/materials/:id/process", func(c *gin.Context) {
 		id, ok := parseID(c, "id")
 		if !ok {

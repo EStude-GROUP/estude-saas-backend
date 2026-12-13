@@ -121,6 +121,10 @@ func bundlesTx(tx *gorm.DB, owner, document uuid.UUID) ([]ownedBundle, error) {
 		if e = json.Unmarshal(row.Payload, &b); e != nil {
 			return nil, e
 		}
+		b, e = practiceBankTx(tx, row, b)
+		if e != nil {
+			return nil, e
+		}
 		out = append(out, ownedBundle{row, m, b})
 	}
 	return out, nil
@@ -250,7 +254,7 @@ func nextSchedule(before Schedule, rating int, now time.Time) Schedule {
 	if rating <= 2 {
 		before.Repetitions = 0
 		before.Lapses++
-		before.IntervalDays = 1
+		before.IntervalDays = 0
 		drop := 0.15
 		if rating == 1 {
 			drop = 0.2
@@ -264,8 +268,14 @@ func nextSchedule(before Schedule, rating int, now time.Time) Schedule {
 		switch before.Repetitions {
 		case 1:
 			before.IntervalDays = 1
+			if rating == 4 {
+				before.IntervalDays = 4
+			}
 		case 2:
 			before.IntervalDays = 6
+			if rating == 4 {
+				before.IntervalDays = 10
+			}
 		default:
 			before.IntervalDays = max(1, int(math.Round(float64(before.IntervalDays)*before.EaseFactor)))
 		}
@@ -274,6 +284,12 @@ func nextSchedule(before Schedule, rating int, now time.Time) Schedule {
 	before.LastRating = &rating
 	before.LastReviewedAt = &now
 	before.NextReviewAt = now.Add(time.Duration(before.IntervalDays) * 24 * time.Hour)
+	if rating == 1 {
+		before.NextReviewAt = now.Add(time.Minute)
+	}
+	if rating == 2 {
+		before.NextReviewAt = now.Add(10 * time.Minute)
+	}
 	return before
 }
 func (s *Service) Review(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, rating int, key string) (map[string]any, error) {

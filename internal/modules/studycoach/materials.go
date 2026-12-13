@@ -249,6 +249,21 @@ func (s *Service) Cancel(ctx context.Context, t tenancy.Tenant, p identity.Princ
 		}
 		out = job
 		if remove {
+			// Stop supplemental work too; its material stays READY while it runs.
+			active := []Job{}
+			if e = tx.Where("material_id=? AND owner_id=? AND base_bundle_id IS NOT NULL AND status IN('PENDING','PROCESSING')", m.ID, p.User.ID).Find(&active).Error; e != nil {
+				return e
+			}
+			for _, pending := range active {
+				if pending.ReservationID != nil {
+					if e = saas.Settle(tx, *pending.ReservationID, false); e != nil {
+						return e
+					}
+				}
+				if e = tx.Model(&pending).Updates(map[string]any{"status": "CANCELLED", "lease_token": nil, "lease_until": nil, "completed_at": time.Now().UTC(), "updated_at": time.Now().UTC()}).Error; e != nil {
+					return e
+				}
+			}
 			if e = storage.RetireStudyTx(tx, m.ObjectID); e != nil {
 				return e
 			}
