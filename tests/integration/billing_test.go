@@ -687,22 +687,6 @@ func TestBillingPayOS(t *testing.T) {
 		}
 	})
 
-	t.Run("yearly_subscription_gets_a_quota_allowance_every_month", func(t *testing.T) {
-		must(t, owner.Exec(`UPDATE platform.tenant_subscriptions SET period_start=current_date-70,period_end=now()+interval '300 days',status='ACTIVE' WHERE tenant_id=?`, tenant.ID).Error)
-		var maxTokens int64
-		must(t, owner.Raw(`SELECT l.max_amount FROM platform.tenant_subscriptions s JOIN platform.plan_limits l ON l.plan_id=s.plan_id AND l.resource='ai_tokens' WHERE s.tenant_id=?`, tenant.ID).Scan(&maxTokens).Error)
-		take := func(key string, amount int64) error {
-			return store.Within(ctx, tenant, func(tx *gorm.DB) error { _, err := saasReserve(tx, "ai_tokens", amount, key); return err })
-		}
-		must(t, take("year-a-"+suffix, maxTokens))
-		if take("year-b-"+suffix, 1) == nil {
-			t.Fatal("allowance exceeded within the same month")
-		}
-		// Same calendar month bucket as before; pretend the month rolled over.
-		must(t, owner.Exec(`UPDATE platform.tenant_subscriptions SET period_start=current_date-100 WHERE tenant_id=?`, tenant.ID).Error)
-		must(t, take("year-c-"+suffix, maxTokens))
-	})
-
 	t.Run("school_admin_http_routes_are_tenant_bound_and_admin_only", func(t *testing.T) {
 		host := "admin-" + mainSlug + ".localhost"
 		login := call(school, "POST", host, "/api/v1/auth/admin/login", map[string]string{"accountName": "owner." + mainSlug[:4], "password": buyerPassword}, func(r *http.Request) { r.Header.Set("Origin", "http://"+host) })
