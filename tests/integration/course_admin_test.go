@@ -200,10 +200,14 @@ func TestCourseAdministration(t *testing.T) {
 	sheet := book.GetSheetName(0)
 	must(t, book.RemoveRow(sheet, 3))
 	must(t, book.RemoveRow(sheet, 2))
+	for col, header := range []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS", "DISPLAY_NAME", "REGULAR_COLUMNS"} {
+		cell, _ := excelize.CoordinatesToCellName(col+1, 1)
+		must(t, book.SetCellStr(sheet, cell, header))
+	}
 	for r, values := range [][]string{
 		{"C00", "SUB00", "", "", "", ""},                             // already exists
 		{"C01", "SUB00", "course-teacher", "", "Toán nâng cao", "4"}, // valid
-		{"C02", "SUB00", "", "course-teacher", "", ""},               // valid, co-teacher only
+		{"C02", "SUB00", "", "course-teacher", "", ""},               // rejected: legacy co-teacher column
 		{"C03", "SUB00", "missing-teacher", "", "", ""},              // unknown teacher
 		{"C99", "SUB00", "", "", "", ""},                             // unknown class
 		{"C04", "NOPE", "", "", "", ""},                              // unknown subject
@@ -256,8 +260,8 @@ func TestCourseAdministration(t *testing.T) {
 				t.Fatalf("per-row gradebook overrides were not applied: %+v", book)
 			}
 		}
-		if course.SchoolClass.Code == "C02" && (len(course.ActiveTeachers) != 1 || course.ActiveTeachers[0].Role != "CO_TEACHER") {
-			t.Fatal("co-teacher import is incorrect")
+		if course.SchoolClass.Code == "C02" && len(course.ActiveTeachers) != 0 {
+			t.Fatal("legacy co-teacher data must not be imported")
 		}
 	}
 	importFile(uuid.NewString(), 400, nil)
@@ -827,10 +831,13 @@ func checkAdminTools(t *testing.T, ctx context.Context, call func(string, string
 	active := func(teacher uuid.UUID, role string) int64 {
 		return count("course_teacher_assignments", "course_offering_id=? AND teacher_id=? AND role=? AND effective_to IS NULL", course.ID, teacher, role)
 	}
-	if r := assign("tool-gv1", "tool-gv3"); r.AssignedCount != 1 || active(main1.ID, "PRIMARY_TEACHER") != 1 || active(co.ID, "CO_TEACHER") != 1 {
+	if r := assign("tool-gv1", "tool-gv3"); len(r.Errors) != 1 || active(main1.ID, "PRIMARY_TEACHER") != 0 || active(co.ID, "CO_TEACHER") != 0 {
+		t.Fatalf("co-teacher import must be rejected atomically: %+v", r)
+	}
+	if r := assign("tool-gv1", ""); r.AssignedCount != 1 || active(main1.ID, "PRIMARY_TEACHER") != 1 {
 		t.Fatalf("teacher import is incorrect: %+v", r)
 	}
-	if r := assign("tool-gv1", "tool-gv3"); r.SkippedCount != 1 || r.AssignedCount != 0 {
+	if r := assign("tool-gv1", ""); r.SkippedCount != 1 || r.AssignedCount != 0 {
 		t.Fatalf("unchanged rows must be skipped: %+v", r)
 	}
 	if r := assign("tool-gv2", "nobody"); len(r.Errors) != 1 || active(main1.ID, "PRIMARY_TEACHER") != 1 || active(main2.ID, "PRIMARY_TEACHER") != 0 {
@@ -846,7 +853,7 @@ func checkAdminTools(t *testing.T, ctx context.Context, call func(string, string
 	for _, l := range loads {
 		found[l.TeacherID] = l
 	}
-	if found[main2.ID].PrimaryCourses != 1 || found[co.ID].CoCourses != 1 || found[main2.ID].Classes != 1 || found[main1.ID].PrimaryCourses != 0 {
+	if found[main2.ID].PrimaryCourses != 1 || found[co.ID].CoCourses != 0 || found[main2.ID].Classes != 1 || found[main1.ID].PrimaryCourses != 0 || found[main2.ID].Assignments != 1 || found[main2.ID].ReviewCourses != 0 {
 		t.Fatalf("teacher load is incorrect: %+v", found)
 	}
 

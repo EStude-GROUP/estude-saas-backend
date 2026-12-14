@@ -119,6 +119,8 @@ type TeacherLoad struct {
 	CoCourses      int       `json:"coCourses"`
 	Classes        int       `json:"classes"`
 	Subjects       int       `json:"subjects"`
+	Assignments    int       `json:"assignments"`
+	ReviewCourses  int       `json:"reviewCourses"`
 }
 
 // TeacherLoads reports what every teacher currently teaches in one term.
@@ -140,7 +142,11 @@ func (s *Service) TeacherLoads(ctx context.Context, t tenancy.Tenant, p identity
  count(o.id) FILTER (WHERE ct.role='PRIMARY_TEACHER') AS primary_courses,
  count(o.id) FILTER (WHERE ct.role='CO_TEACHER') AS co_courses,
  count(DISTINCT o.primary_class_id) AS classes,
- count(DISTINCT o.subject_id) AS subjects
+ count(DISTINCT o.subject_id) AS subjects,
+ count(DISTINCT o.id) AS assignments,
+ count(DISTINCT o.id) FILTER (WHERE ct.role<>'PRIMARY_TEACHER' OR EXISTS (
+ SELECT 1 FROM course_teacher_assignments other WHERE other.course_offering_id=o.id AND other.effective_to IS NULL AND other.teacher_id<>ct.teacher_id
+ )) AS review_courses
  FROM users u
  LEFT JOIN (course_teacher_assignments ct JOIN course_offerings o ON o.id=ct.course_offering_id AND o.term_id=? AND o.status<>'ARCHIVED') ON ct.teacher_id=u.id AND ct.effective_to IS NULL
  WHERE u.role='TEACHER' AND u.deleted_at IS NULL AND (u.status='ACTIVE' OR o.id IS NOT NULL)

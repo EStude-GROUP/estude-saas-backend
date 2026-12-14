@@ -184,7 +184,7 @@ func TestSubjectLifecycle(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatal("reactivated subject missing")
 	}
-	call("POST", base+"/teachers", map[string]any{"teacherId": teacher2.ID, "role": "CO_TEACHER"}, 200, nil)
+	call("POST", base+"/primary-teacher", map[string]any{"teacherId": teacher2.ID}, 200, nil)
 	// Legacy assignments created without a course still respect the class calendar.
 	futureYear, err := ac.SaveYear(ctx, tenant, admin, uuid.Nil, academic.YearInput{Name: ptr("Legacy future year"), StartsAt: ptr(date(end.AddDate(0, 1, 0))), EndsAt: ptr(date(end.AddDate(1, 1, 0))), Status: ptr("UPCOMING"), Terms: []academic.Dates{{StartsAt: date(end.AddDate(0, 1, 0)), EndsAt: date(end.AddDate(0, 6, 0))}, {StartsAt: date(end.AddDate(0, 6, 1)), EndsAt: date(end.AddDate(1, 1, 0))}}}, false)
 	must(t, err)

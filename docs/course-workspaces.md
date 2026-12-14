@@ -1,20 +1,20 @@
-# Lớp môn học — cập nhật 21/10/2026
+# Lớp môn học — cập nhật 14/12/2026
 
 Lớp môn học được định danh theo học kỳ, lớp, môn và mã nhóm. Giao diện quản trị tại `/admin/course-offerings`; giáo viên mở từng nhóm từ Môn học được phân công. Bài học, bài tập, đề thi, sổ điểm, tiến độ và điểm danh sử dụng `courseOfferingId` thay vì gộp các nhóm theo lớp/môn.
 
 Giao diện trường dùng tên **Môn học theo lớp**, nút **Thêm môn cho lớp**. Theo cấu hình vận hành hiện tại, không chia nhóm: API client cố định `MAIN` + `CLASS_ROSTER`, áp dụng cho cả lớp và chặn thêm trùng cùng lớp/môn/học kỳ. Mã nhóm không hiển thị trên bảng, thẻ môn học hoặc bộ chọn môn. Các trường và hợp đồng nhóm cũ trong backend vẫn phục vụ tính tương thích của dữ liệu.
 
-Popup thêm gồm năm học, học kỳ, lớp, môn, tên hiển thị tùy chọn, giáo viên chính/đồng giảng và chính sách sổ điểm. `POST /course-offerings` nhận thêm `teachers` và `gradebook` (policy, không nhận scope hoặc revision từ client). Môn học, phân công, sổ điểm, audit và outbox cùng transaction; giáo viên không hợp lệ, thiếu quyền hoặc lỗi sổ điểm làm rollback toàn bộ. Quyền `course_offerings.assign` được kiểm tra khi có giáo viên; `academic.update` được kiểm tra khi tạo sổ điểm. API cũ không truyền hai trường này vẫn tạo bản nháp như trước. Form mới tạo sổ điểm mặc định kết quả nội bộ; môn học vẫn là bản nháp cho đến thao tác bắt đầu giảng dạy.
+Popup thêm gồm năm học, học kỳ, lớp, môn, tên hiển thị tùy chọn, một giáo viên phụ trách và chính sách sổ điểm. `POST /course-offerings` nhận thêm `teachers` và `gradebook` (policy, không nhận scope hoặc revision từ client). Môn học, phân công, sổ điểm, audit và outbox cùng transaction; giáo viên không hợp lệ, thiếu quyền hoặc lỗi sổ điểm làm rollback toàn bộ. Quyền `course_offerings.assign` được kiểm tra khi có giáo viên; `academic.update` được kiểm tra khi tạo sổ điểm. API cũ không truyền hai trường này vẫn tạo bản nháp như trước. Form mới tạo sổ điểm mặc định kết quả nội bộ; môn học vẫn là bản nháp cho đến thao tác bắt đầu giảng dạy.
 
 ## Chỉnh sửa và phân công thống nhất
 
 Menu **Phân công giáo viên môn học** được gộp vào **Môn học theo lớp**;
 `/admin/subject-assignments` chuyển về `/admin/course-offerings`. Bảng môn học
-hiển thị giáo viên chính/đồng giảng, tìm theo giáo viên và lọc theo lớp.
+hiển thị giáo viên phụ trách, tìm theo giáo viên và lọc theo lớp. Phân công cũ có nhiều giáo viên được đánh dấu cần rà soát.
 Từ trang Lớp học, lối vào sổ điểm mở danh sách môn của lớp qua `?classId=...`.
 
-Popup chỉnh sửa có các trường dữ liệu, chọn giáo viên chính, danh sách chọn
-đồng giảng, cấu hình sổ điểm và chọn trạng thái. Chỉ **Xác nhận** gửi dữ liệu;
+Popup chỉnh sửa có các trường dữ liệu, chọn một giáo viên phụ trách,
+cấu hình sổ điểm và chọn trạng thái. Chỉ **Xác nhận** gửi dữ liệu;
 **Hủy**, Escape hoặc đóng popup bỏ thay đổi. Không còn các thao tác ghi riêng
 Lưu tên, Phân công, Tạo sổ điểm và Bắt đầu giảng dạy trong popup.
 
@@ -48,7 +48,7 @@ Nguồn đối chiếu: `estude-backend/src/modules/courses/course.service.ts`, 
 | Chỉ admin có quyền cấu hình | Kiểm tra permission và vai trò đang hoạt động trong transaction |
 | Tạo bản nháp; học kỳ/lớp cùng năm; môn/lớp hoạt động | `CreateCourse`; unique học kỳ/lớp/môn/nhóm; năm học lấy từ dữ liệu nguồn |
 | Chỉ sửa tên khi còn nháp | `ChangeCourse(update)`; không đổi danh tính nguồn |
-| Một giáo viên chính; đồng giảng; thay chính nguyên tử | Giữ interval phân công cũ, tạo interval mới; không xóa lịch sử |
+| Mỗi lớp–môn có một giáo viên phụ trách; thay giáo viên nguyên tử | Không tạo đồng giảng mới; giữ interval cũ khi thay thế, không xóa lịch sử |
 | MANUAL chỉ chọn học sinh thuộc lớp | Kiểm tra tài khoản, ghi danh lớp hiện hành; ghi danh lặp idempotent |
 | CLASS_ROSTER chụp danh sách khi mở, đồng bộ vào/rời lớp | Cùng academic gate với thao tác lớp; rời lớp cũng thu hồi ghi danh thủ công đang hoạt động |
 | DRAFT → OPEN → CLOSED → ARCHIVED | Không mở lại; mở cần học kỳ ACTIVE và giáo viên chính hoạt động |
@@ -99,7 +99,7 @@ Bộ chọn giáo viên và bộ chọn học sinh trong popup phụ huynh tải
 - `GET /course-offerings/page` (chỉ ADMIN, quyền `course_offerings.read`): lọc và phân trang ở server theo `academicYearId`, `termId`, `classId`, `subjectId`, `teacherId`, `status`, `cancelled=true`, `noPrimaryTeacher=true`, `search` (môn, lớp, tên giáo viên, tên hiển thị), `offset`, `limit` (tối đa 500). Trả `{items,total,offset,limit}`, sắp theo năm học mới nhất → học kỳ → lớp → môn.
 - `GET /course-offerings` không còn cắt ở 200 dòng; dữ liệu đi kèm (năm, kỳ, lớp, môn, giáo viên, sĩ số) được nạp theo lô thay vì mỗi dòng một lượt truy vấn.
 - `POST /course-offerings/:id/cancel` (`course_offerings.lifecycle`, body `{reason?}`): hủy môn đang là bản nháp tạo nhầm. Bảng audit chỉ được ghi thêm nên không xóa dòng; môn chuyển sang `ARCHIVED`, ghi audit `DRAFT_CANCELLED` và trả `cancelled: true`. Từ chối khi đã có chủ đề, bài tập, bài kiểm tra, cột điểm, điểm danh, buổi học online hoặc điểm. Bộ ba học kỳ/lớp/môn vẫn giữ ràng buộc duy nhất, nên không tạo lại đúng bộ ba đó sau khi hủy.
-- `GET /course-offerings/import-template` và `POST /course-offerings/import` (multipart `file`, `termId`, `gradebook` JSON tùy chọn; quyền `course_offerings.create`, thêm `course_offerings.assign` khi tệp có cột giáo viên): mỗi dòng `CLASS_CODE`, `SUBJECT_CODE`, `PRIMARY_TEACHER`, `CO_TEACHERS`, `DISPLAY_NAME`, `REGULAR_COLUMNS` tạo một bản nháp kèm phân công và sổ điểm. Mỗi dòng chạy trong savepoint: lỗi nghiệp vụ chỉ bỏ dòng đó và được báo lại, lỗi hạ tầng hủy cả lần import. Tối đa 1.000 dòng, 10 MiB.
+- `GET /course-offerings/import-template` và `POST /course-offerings/import` (multipart `file`, `termId`, `gradebook` JSON tùy chọn; quyền `course_offerings.create`, thêm `course_offerings.assign` khi tệp có cột giáo viên): mỗi dòng `CLASS_CODE`, `SUBJECT_CODE`, `PRIMARY_TEACHER`, `DISPLAY_NAME`, `REGULAR_COLUMNS` tạo một bản nháp kèm phân công và sổ điểm. Mỗi dòng chạy trong savepoint: lỗi nghiệp vụ chỉ bỏ dòng đó và được báo lại, lỗi hạ tầng hủy cả lần import. Tối đa 1.000 dòng, 10 MiB.
 - Kiểm chứng: `ESTUDE_TEST_RUN=TestCourseAdministration bash scripts/test-g01.sh`.
 
 `POST /classes/:id/students/bulk` (`classes.assign`, body `{studentIds}`, tối đa 500): thêm nhiều học sinh vào lớp trong một transaction, tất cả hoặc không ai. Học sinh đã thuộc lớp khác trong năm học làm cả lô bị từ chối (409, kèm tên); học sinh đã ở đúng lớp được tính vào `alreadyInClassCount`. API cần deploy trước hoặc cùng lúc với frontend.
@@ -138,5 +138,41 @@ Chỉ tài khoản ADMIN. Không cần migration mới.
 - `GET /course-offerings/teacher-import-template`, `POST /course-offerings/import-teachers` (`file`, `termId`): trang `PHAN_CONG`, chỉ cho môn đã tạo; mỗi dòng áp dụng trọn vẹn hoặc không.
 - `GET /classes/export` (`academicYearId`, `gradeLevelId`), `GET /course-offerings/export` (cùng bộ lọc với `/course-offerings/page`).
 - `GET /activity-log` (`source`, `search`, `from`, `to`, `offset`, `limit`≤200): gộp các bảng audit, quyền `system_settings.read`.
-- `GET /teacher-loads?termId`: số môn dạy chính, môn đồng giảng, số lớp và số môn học của từng giáo viên trong học kỳ. Hệ thống không quản lý số tiết.
+- `GET /teacher-loads?termId`: `assignments` là số phân công lớp–môn khác nhau; `classes`, `subjects` là số lớp và môn khác nhau; `reviewCourses` đếm các phân công cũ có nhiều giáo viên hoặc vai trò khác PRIMARY_TEACHER. Giữ `primaryCourses`/`coCourses` cho client cũ. Hệ thống không quản lý số tiết.
 - `GET /academic-trash`, `POST /academic-years|terms|classes/:id/restore`: năm học và học kỳ trở lại trạng thái sắp diễn ra; khôi phục năm kèm các học kỳ bị xóa cùng lúc.
+
+## Một lớp–môn, một giáo viên (14/12/2026)
+
+Quy tắc áp dụng trong một học kỳ cho Môn học theo lớp. Không có vai trò đồng giảng
+trong form tạo/sửa. `teachers` khi gửi API chỉ gồm tối đa một phần tử với
+`role=PRIMARY_TEACHER`; bản nháp được phép chưa phân công. Môn bắt đầu hoặc đang
+ở trạng thái OPEN phải có đúng một giáo viên phụ trách. Các thao tác chạy dưới
+academic write gate nên các request đồng thời không thể gán thêm giáo viên.
+
+- Tạo, chỉnh cấu hình và endpoint gán giáo viên từ chối CO_TEACHER hoặc danh sách
+  nhiều giáo viên. Thay giáo viên vẫn kết thúc interval cũ và tạo interval mới.
+- Không tự sửa dữ liệu lịch sử. Form sửa có cảnh báo và yêu cầu chọn rõ một người
+  khi phát hiện phân công cũ; chỉ Xác nhận mới kết thúc các phân công còn lại.
+  Endpoint thay giáo viên đơn và Excel import báo lỗi khi gặp nhiều phân công cũ,
+  hướng dẫn mở form sửa. Không suy đoán giáo viên cần giữ.
+- Template Excel mới chỉ có PRIMARY_TEACHER. Template cũ có CO_TEACHERS vẫn đọc
+  được nếu để trống; dòng có dữ liệu ở cột này bị từ chối nguyên tử và báo lỗi.
+- Sao chép kèm giáo viên từ nguồn có phân công cũ nhiều người/đồng giảng báo lỗi
+  cho môn đó, không tự chọn một người. Sao chép không kèm giáo viên vẫn tạo nháp.
+- Không thay schema, migration hoặc quyền đọc lịch sử; interval và RLS giữ nguyên.
+
+Màn `/admin/teacher-loads` có ba bộ lọc qua số liệu tổng: tổng giáo viên, đã phân
+công, chưa phân công; cảnh báo và bộ lọc riêng cho dữ liệu cần rà soát. Tìm kiếm,
+sắp xếp và phân trang thực hiện trên toàn bộ dữ liệu kỳ được API trả về. Desktop
+hiển thị bảng, mobile hiển thị thẻ có số phân công/lớp/môn và trạng thái bằng chữ.
+Nút Xem tải danh sách môn thật qua bộ lọc teacherId/termId; Điều chỉnh phân công
+mở màn quản lý với cùng bộ lọc. Giao diện mới tương thích tạm với API cũ qua
+primaryCourses + coCourses; để phát hiện đầy đủ người phụ trách chính có đồng
+giảng cũ, triển khai backend mới trước frontend.
+
+Xác minh local: `make check`, `go build ./cmd/...`, integration PostgreSQL/Redis
+fixture riêng cho CourseAdministration, CourseWorkspace, SubjectLifecycle và
+OnlineSessions; không tạo/chỉnh dữ liệu production. Frontend: typecheck, lint,
+build, test toàn bộ và Chrome với fixture component/CSS thật ở 1440/390/320px.
+Ảnh kiểm tra ở `../output/teacher-assignment-ux/` của workspace chung. Các ảnh
+là dữ liệu mẫu, không phải tài khoản học sinh/giáo viên thật.

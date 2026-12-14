@@ -103,22 +103,13 @@ func (s *Service) CreateCourseWithSetup(ctx context.Context, t tenancy.Tenant, p
 func (s *Service) createCourseTx(tx *gorm.DB, actor identity.Principal, in CourseInput, setup func(*gorm.DB, identity.Principal, CourseView) error) (CourseView, error) {
 	var out CourseView
 	err := func() error {
-		seen := make(map[uuid.UUID]bool)
-		primaryCount := 0
+		if err := validateCourseTeachers(in.Teachers); err != nil {
+			return err
+		}
 		for _, teacher := range in.Teachers {
-			if teacher.TeacherID == uuid.Nil || seen[teacher.TeacherID] || (teacher.Role != "PRIMARY_TEACHER" && teacher.Role != "CO_TEACHER") {
-				return invalid("Giáo viên, vai trò không hợp lệ hoặc giáo viên bị trùng")
-			}
-			seen[teacher.TeacherID] = true
-			if teacher.Role == "PRIMARY_TEACHER" {
-				primaryCount++
-			}
 			if _, err := requireUser(tx, teacher.TeacherID, "TEACHER", true); err != nil {
 				return err
 			}
-		}
-		if primaryCount > 1 {
-			return invalid("Mỗi môn của lớp chỉ có một giáo viên chính")
 		}
 		in.SectionKey = strings.ToUpper(strings.TrimSpace(in.SectionKey))
 		if in.SectionKey == "" {
@@ -338,17 +329,20 @@ func courseTeacherTx(tx *gorm.DB, actor identity.Principal, row Course, member u
 			if action == "primary" {
 				role = "PRIMARY_TEACHER"
 			}
-			if role != "PRIMARY_TEACHER" && role != "CO_TEACHER" {
-				return invalid("Vai trò giáo viên không hợp lệ")
+			if role != "PRIMARY_TEACHER" {
+				return invalid("Mỗi môn của lớp chỉ phân công một giáo viên, không hỗ trợ đồng giảng")
 			}
 			if action == "teacher" {
 				if current != nil {
 					return conflict("Giáo viên đã được phân công vào môn học theo lớp")
 				}
-				if role == "PRIMARY_TEACHER" && primary != nil {
-					return conflict("Đã có giáo viên chính; hãy dùng thao tác thay thế")
+				if len(rows) > 0 {
+					return conflict("Môn học đã có giáo viên; hãy dùng thao tác thay thế")
 				}
 			} else {
+				if len(rows) > 1 {
+					return conflict("Môn học có nhiều phân công cũ. Hãy mở chỉnh sửa môn học để chọn một giáo viên phụ trách")
+				}
 				if primary != nil && primary.TeacherID == teacher {
 					out = *primary
 					return nil

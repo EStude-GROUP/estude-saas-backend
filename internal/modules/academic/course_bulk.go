@@ -216,6 +216,10 @@ func (s *Service) CopyCourses(ctx context.Context, t tenancy.Tenant, p identity.
 			}
 			missingTeacher := false
 			if in.CopyTeachers {
+				if len(views[i].ActiveTeachers) > 1 || (len(views[i].ActiveTeachers) == 1 && views[i].ActiveTeachers[0].Role != "PRIMARY_TEACHER") {
+					out.Errors = append(out.Errors, CourseIssue{row.ID, name, "Phân công cũ cần rà soát. Hãy chọn một giáo viên phụ trách trước khi sao chép"})
+					continue
+				}
 				for _, a := range views[i].ActiveTeachers {
 					if !activeTeacher[a.TeacherID] {
 						missingTeacher = true

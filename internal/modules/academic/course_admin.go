@@ -172,7 +172,7 @@ type courseImportCandidate struct {
 	coTeachers                               []string
 }
 
-var courseImportHeaders = []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS", "DISPLAY_NAME", "REGULAR_COLUMNS"}
+var courseImportHeaders = []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "DISPLAY_NAME", "REGULAR_COLUMNS"}
 
 func CourseTemplate() ([]byte, error) {
 	book := excelize.NewFile()
@@ -180,8 +180,8 @@ func CourseTemplate() ([]byte, error) {
 	sheet := book.GetSheetName(0)
 	rows := [][]string{
 		courseImportHeaders,
-		{"10A1", "TOAN", "gv.nguyenvana", "", "", "4"},
-		{"10A1", "VAN", "gv.tranthib", "gv.levanc", "", ""},
+		{"10A1", "TOAN", "gv.nguyenvana", "", "4"},
+		{"10A1", "VAN", "gv.tranthib", "", ""},
 	}
 	for r, values := range rows {
 		for c, v := range values {
@@ -197,8 +197,8 @@ func CourseTemplate() ([]byte, error) {
 	for r, line := range []string{
 		"CLASS_CODE (bắt buộc): mã lớp trong năm học của học kỳ đã chọn.",
 		"SUBJECT_CODE (bắt buộc): mã môn học đang hoạt động.",
-		"PRIMARY_TEACHER: tên tài khoản giáo viên chính (có thể để trống, phân công sau).",
-		"CO_TEACHERS: tên tài khoản giáo viên đồng giảng, cách nhau bằng dấu phẩy.",
+		"PRIMARY_TEACHER: tên tài khoản của một giáo viên phụ trách (có thể để trống, phân công sau).",
+		"Mỗi lớp–môn chỉ có một giáo viên. Tệp cũ có CO_TEACHERS phải để trống cột này.",
 		"DISPLAY_NAME: tên hiển thị; để trống để dùng tên tự động.",
 		"REGULAR_COLUMNS: số cột điểm thường xuyên (1–20); để trống để dùng cấu hình chung.",
 		"Mỗi dòng tạo một môn học ở trạng thái bản nháp. Dòng lỗi được bỏ qua và báo lại, các dòng hợp lệ vẫn được tạo.",
@@ -211,7 +211,7 @@ func CourseTemplate() ([]byte, error) {
 	if err := book.SetColWidth("HUONG_DAN", "A", "A", 110); err != nil {
 		return nil, err
 	}
-	if err := book.SetColWidth(sheet, "A", "F", 22); err != nil {
+	if err := book.SetColWidth(sheet, "A", "E", 22); err != nil {
 		return nil, err
 	}
 	if err := book.SetPanes(sheet, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"}); err != nil {
@@ -320,6 +320,9 @@ func parseCourseWorkbook(data []byte) ([]courseImportCandidate, ImportResult, bo
 			}
 		}
 		message := ""
+		if co != "" {
+			message = "Mỗi lớp–môn chỉ có một giáo viên. Hãy để trống cột CO_TEACHERS"
+		}
 		number := func(raw string, low, high int, label string) *int {
 			if raw == "" {
 				return nil

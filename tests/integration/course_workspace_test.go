@@ -575,7 +575,7 @@ func TestCourseWorkspace(t *testing.T) {
 		input := map[string]any{
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
 			"sectionKey": "MAIN", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Toán nâng cao",
-			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}},
 			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"},
 		}
 		counts := func() map[string]int64 {
@@ -606,6 +606,8 @@ func TestCourseWorkspace(t *testing.T) {
 			}
 		}
 		for _, invalidTeachers := range [][]academic.CourseTeacherInput{
+			{{TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
+			{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
 			{{TeacherID: users["student1"].ID, Role: "PRIMARY_TEACHER"}},
 			{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}},
 			{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}},
@@ -633,14 +635,14 @@ func TestCourseWorkspace(t *testing.T) {
 		unchanged()
 		var created academic.CourseView
 		request("POST", "/course-offerings", "admin", uuid.Nil, input, 201, &created)
-		if created.DisplayName != "Toán nâng cao" || len(created.ActiveTeachers) != 2 || created.Status != "DRAFT" {
+		if created.DisplayName != "Toán nâng cao" || len(created.ActiveTeachers) != 1 || created.Status != "DRAFT" {
 			t.Fatal(created)
 		}
 		var members struct {
 			Teachers []academic.CourseTeacher `json:"teachers"`
 		}
 		request("GET", "/course-offerings/"+created.ID.String()+"/members", "admin", uuid.Nil, nil, 200, &members)
-		if len(members.Teachers) != 2 {
+		if len(members.Teachers) != 1 {
 			t.Fatal(members)
 		}
 		var view struct {
@@ -659,9 +661,13 @@ func TestCourseWorkspace(t *testing.T) {
 		request("POST", "/course-offerings", "admin", uuid.Nil, map[string]any{
 			"termId": term.ID, "primaryClassId": setupClass.ID, "subjectId": sub.ID,
 			"sectionKey": "EDIT_CONFIGURATION", "enrollmentMode": "CLASS_ROSTER", "displayNameOverride": "Tên cũ",
-			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}},
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}},
 			"gradebook": gradebook.Policy{ResultMode: "INTERNAL", AssessmentMode: "NUMERIC"},
 		}, 201, &c)
+		// Seed a historical co-teacher directly: new writes must no longer create it.
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			return tx.Create(&academic.CourseTeacher{Record: academic.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, CourseOfferingID: c.ID, TeacherID: users["teacher2"].ID, Role: "CO_TEACHER", EffectiveFrom: now, AssignedByID: ps["admin"].User.ID}).Error
+		}))
 		base := "/course-offerings/" + c.ID.String()
 		endpoint := base + "/configuration"
 		bookURL := fmt.Sprintf("/gradebooks?classId=%s&subjectId=%s&termId=%s&courseOfferingId=%s", setupClass.ID, sub.ID, term.ID, c.ID)
@@ -698,9 +704,23 @@ func TestCourseWorkspace(t *testing.T) {
 				t.Fatal("failed configuration retained partial changes")
 			}
 		}
+		request("POST", base+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher3"].ID, Role: "CO_TEACHER"}, 400, nil)
+		unchanged()
+		request("POST", base+"/primary-teacher", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID}, 409, nil)
+		unchanged()
+		var loads []academic.TeacherLoad
+		request("GET", "/teacher-loads?termId="+term.ID.String(), "admin", uuid.Nil, nil, 200, &loads)
+		for _, load := range loads {
+			if (load.TeacherID == users["teacher1"].ID || load.TeacherID == users["teacher2"].ID) && load.ReviewCourses < 1 {
+				t.Fatal("legacy multi-teacher assignments must be flagged", load)
+			}
+		}
+		badTeachers := map[string]any{"revision": c.Revision, "teachers": []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "CO_TEACHER"}}}
+		request("PATCH", endpoint, "admin", uuid.Nil, badTeachers, 400, nil)
+		unchanged()
 		input := map[string]any{
 			"revision": c.Revision, "displayNameOverride": "Tên mới", "status": "OPEN",
-			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}},
+			"teachers":  []academic.CourseTeacherInput{{TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}},
 			"gradebook": map[string]any{"resultMode": "INTERNAL", "assessmentMode": "COMMENT", "annualPeriods": 35, "specialized": false, "revision": beforeBook.Revision},
 		}
 		request("PATCH", endpoint, "teacher1", uuid.Nil, input, 403, nil)
@@ -724,7 +744,7 @@ func TestCourseWorkspace(t *testing.T) {
 		input["teachers"] = []academic.CourseTeacherInput{}
 		request("PATCH", endpoint, "admin", uuid.Nil, input, 409, nil)
 		unchanged()
-		input["teachers"] = []academic.CourseTeacherInput{{TeacherID: users["teacher1"].ID, Role: "CO_TEACHER"}, {TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}}
+		input["teachers"] = []academic.CourseTeacherInput{{TeacherID: users["teacher2"].ID, Role: "PRIMARY_TEACHER"}}
 		input["subjectId"] = sub.ID
 		request("PATCH", endpoint, "admin", uuid.Nil, input, 400, nil)
 		unchanged()
@@ -735,7 +755,7 @@ func TestCourseWorkspace(t *testing.T) {
 		input["revision"] = c.Revision
 		var updated academic.CourseView
 		request("PATCH", endpoint, "admin", uuid.Nil, input, 200, &updated)
-		if updated.Status != "OPEN" || updated.DisplayName != "Tên mới" || updated.Revision != c.Revision+1 || updated.ActiveStudentCount != 2 || len(updated.ActiveTeachers) != 2 {
+		if updated.Status != "OPEN" || updated.DisplayName != "Tên mới" || updated.Revision != c.Revision+1 || updated.ActiveStudentCount != 2 || len(updated.ActiveTeachers) != 1 {
 			t.Fatal(updated)
 		}
 		var members struct {
@@ -748,7 +768,7 @@ func TestCourseWorkspace(t *testing.T) {
 				ended++
 			}
 		}
-		if len(members.Teachers) != 4 || ended != 2 {
+		if len(members.Teachers) != 3 || ended != 2 {
 			t.Fatal("teacher replacement lost history", members)
 		}
 		request("GET", bookURL, "admin", uuid.Nil, nil, 200, &view)

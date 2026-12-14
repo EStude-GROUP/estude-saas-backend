@@ -344,11 +344,11 @@ const teacherSheet = "PHAN_CONG"
 
 func TeacherAssignmentTemplate() ([]byte, error) {
 	return writeWorkbook([]sheetSpec{
-		{Name: teacherSheet, Headers: []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER", "CO_TEACHERS"}, Rows: [][]string{{"10A1", "TOAN", "gv.nguyenvana", "gv.levanc"}}},
+		{Name: teacherSheet, Headers: []string{"CLASS_CODE", "SUBJECT_CODE", "PRIMARY_TEACHER"}, Rows: [][]string{{"10A1", "TOAN", "gv.nguyenvana"}}},
 		{Name: "HUONG_DAN", Headers: []string{"Hướng dẫn"}, Rows: [][]string{
 			{"Phân công cho môn học theo lớp ĐÃ CÓ trong học kỳ đã chọn."},
-			{"PRIMARY_TEACHER: giáo viên chính; khác người hiện tại thì thay thế."},
-			{"CO_TEACHERS: đồng giảng, cách nhau bằng dấu phẩy; chỉ thêm người chưa có."},
+			{"PRIMARY_TEACHER: một giáo viên phụ trách; khác người hiện tại thì thay thế."},
+			{"Mỗi lớp–môn chỉ có một giáo viên. Tệp cũ có CO_TEACHERS phải để trống cột này."},
 			{"Ô để trống không làm thay đổi phân công hiện tại. Xóa dòng ví dụ trước khi nhập."},
 		}},
 	})
@@ -399,6 +399,10 @@ func (s *Service) ImportTeachers(ctx context.Context, t tenancy.Tenant, p identi
 		for _, row := range rows {
 			classCode, subjectCode := row.Values["CLASS_CODE"], row.Values["SUBJECT_CODE"]
 			label := classCode + " / " + subjectCode
+			if strings.TrimSpace(row.Values["CO_TEACHERS"]) != "" {
+				out.Errors = append(out.Errors, ImportError{row.Number, label, "Mỗi lớp–môn chỉ có một giáo viên. Hãy để trống cột CO_TEACHERS"})
+				continue
+			}
 			var courses []Course
 			if err := tx.Where(`term_id=? AND status<>'ARCHIVED'
  AND primary_class_id IN(SELECT id FROM school_classes WHERE academic_year_id=? AND lower(code)=lower(?))
@@ -429,7 +433,7 @@ func (s *Service) ImportTeachers(ctx context.Context, t tenancy.Tenant, p identi
 					if !ok {
 						return invalid("Không tìm thấy giáo viên đang hoạt động: " + account)
 					}
-					if action == "primary" && roles[u.ID] == "PRIMARY_TEACHER" {
+					if action == "primary" && len(current) == 1 && roles[u.ID] == "PRIMARY_TEACHER" {
 						return nil
 					}
 					if action == "teacher" && roles[u.ID] != "" {
@@ -445,13 +449,6 @@ func (s *Service) ImportTeachers(ctx context.Context, t tenancy.Tenant, p identi
 				if primary := row.Values["PRIMARY_TEACHER"]; primary != "" {
 					if err := apply(primary, "primary", "PRIMARY_TEACHER"); err != nil {
 						return err
-					}
-				}
-				for _, account := range strings.FieldsFunc(row.Values["CO_TEACHERS"], func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {
-					if account = strings.TrimSpace(account); account != "" {
-						if err := apply(account, "teacher", "CO_TEACHER"); err != nil {
-							return err
-						}
 					}
 				}
 				if changes == 0 {

@@ -129,11 +129,15 @@ func TestOnlineSessions(t *testing.T) {
 	must(t, e)
 	path := "/course-offerings/" + course.ID.String()
 	request("POST", path+"/teachers", "admin", map[string]any{"teacherId": users["teacher1"].ID, "role": "PRIMARY_TEACHER"}, 200, nil)
-	request("POST", path+"/teachers", "admin", map[string]any{"teacherId": users["teacher2"].ID, "role": "CO_TEACHER"}, 200, nil)
+	request("POST", path+"/teachers", "admin", map[string]any{"teacherId": users["teacher2"].ID, "role": "CO_TEACHER"}, 400, nil)
 	for _, name := range []string{"student1", "student2"} {
 		request("POST", path+"/students", "admin", map[string]any{"studentId": users[name].ID}, 200, nil)
 	}
 	request("POST", path+"/open", "admin", nil, 200, nil)
+	// Legacy memberships remain authorized until an administrator resolves them.
+	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+		return tx.Create(&academic.CourseTeacher{Record: academic.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, CourseOfferingID: course.ID, TeacherID: users["teacher2"].ID, Role: "CO_TEACHER", EffectiveFrom: now, AssignedByID: ps["admin"].User.ID}).Error
+	}))
 	in := onlinesessions.Input{RequestKey: uuid.New(), Title: "Ôn tập bổ trợ", Platform: "MEET", MeetingURL: "https://meet.google.com/abc-defg-hij", StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour), Audience: "SELECTED", Status: "SCHEDULED", StudentIDs: []uuid.UUID{users["student1"].ID}}
 	var meeting onlinesessions.View
 	createPath := "/teacher" + path + "/online-sessions"

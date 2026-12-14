@@ -92,12 +92,8 @@ func (s *Service) ConfigureCourse(ctx context.Context, t tenancy.Tenant, p ident
 			}
 		}
 		if row.Status == "OPEN" {
-			var count int64
-			if err := tx.Model(&CourseTeacher{}).Where("course_offering_id=? AND role='PRIMARY_TEACHER' AND effective_to IS NULL", id).Count(&count).Error; err != nil {
+			if err := requireSingleCourseTeacherTx(tx, row.ID); err != nil {
 				return err
-			}
-			if count != 1 {
-				return conflict("Môn học đang giảng dạy phải có một giáo viên chính")
 			}
 		}
 		row.Revision++
@@ -116,19 +112,12 @@ func (s *Service) ConfigureCourse(ctx context.Context, t tenancy.Tenant, p ident
 }
 
 func replaceCourseTeachersTx(tx *gorm.DB, actor identity.Principal, course Course, teachers []CourseTeacherInput, at time.Time) error {
-	desired := make(map[uuid.UUID]string, len(teachers))
-	primary := 0
-	for _, teacher := range teachers {
-		if teacher.TeacherID == uuid.Nil || desired[teacher.TeacherID] != "" || (teacher.Role != "PRIMARY_TEACHER" && teacher.Role != "CO_TEACHER") {
-			return invalid("Giáo viên, vai trò không hợp lệ hoặc giáo viên bị trùng")
-		}
-		desired[teacher.TeacherID] = teacher.Role
-		if teacher.Role == "PRIMARY_TEACHER" {
-			primary++
-		}
+	if err := validateCourseTeachers(teachers); err != nil {
+		return err
 	}
-	if primary > 1 {
-		return invalid("Mỗi môn của lớp chỉ có một giáo viên chính")
+	desired := make(map[uuid.UUID]string, len(teachers))
+	for _, teacher := range teachers {
+		desired[teacher.TeacherID] = teacher.Role
 	}
 	var current []CourseTeacher
 	if err := tx.Where("course_offering_id=? AND effective_to IS NULL", course.ID).Find(&current).Error; err != nil {
@@ -245,9 +234,12 @@ func (s *Service) transitionCourseTx(tx *gorm.DB, actor identity.Principal, row 
 		if term.Status != "ACTIVE" {
 			return conflict("Chỉ bắt đầu giảng dạy môn học khi học kỳ đang diễn ra")
 		}
+		if err = requireSingleCourseTeacherTx(tx, row.ID); err != nil {
+			return err
+		}
 		var primary CourseTeacher
-		if err = tx.Where("course_offering_id=? AND role='PRIMARY_TEACHER' AND effective_to IS NULL", row.ID).Take(&primary).Error; err != nil {
-			return conflict("Cần phân công giáo viên chính trước khi bắt đầu giảng dạy")
+		if err = tx.Where("course_offering_id=? AND effective_to IS NULL", row.ID).Take(&primary).Error; err != nil {
+			return err
 		}
 		if _, err = requireUser(tx, primary.TeacherID, "TEACHER", true); err != nil {
 			return err
@@ -299,4 +291,29 @@ func (s *Service) transitionCourseTx(tx *gorm.DB, actor identity.Principal, row 
 		row.ArchivedAt = &at
 	}
 	return courseAuditTx(tx, actor, row.ID, "STATUS_"+row.Status, reason, map[string]string{"status": expected}, map[string]string{"status": row.Status})
+}
+
+// All course assignment writes run under the exclusive academic gate. Historical
+// co-teachers remain readable; only an explicit configuration closes them.
+func validateCourseTeachers(teachers []CourseTeacherInput) error {
+	if len(teachers) > 1 {
+		return invalid("Mỗi môn của lớp chỉ phân công một giáo viên")
+	}
+	for _, teacher := range teachers {
+		if teacher.TeacherID == uuid.Nil || teacher.Role != "PRIMARY_TEACHER" {
+			return invalid("Cần chọn một giáo viên phụ trách, không hỗ trợ đồng giảng")
+		}
+	}
+	return nil
+}
+
+func requireSingleCourseTeacherTx(tx *gorm.DB, courseID uuid.UUID) error {
+	var teachers []CourseTeacher
+	if err := tx.Where("course_offering_id=? AND effective_to IS NULL", courseID).Find(&teachers).Error; err != nil {
+		return err
+	}
+	if len(teachers) != 1 || teachers[0].Role != "PRIMARY_TEACHER" {
+		return conflict("Mỗi môn đang giảng dạy phải có đúng một giáo viên phụ trách. Hãy kiểm tra phân công của môn học")
+	}
+	return nil
 }
