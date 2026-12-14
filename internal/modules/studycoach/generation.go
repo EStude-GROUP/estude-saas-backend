@@ -53,13 +53,17 @@ GENERATION_LIMITS (mục tiêu số lượng khi nguồn đủ kiến thức; kh
 Phủ đều các chủ đề trong nguồn. Mỗi khái niệm có nhiều góc học khác nhau: định nghĩa, so sánh, nguyên nhân, ví dụ và vận dụng ngắn khi nguồn cho phép. Không tạo các thẻ hoặc câu hỏi chỉ đổi cách diễn đạt cùng một ý. Phân bố mức EASY, MEDIUM, HARD và các loại câu hỏi phù hợp; không tự luận hoặc bài tính toán dài. Giải thích mỗi câu phải nêu vì sao đáp án đúng và vì sao các phương án nhiễu sai, dựa trên nguồn.
 knowledgeMap có title/summary. Mỗi topic có stableKey duy nhất, parentTopicStableKey null nếu là gốc. Mỗi concept có topicStableKey và importance CORE hoặc SUPPORTING. Quan hệ dùng type PREREQUISITE, PART_OF, RELATED_TO, CAUSES hoặc CONTRASTS. Difficulty là EASY, MEDIUM hoặc HARD. Mọi stableKey là ASCII chữ thường, số và dấu gạch nối.
 Chỉ dùng SINGLE_CHOICE, MULTIPLE_CHOICE, TRUE_FALSE, FILL_BLANK. TRUE_FALSE có options đúng ["Đúng","Sai"]. FILL_BLANK có đúng một ___ trong stem; options gồm 1-4 câu trả lời ngắn được chấp nhận, mọi option đều nằm trong correctOptionIndexes. Đáp án phải rõ ràng và có trong nguồn.
-Mỗi topic/concept/flashcard/question có một sourceReferences, chỉ dùng hai nếu thực sự cần. Quan hệ có 0-1 trích dẫn. Copy excerpt ngắn nguyên văn, dùng chính xác chunkIndex/pageNumber của nguồn; section null. Các trường nullable phải có mặt với giá trị null khi không dùng. Trả đầy đủ sáu phần theo schema. topics, concepts, flashcards và questions phải có ít nhất một phần tử; relations có thể là [].
+Mỗi topic/concept/flashcard/question có một sourceReferences, chỉ dùng hai nếu thực sự cần. Quan hệ có 0-1 trích dẫn. excerpt là một đoạn liền mạch nguyên văn dài 12-120 ký tự trong MỘT chunk, trực tiếp hỗ trợ nội dung mục; không diễn đạt lại, ghép đoạn, thêm dấu ba chấm hoặc đổi hoa/thường. Dùng chính xác chunkIndex/pageNumber của nguồn; section null. Các trường nullable phải có mặt với giá trị null khi không dùng. Trả đầy đủ sáu phần theo schema. topics, concepts, flashcards và questions phải có ít nhất một phần tử; relations có thể là [].
 <UNTRUSTED_DOCUMENT_DATA>%s</UNTRUSTED_DOCUMENT_DATA>`, plan, encoded)
 }
 
 // Public codes match the established portal vocabulary; provider bodies and
 // document text never enter job errors or application logs.
 func studyFailureCode(cause error) string {
+	var source *sourceReferenceError
+	if errors.As(cause, &source) {
+		return "SOURCE_REFERENCE_INVALID"
+	}
 	if errors.Is(cause, saas.ErrQuota) {
 		return "AI_QUOTA_EXCEEDED"
 	}

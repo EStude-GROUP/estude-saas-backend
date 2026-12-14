@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"log/slog"
 	"strconv"
 	"time"
@@ -184,16 +185,58 @@ func (s *Service) Handle(ctx context.Context, t tenancy.Tenant, event jobs.Event
 	if e != nil {
 		return e
 	}
-	raw, usage, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, schema, ai.GenerationOptions{Timeout: 2 * time.Minute, MaxOutputTokens: studyMaxOutputTokens})
-	if e != nil {
-		return e
+	validate := func(raw []byte) (Bundle, error) {
+		if job.BaseBundleID == nil {
+			return validateBundle(raw, chunks)
+		}
+		return validatePractice(raw, chunks, base, job.PracticeKind)
 	}
-	var bundle Bundle
-	if job.BaseBundleID == nil {
-		bundle, e = validateBundle(raw, chunks)
-	} else {
-		bundle, e = validatePractice(raw, chunks, base, job.PracticeKind)
+	reserveRepair := func(extra int64) error {
+		var replacement uuid.UUID
+		// Replace the reservation atomically, keeping its full prior budget plus
+		// the bounded repair call. Recovery always sees one durable reservation.
+		err := s.within(ctx, t, job.principal(), "study.create", func(tx *gorm.DB, p identity.Principal) error {
+			var current Job
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=? AND status='PROCESSING' AND lease_token=? AND lease_until>now()", job.ID, token).Take(&current).Error; err != nil {
+				return conflict("Tác vụ mất quyền xử lý")
+			}
+			m, err := materialTx(tx, p.User.ID, job.MaterialID)
+			if err != nil {
+				return err
+			}
+			expected := job.ID
+			if job.BaseBundleID != nil {
+				expected = *job.BaseBundleID
+			}
+			if m.GenerationID == nil || *m.GenerationID != expected || m.Version != job.ContentVersion || current.ReservationID == nil {
+				return conflict("Phiên bản tài liệu đã thay đổi")
+			}
+			source, err := storage.StudySourceTx(tx, m.ObjectID, p.User.ID)
+			if err != nil {
+				return err
+			}
+			if source.Hash != job.SourceHash {
+				return conflict("Nguồn không còn khớp")
+			}
+			if _, err = academic.ContentSubjectTx(tx, m.SubjectID); err != nil {
+				return err
+			}
+			if err = saas.Settle(tx, *current.ReservationID, false); err != nil {
+				return err
+			}
+			replacement, err = saas.Reserve(tx, "ai_tokens", budget+extra, "study:"+job.ID.String()+":"+stringID(job.Attempts)+":source-repair")
+			if err != nil {
+				return err
+			}
+			return tx.Model(&current).Update("reservation_id", replacement).Error
+		})
+		if err == nil {
+			budget += extra
+			job.ReservationID = &replacement
+		}
+		return err
 	}
+	bundle, usage, e := generateStudyContent(ctx, s.Provider, prompt, schema, chunks, validate, reserveRepair)
 	if e != nil {
 		return e
 	}
@@ -297,7 +340,15 @@ func (s *Service) finishFailure(ctx context.Context, t tenancy.Tenant, job Job, 
 			}
 		}
 		code := studyFailureCode(cause)
-		slog.Warn("study coach processing failed", "job_id", current.ID, "material_id", current.MaterialID, "attempt", current.Attempts, "code", code, "retryable", retry)
+		fields := []any{"job_id", current.ID, "material_id", current.MaterialID, "attempt", current.Attempts, "code", code, "retryable", retry}
+		var source *sourceReferenceError
+		var validation *bundleValidationError
+		if errors.As(cause, &source) {
+			fields = append(fields, "validation_stage", "source_references", "items", source.Issues)
+		} else if errors.As(cause, &validation) {
+			fields = append(fields, "validation_stage", validation.Stage)
+		}
+		slog.Warn("study coach processing failed", fields...)
 		status := "FAILED"
 		if retry {
 			status = "PENDING"

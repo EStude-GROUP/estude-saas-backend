@@ -232,6 +232,114 @@ func TestStudyCoachPersistence(t *testing.T) {
 			return err
 		}))
 	})
+
+	t.Run("source_repair_is_atomic_accounted_and_cancel_safe", func(t *testing.T) {
+		// Use a plan owned only by this fixture tenant; never change a shared plan.
+		plan := uuid.New()
+		must(owner.Exec("INSERT INTO platform.plans(id,code,name,active) VALUES(?,?,?,true)", plan, "repair-"+plan.String(), "Repair fixture").Error)
+		must(owner.Exec("INSERT INTO platform.plan_limits(plan_id,resource,max_amount) VALUES(?,'ai_tokens',10000000)", plan).Error)
+		must(owner.Exec("INSERT INTO platform.plan_features(plan_id,feature,enabled) VALUES(?,'ai',true)", plan).Error)
+		must(owner.Exec("UPDATE platform.tenant_subscriptions SET plan_id=? WHERE tenant_id=?", plan, tenant.ID).Error)
+		for _, scenario := range []string{"success", "invalid_after_repair", "quota", "source_changed", "cancel_before_repair", "cancel_during_repair"} {
+			t.Run(scenario, func(t *testing.T) {
+				must(owner.Exec("UPDATE platform.plan_limits SET max_amount=10000000 WHERE plan_id=? AND resource='ai_tokens'", plan).Error)
+				var m Material
+				must(store.Within(ctx, tenant, func(tx *gorm.DB) error {
+					var object storage.Object
+					if err := tx.Where("id=?", material.ObjectID).Take(&object).Error; err != nil {
+						return err
+					}
+					object.ID, object.IdempotencyKey, object.ReservationID = uuid.New(), uuid.NewString(), uuid.New()
+					if err := tx.Create(&object).Error; err != nil {
+						return err
+					}
+					m = Material{ID: uuid.New(), OwnerID: p.User.ID, SubjectID: material.SubjectID, ObjectID: object.ID, Title: "Repair fixture", MimeType: "application/pdf", Size: object.Size, UploadStatus: "READY", ProcessingStatus: "PENDING", Version: 1}
+					return tx.Create(&m).Error
+				}))
+				raw, patch, _ := sourceRepairFixture(t)
+				if scenario == "invalid_after_repair" {
+					var value map[string][]sourcePatch
+					must(json.Unmarshal(patch, &value))
+					var item Concept
+					must(json.Unmarshal(value["concepts"][0].Value, &item))
+					item.SourceReferences[0].Excerpt = "Unverifiable source after retry."
+					value["concepts"][0].Value, _ = json.Marshal(item)
+					patch, _ = json.Marshal(value)
+				}
+				provider := &repairTestProvider{outputs: []json.RawMessage{raw, patch}, usage: ai.Usage{Input: 10, Output: 10}}
+				svc := &Service{Store: store, Provider: provider, Storage: &storage.Service{Store: store, Backend: practiceTestStorage{data: pdf}}}
+				provider.before = func(call int) {
+					if scenario == "source_changed" && call == 1 {
+						must(store.Within(ctx, tenant, func(tx *gorm.DB) error {
+							return tx.Model(&storage.Object{}).Where("id=?", m.ObjectID).Update("sha256", ai.Digest([]byte("changed fixture source"))).Error
+						}))
+					}
+					if scenario == "quota" && call == 1 {
+						must(owner.Exec("UPDATE platform.plan_limits SET max_amount=(SELECT used+reserved FROM platform.quota_usage WHERE tenant_id=? AND resource='ai_tokens' ORDER BY period_start DESC LIMIT 1) WHERE plan_id=? AND resource='ai_tokens'", tenant.ID, plan).Error)
+					}
+					if scenario == "cancel_before_repair" && call == 1 || scenario == "cancel_during_repair" && call == 2 {
+						_, err := svc.Cancel(ctx, tenant, p, m.ID, false)
+						must(err)
+					}
+				}
+				job, err := svc.Process(ctx, tenant, p, m.ID)
+				must(err)
+				payload, _ := json.Marshal(map[string]any{"jobId": job.ID})
+				must(svc.Handle(ctx, tenant, jobs.Event{EventType: Processing, AggregateID: job.ID, Payload: payload}))
+				finished, err := svc.Job(ctx, tenant, p, job.ID)
+				must(err)
+				wantStatus, wantCode, wantCalls := "COMPLETED", "", 2
+				switch scenario {
+				case "invalid_after_repair":
+					wantStatus, wantCode = "FAILED", "SOURCE_REFERENCE_INVALID"
+				case "quota":
+					wantStatus, wantCode, wantCalls = "FAILED", "AI_QUOTA_EXCEEDED", 1
+				case "source_changed":
+					wantStatus, wantCode, wantCalls = "FAILED", "STUDY_PROCESSING_FAILED", 1
+				case "cancel_before_repair":
+					wantStatus, wantCalls = "CANCELLED", 1
+				case "cancel_during_repair":
+					wantStatus = "CANCELLED"
+				}
+				if finished.Status != wantStatus || provider.calls != wantCalls {
+					t.Fatalf("status=%s calls=%d, want %s/%d", finished.Status, provider.calls, wantStatus, wantCalls)
+				}
+				if wantCode != "" && (finished.ErrorCode == nil || *finished.ErrorCode != wantCode) {
+					t.Fatalf("wrong error code: %+v", finished)
+				}
+				must(store.Within(ctx, tenant, func(tx *gorm.DB) error {
+					var count int64
+					if err := tx.Model(&BundleRow{}).Where("material_id=?", m.ID).Count(&count).Error; err != nil {
+						return err
+					}
+					if (count == 1) != (scenario == "success") {
+						t.Fatal("partial/invalid publication")
+					}
+					return nil
+				}))
+				var ledger []struct {
+					State          string
+					CapturedAmount *int64
+				}
+				must(owner.Raw("SELECT state,captured_amount FROM platform.quota_reservations WHERE tenant_id=? AND idempotency_key LIKE ?", tenant.ID, "study:"+job.ID.String()+":%").Scan(&ledger).Error)
+				captured := int64(0)
+				for _, entry := range ledger {
+					if entry.State == "RESERVED" {
+						t.Fatal("reservation leaked")
+					}
+					if entry.CapturedAmount != nil {
+						captured += *entry.CapturedAmount
+					}
+				}
+				if scenario == "success" && (len(ledger) != 2 || captured != 40) {
+					t.Fatalf("repair usage not settled correctly: %+v", ledger)
+				}
+				if scenario != "success" && captured != 0 {
+					t.Fatal("failed/cancelled work charged")
+				}
+			})
+		}
+	})
 }
 
 func practicePDF() []byte {

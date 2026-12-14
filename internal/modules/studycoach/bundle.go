@@ -120,18 +120,18 @@ func difficulty(s string) bool { return s == "EASY" || s == "MEDIUM" || s == "HA
 func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	var b Bundle
 	if ai.ValidateShape(raw, bundleValidationSchema()) != nil {
-		return b, ai.ErrOutput
+		return b, &bundleValidationError{Stage: "shape"}
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if len(raw) > 512<<10 || dec.Decode(&b) != nil || dec.Decode(&struct{}{}) != io.EOF {
-		return b, ai.ErrOutput
+		return b, &bundleValidationError{Stage: "json"}
 	}
 	if e := anchorBundleReferences(&b, chunks); e != nil {
 		return b, e
 	}
 	if !text(b.KnowledgeMap.Title, 2, 300) || !text(b.KnowledgeMap.Summary, 8, 4000) || len(b.Topics) < 1 || len(b.Topics) > maxTopics || len(b.Concepts) < 1 || len(b.Concepts) > maxConcepts || len(b.Relations) > maxRelations || len(b.Flashcards) < 1 || len(b.Flashcards) > maxFlashcards || len(b.Questions) < 1 || len(b.Questions) > maxQuestions {
-		return b, ai.ErrOutput
+		return b, &bundleValidationError{Stage: "limits"}
 	}
 	source := map[int]ai.Chunk{}
 	for _, c := range chunks {
@@ -152,7 +152,7 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	topics := map[string]Topic{}
 	for _, v := range b.Topics {
 		if !text(v.StableKey, 2, 120) || !stableKey.MatchString(v.StableKey) || topics[v.StableKey].StableKey != "" || !text(v.Title, 2, 200) || !text(v.Description, 1, 2000) || v.Order < 0 || !refs(v.SourceReferences, true) {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "topic"}
 		}
 		topics[v.StableKey] = v
 	}
@@ -162,7 +162,7 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 		for parent != nil {
 			p, ok := topics[*parent]
 			if !ok || seen[*parent] {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "topic_hierarchy"}
 			}
 			seen[*parent] = true
 			parent = p.ParentTopicStableKey
@@ -171,7 +171,7 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	concepts := map[string]bool{}
 	for _, v := range b.Concepts {
 		if !text(v.StableKey, 2, 120) || !stableKey.MatchString(v.StableKey) || concepts[v.StableKey] || topics[v.TopicStableKey].StableKey == "" || !text(v.Title, 2, 200) || !text(v.Explanation, 8, 4000) || (v.Importance != "CORE" && v.Importance != "SUPPORTING") || !refs(v.SourceReferences, true) {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "concept"}
 		}
 		concepts[v.StableKey] = true
 	}
@@ -179,64 +179,64 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 	for _, v := range b.Relations {
 		key := v.FromConceptStableKey + ":" + v.ToConceptStableKey + ":" + v.Type
 		if !concepts[v.FromConceptStableKey] || !concepts[v.ToConceptStableKey] || v.FromConceptStableKey == v.ToConceptStableKey || !map[string]bool{"PREREQUISITE": true, "PART_OF": true, "RELATED_TO": true, "CAUSES": true, "CONTRASTS": true}[v.Type] || seen[key] || !refs(v.SourceReferences, false) {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "relation"}
 		}
 		seen[key] = true
 	}
 	for _, v := range b.Flashcards {
 		key := "card:" + strings.ToLower(ai.Normalize(v.Front))
 		if !concepts[v.ConceptStableKey] || !text(v.Front, 4, 500) || !text(v.Back, 2, 2000) || !difficulty(v.Difficulty) || !refs(v.SourceReferences, true) || seen[key] {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "flashcard"}
 		}
 		seen[key] = true
 	}
 	for _, v := range b.Questions {
 		key := "question:" + strings.ToLower(ai.Normalize(v.Stem))
 		if !text(v.Stem, 8, 2000) || !text(v.Explanation, 4, 4000) || !difficulty(v.Difficulty) || !refs(v.SourceReferences, true) || seen[key] || len(v.ConceptStableKeys) < 1 || len(v.ConceptStableKeys) > 8 || v.MisconceptionTag != nil && !text(*v.MisconceptionTag, 1, 200) {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "question"}
 		}
 		seen[key] = true
 		cs := map[string]bool{}
 		for _, c := range v.ConceptStableKeys {
 			if !concepts[c] || cs[c] {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "question_concept"}
 			}
 			cs[c] = true
 		}
 		if !map[string]bool{"SINGLE_CHOICE": true, "MULTIPLE_CHOICE": true, "TRUE_FALSE": true, "FILL_BLANK": true}[v.Type] || len(v.Options) < 1 || len(v.Options) > 6 || len(v.CorrectOptionIndexes) < 1 || len(v.CorrectOptionIndexes) > 6 {
-			return b, ai.ErrOutput
+			return b, &bundleValidationError{Stage: "question_type"}
 		}
 		opts := map[string]bool{}
 		correct := map[int]bool{}
 		for _, o := range v.Options {
 			k := strings.ToLower(ai.Normalize(o))
 			if !text(o, 1, 500) || opts[k] {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "option"}
 			}
 			opts[k] = true
 		}
 		for _, i := range v.CorrectOptionIndexes {
 			if i < 0 || i >= len(v.Options) || correct[i] {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "answer_index"}
 			}
 			correct[i] = true
 		}
 		switch v.Type {
 		case "SINGLE_CHOICE":
 			if len(v.Options) < 2 || len(correct) != 1 {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "single_choice"}
 			}
 		case "MULTIPLE_CHOICE":
 			if len(v.Options) < 2 {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "multiple_choice"}
 			}
 		case "TRUE_FALSE":
 			if len(v.Options) != 2 || len(correct) != 1 || strings.ToLower(ai.Normalize(v.Options[0])) != "đúng" || strings.ToLower(ai.Normalize(v.Options[1])) != "sai" {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "true_false"}
 			}
 		case "FILL_BLANK":
 			if strings.Count(v.Stem, "___") != 1 || len(v.Options) > 4 || len(correct) != len(v.Options) {
-				return b, ai.ErrOutput
+				return b, &bundleValidationError{Stage: "fill_blank"}
 			}
 		}
 	}
@@ -247,7 +247,8 @@ func validateBundle(raw []byte, chunks []ai.Chunk) (Bundle, error) {
 // legacy flow does. Correct a misplaced page/index only when the quote exists;
 // unsupported quotes never become evidence.
 func anchorBundleReferences(b *Bundle, chunks []ai.Chunk) error {
-	normalize := func(rows *[]Reference, required bool) error {
+	issues := []referenceIssue{}
+	normalize := func(rows *[]Reference, required bool) bool {
 		out := []Reference{}
 		seen := map[string]bool{}
 		for _, row := range *rows {
@@ -283,35 +284,36 @@ func anchorBundleReferences(b *Bundle, chunks []ai.Chunk) error {
 			out = append(out, Reference{PageNumber: chunk.Page, ChunkIndex: chunk.Index, Excerpt: quote})
 		}
 		if required && len(out) == 0 {
-			return ai.ErrOutput
+			return false
 		}
 		*rows = out
-		return nil
+		return true
 	}
 	for i := range b.Topics {
-		if err := normalize(&b.Topics[i].SourceReferences, true); err != nil {
-			return err
+		if !normalize(&b.Topics[i].SourceReferences, true) {
+			issues = append(issues, referenceIssue{Field: "topics", Index: i})
 		}
 	}
 	for i := range b.Concepts {
-		if err := normalize(&b.Concepts[i].SourceReferences, true); err != nil {
-			return err
+		if !normalize(&b.Concepts[i].SourceReferences, true) {
+			issues = append(issues, referenceIssue{Field: "concepts", Index: i})
 		}
 	}
 	for i := range b.Flashcards {
-		if err := normalize(&b.Flashcards[i].SourceReferences, true); err != nil {
-			return err
+		if !normalize(&b.Flashcards[i].SourceReferences, true) {
+			issues = append(issues, referenceIssue{Field: "flashcards", Index: i})
 		}
 	}
 	for i := range b.Questions {
-		if err := normalize(&b.Questions[i].SourceReferences, true); err != nil {
-			return err
+		if !normalize(&b.Questions[i].SourceReferences, true) {
+			issues = append(issues, referenceIssue{Field: "questions", Index: i})
 		}
 	}
 	for i := range b.Relations {
-		if err := normalize(&b.Relations[i].SourceReferences, false); err != nil {
-			return err
-		}
+		normalize(&b.Relations[i].SourceReferences, false)
+	}
+	if len(issues) > 0 {
+		return &sourceReferenceError{Issues: issues}
 	}
 	return nil
 }

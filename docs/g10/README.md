@@ -127,6 +127,30 @@ S3, PDF extraction, embedding và provider không giữ transaction dài. API qu
 
 Dispatcher gửi hai consumer AI vào queue `events` của worker chung; queue `critical` giữ ưu tiên cho hết hạn bài thi. Tách worker/queue AI và đo độ trễ dưới tải tiếp tục ở G13. Job lưu owner session, source hash, content/generation version, model, lease token, attempt. Worker kiểm lại phiên/quyền/nguồn khi claim và commit. Study heartbeat 15 giây, lease ba phút, tuyệt đối không gia hạn lease đã hết. Cancel fencing lập tức tại DB; kết quả trả muộn không được công bố. Lỗi 429/5xx/network thử tối đa ba lần, mỗi lần có reservation riêng. Lỗi output invalid terminal. Maintenance thu hồi lease/reservation bỏ dở; Redis/Asynq retry durable outbox reference. Nút xử lý lại tạo generation mới khi generation trước FAILED/CANCELLED.
 
+Study Coach yêu cầu excerpt liền mạch nguyên văn từ một chunk, không ghép đoạn
+hoặc diễn đạt lại. Khi JSON hợp lệ nhưng một số mục không có trích dẫn khớp
+nguồn, worker giữ các mục đã đạt và cho AI tạo lại riêng các mục lỗi tối đa
+**một lần** trong cùng job, cả luồng tạo bộ học ban đầu và bổ sung luyện tập.
+Không cho patch đổi stableKey/liên kết, sửa mục không được yêu cầu, thêm/bớt
+mục hoặc bỏ qua validation. Sau khi ghép, toàn bộ kết quả được kiểm tra lại
+trước transaction công bố; sửa vẫn lỗi thì không lưu bộ học/batch một phần.
+
+Lần sửa chỉ chạy khi còn ít nhất 20 giây; provider được tối đa một phút và chừa
+10 giây cho kiểm tra/công bố, trong deadline job ba phút hiện có. Trước call,
+worker kiểm lại phiên/quyền, lease, phiên bản tài liệu, hash nguồn và môn học;
+thay reservation bằng tổng budget cũ cộng prompt/output dự phòng của call sửa
+trong cùng transaction. Không đủ quota thì không gọi thêm. Khi thành công,
+capture tổng usage của hai call (call thiếu usage tính budget của chính call
+đó); lỗi/hủy release reservation đang lưu trên job như trước. Đây là quota nội
+bộ; nhà cung cấp vẫn có thể tính phí cho call lỗi/hủy đã nhận.
+
+Lỗi trích dẫn còn lại trả `failureCode/errorCode=SOURCE_REFERENCE_INVALID`;
+cấu trúc hoặc quy tắc khác vẫn trả `INVALID_AI_OUTPUT`. Hai trường này giữ kiểu
+string nullable hiện có, không đổi request/response/schema dữ liệu. Log chỉ ghi
+`validation_stage` và field/index mục lỗi, không ghi nội dung nguồn, excerpt,
+prompt, đáp án hay đầu ra AI. Không tự sửa trạng thái các job production đã lỗi;
+sau triển khai, người dùng có thể chọn xử lý lại để tạo generation mới.
+
 Theo dõi metrics `estude_ai_requests_total`, `estude_ai_tokens_total`, `estude_ai_request_duration_seconds` và outbox/dead-letter; không gắn tenant/student ID vào nhãn. Ledger quota và `ai_operations` giữ số liệu nội bộ. Không log prompt, PDF, đáp án hoặc response lỗi provider.
 
 ### Kiểm chứng
