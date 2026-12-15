@@ -254,8 +254,15 @@ func materialObjective(exam exams.Exam, m content.Material) Objective {
 	key := "material:" + m.ID.String()
 	return Objective{stable("learning-objective", exam.ClassID, exam.SubjectID, key, 1), exam.ClassID, exam.SubjectID, key, m.OriginalName, nil, "MATERIAL", 1}
 }
-func (s *Service) Objectives(ctx context.Context, t tenancy.Tenant, p identity.Principal, examID uuid.UUID) ([]Objective, error) {
-	out := []Objective{}
+
+type ObjectiveView struct {
+	Objective
+	MaterialID *uuid.UUID `json:"materialId,omitempty"`
+	TopicNames []string   `json:"topicNames,omitempty"`
+}
+
+func (s *Service) Objectives(ctx context.Context, t tenancy.Tenant, p identity.Principal, examID uuid.UUID) ([]ObjectiveView, error) {
+	out := []ObjectiveView{}
 	e := s.within(ctx, t, p, "exams.submissions", func(tx *gorm.DB, p identity.Principal) error {
 		exam, qs, e := s.Exams.LearningQuestionsTx(tx, p, examID)
 		if e != nil {
@@ -266,16 +273,35 @@ func (s *Service) Objectives(ctx context.Context, t tenancy.Tenant, p identity.P
 				return e
 			}
 		}
-		ms, e := content.LearningMaterialsTx(tx, p, exam.ClassID, exam.SubjectID, exam.TeacherID)
+		ms, topicNames, e := content.LearningMaterialTopicsTx(tx, p, exam.ClassID, exam.SubjectID, exam.TeacherID)
 		if e != nil {
 			return e
 		}
+		materials := map[uuid.UUID]content.Material{}
 		for _, m := range ms {
-			if e = objectiveTx(tx, materialObjective(exam, m)); e != nil {
+			o := materialObjective(exam, m)
+			materials[o.ID] = m
+			if e = objectiveTx(tx, o); e != nil {
 				return e
 			}
 		}
-		return tx.Where("class_id=? AND subject_id=?", exam.ClassID, exam.SubjectID).Order("granularity,title,id").Find(&out).Error
+		var objectives []Objective
+		if e = tx.Where("class_id=? AND subject_id=?", exam.ClassID, exam.SubjectID).Order("granularity,title,id").Find(&objectives).Error; e != nil {
+			return e
+		}
+		for _, o := range objectives {
+			view := ObjectiveView{Objective: o}
+			if o.Granularity == "MATERIAL" {
+				m, ok := materials[o.ID]
+				if !ok { // An old objective is not proof the PDF is still published here.
+					continue
+				}
+				view.MaterialID, view.TopicNames = &m.ID, topicNames[m.ID]
+				view.Title = m.OriginalName
+			}
+			out = append(out, view)
+		}
+		return nil
 	})
 	return out, e
 }

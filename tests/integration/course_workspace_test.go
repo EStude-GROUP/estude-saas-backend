@@ -920,6 +920,72 @@ func TestCourseWorkspace(t *testing.T) {
 		if len(all) != 4 {
 			t.Fatal("shared topic duplicated or missing", all)
 		}
+
+		t.Run("learning_objectives_expose_only_published_workspace_pdfs_with_topic_names", func(t *testing.T) {
+			options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
+			correct := []string{"a"}
+			question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Câu hỏi ôn theo tài liệu"), Type: ptr("SINGLE_CHOICE"), Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+			must(t, err)
+			var source exams.Exam
+			request("POST", "/exams", "teacher1", one.ID, exams.Input{CourseOfferingID: &one.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Ôn theo tài liệu", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10}}, Settings: exams.Settings{StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &source)
+			endpoint := "/learning-plans/teacher/exams/" + source.ID.String() + "/objectives"
+			materials := func() []learning.ObjectiveView {
+				var views []learning.ObjectiveView
+				// No course header: the exam must bind its own workspace.
+				request("GET", endpoint, "teacher1", uuid.Nil, nil, 200, &views)
+				out := []learning.ObjectiveView{}
+				for _, view := range views {
+					if view.Granularity == "MATERIAL" {
+						out = append(out, view)
+					}
+				}
+				return out
+			}
+			if views := materials(); len(views) != 0 {
+				t.Fatal("draft content exposed", views)
+			}
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				// Deliberately publish all four topics, including parallel/next-term
+				// workspaces. Only the two eligible names may reach this exam.
+				ids := map[string][]uuid.UUID{}
+				for _, topic := range all {
+					ids["class_topics"] = append(ids["class_topics"], topic.ID)
+					for _, lesson := range topic.Lessons {
+						ids["lessons"] = append(ids["lessons"], lesson.ID)
+						for _, resource := range lesson.Resources {
+							ids["lesson_resources"] = append(ids["lesson_resources"], resource.ID)
+						}
+					}
+				}
+				for table, keys := range ids {
+					if err := tx.Table(table).Where("id IN ?", keys).Updates(map[string]any{"status": "PUBLISHED", "published_at": gorm.Expr("coalesce(published_at, ?)", now)}).Error; err != nil {
+						return err
+					}
+				}
+				stale := learning.Objective{ID: uuid.New(), ClassID: cl.ID, SubjectID: sub.ID, Key: "material:" + uuid.NewString(), Title: "PDF riêng tư cũ.pdf", Granularity: "MATERIAL", Version: 1}
+				return tx.Create(&stale).Error
+			}))
+			views := materials()
+			if len(views) != 1 || views[0].MaterialID == nil || *views[0].MaterialID != upload.Material.ID || views[0].Title != "workspace.pdf" || strings.Join(views[0].TopicNames, "|") != "Chủ đề dùng chung|Tài liệu học kỳ" {
+				t.Fatalf("missing material identity/topic labels or duplicate PDFs: %+v", views)
+			}
+			// Give another workspace a distinct name. It must not leak through
+			// the material shared by the class and subject.
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				return tx.Model(&content.Topic{}).Where("course_offering_id=?", two.ID).Update("name", "Chủ đề nhóm khác").Error
+			}))
+			if views := materials(); len(views) != 1 || strings.Contains(strings.Join(views[0].TopicNames, "|"), "nhóm khác") {
+				t.Fatal("topic labels crossed workspaces", views)
+			}
+			must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+				return tx.Model(&content.Resource{}).Where("material_id=?", upload.Material.ID).Update("status", "DRAFT").Error
+			}))
+			if views := materials(); len(views) != 0 {
+				t.Fatal("cached objective exposed a withdrawn PDF", views)
+			}
+			request("GET", endpoint, "teacher2", uuid.Nil, nil, 404, nil)
+			request("GET", endpoint, "student1", uuid.Nil, nil, 403, nil)
+		})
 	})
 
 }
