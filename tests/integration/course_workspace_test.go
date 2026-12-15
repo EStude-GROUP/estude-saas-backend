@@ -988,4 +988,127 @@ func TestCourseWorkspace(t *testing.T) {
 		})
 	})
 
+	t.Run("topic_plans_prepare_individual_practice_and_recover_old_drafts", func(t *testing.T) {
+		_, err := ac.ClassMember(ctx, tenant, ps["admin"], cl.ID, users["student1"].ID, false, false)
+		must(t, err)
+		course := create("PLAN_PRACTICE", "MANUAL")
+		base := "/course-offerings/" + course.ID.String()
+		request("POST", base+"/teachers", "admin", uuid.Nil, academic.CourseChange{TeacherID: users["teacher1"].ID, Role: "PRIMARY_TEACHER"}, 200, nil)
+		for _, name := range []string{"student1", "student2"} {
+			request("POST", base+"/students", "admin", uuid.Nil, academic.CourseChange{StudentID: users[name].ID}, 200, nil)
+		}
+		request("POST", base+"/open", "admin", uuid.Nil, map[string]any{}, 200, nil)
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var material content.Material
+			if err := tx.Where("teacher_id=? AND original_name='workspace.pdf'", users["teacher1"].ID).Take(&material).Error; err != nil {
+				return err
+			}
+			published := content.State{Status: "PUBLISHED", PublishedAt: &now, Revision: 1}
+			pdfTopic := content.Topic{Record: content.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, State: published, CourseOfferingID: &course.ID, ClassID: cl.ID, SubjectID: sub.ID, TeacherID: users["teacher1"].ID, Name: "PDF cho lộ trình"}
+			if err := tx.Create(&pdfTopic).Error; err != nil {
+				return err
+			}
+			lesson := content.Lesson{Record: content.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, State: published, TopicID: pdfTopic.ID, Title: "Tài liệu ôn tập", CreatedBy: users["teacher1"].ID, RequirementRevision: 1}
+			if err := tx.Create(&lesson).Error; err != nil {
+				return err
+			}
+			resource := content.Resource{Record: content.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, State: published, LessonID: lesson.ID, MaterialID: &material.ID, Title: "Tài liệu ôn tập", Type: "PDF", CreatedBy: users["teacher1"].ID}
+			return tx.Create(&resource).Error
+		}))
+		topic := content.CatalogTopic{Record: content.Record{ID: uuid.New(), CreatedAt: now, UpdatedAt: now}, SubjectID: sub.ID, Name: "Chủ đề chuẩn bị bài luyện", IsActive: true}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error { return tx.Create(&topic).Error }))
+		options := []questionbank.Option{{ID: "a", Label: "A", Text: "1"}, {ID: "b", Label: "B", Text: "2"}}
+		correct := []string{"a"}
+		questions := []exams.ItemInput{}
+		for i := 0; i < 2; i++ {
+			q, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, TopicID: json.RawMessage(fmt.Sprintf("%q", topic.ID.String())), Content: ptr(fmt.Sprintf("Câu luyện nguồn %d", i+1)), Type: ptr("SINGLE_CHOICE"), Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
+			must(t, err)
+			questions = append(questions, exams.ItemInput{QuestionID: q.ID, Points: 5, Order: i})
+		}
+		var source exams.Exam
+		request("POST", "/exams", "teacher1", course.ID, exams.Input{CourseOfferingID: &course.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Bài nguồn lộ trình", Questions: questions, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &source)
+		request("POST", "/exams/"+source.ID.String()+"/publish", "teacher1", course.ID, map[string]any{}, 201, &source)
+		for i, name := range []string{"student1", "student2"} {
+			var attempt struct{ ID uuid.UUID }
+			request("POST", "/exams/"+source.ID.String()+"/attempts", name, uuid.Nil, map[string]any{}, 201, &attempt)
+			answers := []exams.Answer{}
+			for j, q := range questions {
+				option := "a"
+				if i == j {
+					option = "b"
+				}
+				answers = append(answers, exams.Answer{QuestionID: q.QuestionID, SelectedOptionIDs: []string{option}})
+			}
+			request("POST", "/exam-attempts/"+attempt.ID.String()+"/submit", name, uuid.Nil, map[string]any{"answers": answers}, 201, nil)
+		}
+		var objectives []learning.ObjectiveView
+		endpoint := "/learning-plans/teacher/exams/" + source.ID.String()
+		request("GET", endpoint+"/objectives", "teacher1", uuid.Nil, nil, 200, &objectives)
+		var objective uuid.UUID
+		for _, o := range objectives {
+			if o.TopicID != nil && *o.TopicID == topic.ID {
+				objective = o.ID
+			}
+		}
+		if objective == uuid.Nil {
+			t.Fatal("topic objective missing")
+		}
+		// Suggesting prepares the first student's practice before any draft exists.
+		request("POST", endpoint+"/suggestions", "teacher1", uuid.Nil, map[string]any{"studentId": users["student1"].ID, "objectiveId": objective}, 201, nil)
+		var drafts struct {
+			CohortID uuid.UUID
+			Plans    []learning.Plan
+		}
+		request("POST", endpoint, "teacher1", uuid.Nil, learning.PlanDraft{StudentIDs: []uuid.UUID{users["student1"].ID, users["student2"].ID}, ObjectiveID: objective, Title: "Ôn lại chủ đề", SuccessCriteria: "Hoàn thành bài luyện và đánh giá lại", TargetAccuracyPercent: ptr(70), Tasks: []learning.TaskDraft{{Kind: "PRACTICE", Title: "Ôn câu đã sai"}}}, 201, &drafts)
+		if len(drafts.Plans) != 2 {
+			t.Fatal(drafts)
+		}
+		var delivery struct {
+			Published []uuid.UUID
+			Failed    []any
+		}
+		publish := "/learning-plans/teacher/cohorts/" + drafts.CohortID.String() + "/publish"
+		// The second draft represents a pre-fix plan with no analysis or set.
+		request("POST", publish, "teacher1", uuid.Nil, map[string]any{}, 201, &delivery)
+		if len(delivery.Published) != 2 || len(delivery.Failed) != 0 {
+			t.Fatal(delivery)
+		}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var sets []learning.PracticeSet
+			if err := tx.Table("study_practice_sets").Where("analysis_id IN (SELECT id FROM study_analyses WHERE exam_id=?)", source.ID).Find(&sets).Error; err != nil {
+				return err
+			}
+			if len(sets) != 2 || sets[0].ID == sets[1].ID {
+				t.Fatalf("practice sets not individual: %+v", sets)
+			}
+			for _, set := range sets {
+				expected := questions[0].QuestionID
+				if set.StudentID == users["student2"].ID {
+					expected = questions[1].QuestionID
+				}
+				if len(set.Questions) != 1 || set.Questions[0].QuestionID != expected || set.Questions[0].ObjectiveID != objective || set.Questions[0].SourceType != "EXAM_MISTAKE" {
+					t.Fatalf("practice leaked another student's mistakes: %+v", set)
+				}
+			}
+			return nil
+		}))
+		// Retrying is idempotent; no extra plans, tasks or attempts are created.
+		request("POST", publish, "teacher1", uuid.Nil, map[string]any{}, 201, &delivery)
+		if len(delivery.Published) != 2 || len(delivery.Failed) != 0 {
+			t.Fatal(delivery)
+		}
+		must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+			var count int64
+			if err := tx.Model(&learning.Plan{}).Where("cohort_id=?", drafts.CohortID).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 2 {
+				t.Fatal("retry created extra plans", count)
+			}
+			return nil
+		}))
+		request("POST", endpoint+"/suggestions", "teacher2", uuid.Nil, map[string]any{"studentId": users["student1"].ID, "objectiveId": objective}, 404, nil)
+		request("POST", endpoint+"/suggestions", "teacher1", uuid.Nil, map[string]any{"studentId": users["student3"].ID, "objectiveId": objective}, 404, nil)
+	})
+
 }

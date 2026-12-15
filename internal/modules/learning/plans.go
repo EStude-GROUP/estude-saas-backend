@@ -308,7 +308,7 @@ func (s *Service) Objectives(ctx context.Context, t tenancy.Tenant, p identity.P
 func (s *Service) practiceForTx(tx *gorm.DB, plan Plan, requested *uuid.UUID) (PracticeSet, Analysis, error) {
 	var set PracticeSet
 	var a Analysis
-	query := tx.Table("study_practice_sets p").Select("p.*").Joins("JOIN study_analyses a ON a.id=p.analysis_id").Where("p.student_id=? AND a.class_id=? AND a.subject_id=?", plan.StudentID, plan.ClassID, plan.SubjectID)
+	query := tx.Table("study_practice_sets p").Select("p.*").Joins("JOIN study_analyses a ON a.id=p.analysis_id").Where("p.student_id=? AND a.student_id=p.student_id AND a.class_id=? AND a.subject_id=? AND a.exam_id=?", plan.StudentID, plan.ClassID, plan.SubjectID, plan.ExamID)
 	if requested != nil {
 		query = query.Where("p.id=?", *requested)
 	}
@@ -340,7 +340,7 @@ func (s *Service) practiceForTx(tx *gorm.DB, plan Plan, requested *uuid.UUID) (P
 			}
 		}
 	}
-	return set, a, invalid("Chưa có bộ câu cá nhân đúng mục tiêu")
+	return set, a, errPlanPracticeMissing
 }
 func (s *Service) CreatePlans(ctx context.Context, t tenancy.Tenant, p identity.Principal, examID uuid.UUID, in PlanDraft) (map[string]any, error) {
 	if len(in.StudentIDs) < 1 || len(in.StudentIDs) > 100 || in.ObjectiveID == uuid.Nil || !text(in.Title, 1, 200) || !text(in.Summary, 0, 4000) || !text(in.SuccessCriteria, 1, 2000) || len(in.Tasks) < 1 || len(in.Tasks) > 50 || in.TargetAccuracyPercent != nil && (*in.TargetAccuracyPercent < 0 || *in.TargetAccuracyPercent > 100) {
@@ -631,7 +631,7 @@ func (s *Service) PublishPlan(ctx context.Context, t tenancy.Tenant, p identity.
 				}
 				task.ActionURL = ptr(materialCourseURL(plan.ClassID, plan.SubjectID, *task.MaterialID, exam.CourseOfferingID))
 			} else {
-				set, a, e := s.practiceForTx(tx, plan, task.PracticeSetID)
+				set, a, e := s.planPracticeTx(ctx, tx, t, p, plan, task.PracticeSetID)
 				if e != nil {
 					return e
 				}
@@ -960,6 +960,11 @@ func (s *Service) SuggestPlan(ctx context.Context, t tenancy.Tenant, p identity.
 		if e = tx.Where("id=? AND class_id=? AND subject_id=?", objectiveID, v.ClassID, v.SubjectID).Take(&o).Error; e != nil {
 			return e
 		}
+		if o.Granularity != "MATERIAL" {
+			if _, _, e = s.planPracticeTx(ctx, tx, t, p, Plan{ExamID: v.ID, StudentID: student, TeacherID: p.User.ID, ClassID: v.ClassID, SubjectID: v.SubjectID, ObjectiveID: o.ID}, nil); e != nil {
+				return e
+			}
+		}
 		tasks := []TaskDraft{{Kind: "PRACTICE", Title: "Luyện tập " + o.Title, Description: "Làm câu mới đúng mục tiêu, giáo viên sẽ giao đánh giá lại riêng."}}
 		if o.Granularity == "MATERIAL" {
 			id, e := uuid.Parse(strings.TrimPrefix(o.Key, "material:"))
@@ -969,12 +974,18 @@ func (s *Service) SuggestPlan(ctx context.Context, t tenancy.Tenant, p identity.
 			tasks = append([]TaskDraft{{Kind: "MATERIAL", Title: "Đọc " + o.Title, Description: "Đọc các mục được chỉ dẫn, đối chiếu ví dụ và tự giải thích.", MaterialID: &id}}, tasks...)
 		}
 		out = map[string]any{"objectiveId": o.ID, "title": "Ôn tập " + o.Title, "summary": "Củng cố mục tiêu " + o.Title, "successCriteria": "", "tasks": tasks, "source": "TEMPLATE", "evidence": nil}
+		if o.Granularity != "MATERIAL" {
+			out["source"] = "EXAM_REVIEW"
+			out["summary"] = "Ôn lại các câu đã sai thuộc " + o.Title + " theo đáp án của giáo viên; sau đó làm bài đánh giá lại riêng."
+			out["evidence"] = "Bộ luyện cá nhân đã được chuẩn bị từ bài đã nộp của học sinh."
+			tasks[0].Description = "Ôn lại câu đã sai theo đáp án giáo viên. Bài luyện không thay thế bài đánh giá lại."
+		}
 		analyses := []Analysis{}
 		query := tx.Where("student_id=? AND class_id=? AND subject_id=?", student, v.ClassID, v.SubjectID)
 		if o.Granularity == "MATERIAL" {
 			query = query.Where("exam_id=? AND scope_type='DOCUMENT' AND document_id=?", exam, strings.TrimPrefix(o.Key, "material:"))
 		} else {
-			query = query.Where("scope_type='EXAM_ATTEMPT'")
+			query = query.Where("exam_id=? AND scope_type='EXAM_ATTEMPT'", exam)
 		}
 		if e = query.Order("generated_at DESC,id").Limit(10).Find(&analyses).Error; e != nil {
 			return e
@@ -1030,6 +1041,10 @@ func (s *Service) PublishCohort(ctx context.Context, t tenancy.Tenant, p identit
 			continue
 		}
 		if view["status"] != "DRAFT" {
+			if one(view["status"].(string), "ASSIGNED", "IN_PROGRESS", "WAITING_REASSESSMENT", "COMPLETED", "ACHIEVED", "NEEDS_ADJUSTMENT") {
+				published = append(published, id)
+				continue
+			}
 			failed = append(failed, map[string]any{"planId": id, "studentId": view["studentId"], "reason": "Lộ trình không còn ở dạng nháp"})
 			continue
 		}
