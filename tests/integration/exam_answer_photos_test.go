@@ -195,6 +195,29 @@ func TestExamAnswerPhotos(t *testing.T) {
 	call(t, "POST", "/exams/"+exam.ID.String()+"/publish", "teacher", nil, 201, nil)
 	var attempt exams.Attempt
 	w := call(t, "POST", "/exams/"+exam.ID.String()+"/attempts", "student", map[string]any{}, 201, &attempt)
+	assertSubmissionCounts := func(tb *testing.T, submitted int) {
+		tb.Helper()
+		var detail struct{ SubmittedStudentCount, EnrolledStudentCount int }
+		call(tb, "GET", "/exams/"+exam.ID.String(), "teacher", nil, 200, &detail)
+		if detail.SubmittedStudentCount != submitted || detail.EnrolledStudentCount != 2 {
+			tb.Fatalf("submission counts: %+v", detail)
+		}
+		var listed []struct {
+			ID                                          uuid.UUID
+			SubmittedStudentCount, EnrolledStudentCount int
+		}
+		call(tb, "GET", "/exams", "teacher", nil, 200, &listed)
+		for _, row := range listed {
+			if row.ID == exam.ID {
+				if row.SubmittedStudentCount != submitted || row.EnrolledStudentCount != 2 {
+					tb.Fatalf("list counts: %+v", row)
+				}
+				return
+			}
+		}
+		tb.Fatal("exam missing from teacher list")
+	}
+	assertSubmissionCounts(t, 0) // A running attempt is not a submission.
 	var shown struct {
 		Data struct {
 			Exam struct {
@@ -369,6 +392,7 @@ func TestExamAnswerPhotos(t *testing.T) {
 		call(t, "DELETE", "/student/exam-answer-files/"+firstPhoto.String(), "student", nil, 409, nil)
 		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "student", nil, 200, nil)
 		call(t, "GET", "/exam-answer-files/"+firstPhoto.String()+"/access", "teacher", nil, 200, nil)
+		assertSubmissionCounts(t, 1) // Pending grading already counts as submitted.
 		// The class report only covers finalized attempts, so the teacher grades the essays first.
 		for _, question := range []uuid.UUID{photoEssay.ID, typedEssay.ID, bothEssay.ID} {
 			call(t, "PATCH", "/exam-attempts/"+attempt.ID.String()+"/essay-grades/"+question.String(), "teacher", map[string]any{"score": 1, "feedback": "Đã xem bài làm", "reason": "Chấm theo ảnh bài làm"}, 200, nil)
@@ -396,10 +420,19 @@ func TestExamAnswerPhotos(t *testing.T) {
 		clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
 		var second exams.Attempt
 		call(t, "POST", "/exams/"+exam.ID.String()+"/attempts", "student", map[string]any{}, 201, &second)
+		assertSubmissionCounts(t, 1)
 		secondBase := "/exam-attempts/" + second.ID.String() + "/questions/"
 		call(t, "POST", secondBase+photoEssay.ID.String()+"/files/upload-url", "student", declare("a.png", "image/png", page), 201, nil)
 		clock.Store(at().Add(45 * time.Minute).UnixMicro())
 		call(t, "POST", secondBase+photoEssay.ID.String()+"/files/upload-url", "student", declare("b.png", "image/png", page), 409, nil)
+		// A second submitted attempt still counts as the same submitted student.
+		call(t, "POST", "/exam-attempts/"+second.ID.String()+"/submit", "student", map[string]any{"answers": []map[string]any{}}, 201, nil)
+		assertSubmissionCounts(t, 1)
+		for _, question := range []uuid.UUID{photoEssay.ID, typedEssay.ID, bothEssay.ID} {
+			call(t, "PATCH", "/exam-attempts/"+second.ID.String()+"/essay-grades/"+question.String(), "teacher", map[string]any{"score": 0, "feedback": "Chưa có nội dung trả lời", "reason": "Chấm lượt làm thứ hai"}, 200, nil)
+		}
+		call(t, "POST", "/exam-attempts/"+second.ID.String()+"/finalize", "teacher", map[string]any{"reason": "Hoàn tất chấm lượt hai"}, 201, nil)
+
 	})
 	t.Run("retention_purge_releases_old_photos", func(t *testing.T) {
 		must(t, owner.Exec(`UPDATE `+schema+`.exam_answer_files SET created_at=now()-interval '400 days' WHERE id=?`, firstPhoto).Error)

@@ -75,11 +75,17 @@ func (s *Service) examView(tx *gorm.DB, p identity.Principal, v Exam, student bo
 		for _, q := range qs {
 			questions = append(questions, q)
 		}
-		var n int64
-		if e = tx.Model(&Attempt{}).Where("exam_id=?", v.ID).Distinct("student_id").Count(&n).Error; e != nil {
+		var counts struct{ AttemptedCount, EnrolledStudentCount, SubmittedStudentCount int64 }
+		if e = tx.Raw(`SELECT
+		 (SELECT count(DISTINCT student_id) FROM exam_attempts WHERE exam_id=?) AS attempted_count,
+		 (SELECT count(*) FROM exam_recipients WHERE exam_id=?) AS enrolled_student_count,
+		 (SELECT count(*) FROM exam_recipients r WHERE r.exam_id=? AND EXISTS
+		   (SELECT 1 FROM exam_attempts a WHERE a.exam_id=r.exam_id AND a.student_id=r.student_id AND a.status='SUBMITTED')) AS submitted_student_count`, v.ID, v.ID, v.ID).Scan(&counts).Error; e != nil {
 			return nil, e
 		}
-		m["attemptedCount"] = n
+		m["attemptedCount"] = counts.AttemptedCount
+		m["enrolledStudentCount"] = counts.EnrolledStudentCount
+		m["submittedStudentCount"] = counts.SubmittedStudentCount
 		if len(v.MakeupContext) > 0 {
 			var mc makeupContext
 			_ = json.Unmarshal(v.MakeupContext, &mc)
@@ -183,7 +189,28 @@ func (s *Service) Get(ctx context.Context, t tenancy.Tenant, p identity.Principa
 			}
 		}
 		out, e = s.examView(tx, p, v, student)
-		return e
+		if e != nil || student {
+			return e
+		}
+		// Teacher previews and printing use the frozen snapshot image, including
+		// when the original bank question has changed or been removed.
+		questions := out["questions"].([]any)
+		for i, item := range questions {
+			q := item.(Question)
+			projected := asMap(q)
+			if q.ImageEnabled && q.ImageObjectID != nil {
+				if s.Storage == nil {
+					return identity.ErrStorageUnavailable
+				}
+				image, err := s.Storage.AccessQuestionTx(ctx, tx, t, *q.ImageObjectID)
+				if err != nil {
+					return err
+				}
+				projected["imageUrl"] = image
+			}
+			questions[i] = projected
+		}
+		return nil
 	})
 	return out, e
 }
