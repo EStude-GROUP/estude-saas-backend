@@ -27,9 +27,26 @@ Roster trả `{classId,teachers,students}` với user summary và `assignmentId/
 
 Parent settings mặc định `requireApproval=false` như source; bật duyệt chỉ ảnh hưởng lệnh tạo/tái kích hoạt sau đó. Tạo trùng ACTIVE/PENDING idempotent; REJECTED/REVOKED tái kích hoạt quay về trạng thái theo settings hiện hành. Approve/reject chỉ từ PENDING; revoke từ ACTIVE/PENDING. Metadata không tự kích hoạt. Mỗi thay đổi có revision và audit lưu trạng thái/quan hệ/ghi chú tại thời điểm đó. Student DTO trong children và link list loại contact, CCCD, ngày sinh và actor metadata theo source. Teacher student list giữ email theo contract riêng của endpoint nguồn.
 
+Danh sách liên kết xếp các bản ghi REVOKED sau tất cả trạng thái khác trước khi phân trang; trong mỗi nhóm giữ thứ tự `created_at DESC, id`. Frontend mặc định lọc ACTIVE; người quản trị chọn REVOKED hoặc tất cả trạng thái để xem liên kết đã hủy. Form tạo kiểm tra trước các liên kết của đúng cặp phụ huynh–học sinh, khóa lựa chọn ACTIVE/PENDING và thông báo khi tái sử dụng liên kết cũ. Kiểm tra trùng tại lệnh POST vẫn là nguồn quyết định khi có thao tác đồng thời.
+
 Course read có dữ liệu thực khi operator chuẩn bị fixture: admin đọc tất cả, teacher chỉ Course được phân công, student chỉ Course OPEN có enrollment ACTIVE. History chỉ student; không lặp Course đang OPEN và đang học. Members chỉ admin/teacher được phân công. `readyForOpen`, `dbPrepared`, `cutoverReady` luôn false. Không có API bypass để ghi Course.
 
 `GET /terms/:id/closure-checklist` là foundation cho G08, chưa nghiệm thu settlement liên module. G03 kiểm academic dependencies và validator được đăng ký trong cùng transaction; G08/G09 phải bổ sung kiểm tra nguồn trước khi cho các module mới ghi.
+
+## Lưu giữ nhật ký thao tác
+
+Migration tenant `036_activity_log_retention.sql` tách bản ghi hiển thị của
+`GET /activity-log` vào `activity_log_entries`, khởi tạo từ nhật ký hiện có.
+Trigger ghi thêm bản ghi trong cùng transaction với thao tác nghiệp vụ. Các
+bảng audit nguồn vẫn giữ lịch sử dùng cho điểm số, vòng đời môn học và phân quyền.
+
+Worker maintenance kiểm tra lịch dọn riêng của từng trường mỗi 5 phút. Lần đầu
+đến hạn sau 30 ngày kể từ migration; khi đến hạn, chỉ xóa bản ghi có thời gian
+nhỏ hơn mốc hiện tại trừ 30 ngày. Bản ghi đúng mốc 30 ngày vẫn được giữ.
+Mỗi transaction xóa tối đa 1.000 bản ghi; đợt lớn tiếp tục qua các lượt maintenance
+cho đến khi hoàn tất. Lịch tiếp theo là 30 ngày sau lúc hoàn tất, được lưu trong
+database và khóa theo trường để nhiều worker hoặc restart không làm chạy trùng.
+Không xóa dữ liệu học tập hay audit nghiệp vụ nguồn.
 
 ## Vòng đời danh mục môn học
 

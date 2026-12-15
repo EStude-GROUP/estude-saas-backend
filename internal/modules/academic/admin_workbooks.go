@@ -543,21 +543,12 @@ func (s *Service) ExportCourses(ctx context.Context, t tenancy.Tenant, p identit
 			return nil, err
 		}
 		for _, c := range page.Items {
-			primary, others := "", []string{}
-			for _, teacher := range c.ActiveTeachers {
-				u := names[teacher.TeacherID]
-				label := u.FullName + " (" + u.AccountName + ")"
-				if teacher.Role == "PRIMARY_TEACHER" {
-					primary = label
-				} else {
-					others = append(others, label)
-				}
-			}
+			teacher := courseTeacherExportLabel(c.ActiveTeachers, names)
 			state := status[c.Status]
 			if c.Cancelled {
 				state = "Đã hủy"
 			}
-			rows = append(rows, []string{c.DisplayName, c.SchoolClass.Code, c.Subject.Code, c.AcademicYear.Name, c.Term.Name, primary, strings.Join(others, ", "), strconv.FormatInt(c.ActiveStudentCount, 10), state})
+			rows = append(rows, []string{c.DisplayName, c.SchoolClass.Code, c.Subject.Code, c.AcademicYear.Name, c.Term.Name, teacher, strconv.FormatInt(c.ActiveStudentCount, 10), state})
 		}
 		f.Offset += len(page.Items)
 		if len(page.Items) == 0 || int64(f.Offset) >= page.Total {
@@ -567,5 +558,21 @@ func (s *Service) ExportCourses(ctx context.Context, t tenancy.Tenant, p identit
 			return nil, invalid("Quá nhiều môn học; hãy lọc theo năm học hoặc học kỳ")
 		}
 	}
-	return writeWorkbook([]sheetSpec{{Name: "MON_HOC", Headers: []string{"Tên môn học theo lớp", "Mã lớp", "Mã môn", "Năm học", "Học kỳ", "Giáo viên chính", "Đồng giảng", "Số học sinh", "Trạng thái"}, Rows: rows}})
+	return writeWorkbook([]sheetSpec{{Name: "MON_HOC", Headers: []string{"Tên môn học theo lớp", "Mã lớp", "Mã môn", "Năm học", "Học kỳ", "Giáo viên phụ trách", "Số học sinh", "Trạng thái"}, Rows: rows}})
+}
+
+func courseTeacherExportLabel(teachers []CourseTeacher, names map[uuid.UUID]identity.User) string {
+	if len(teachers) == 0 {
+		return ""
+	}
+	// Legacy assignments need explicit review, as in the editor. Export must
+	// not silently select or promote one of the teachers.
+	if len(teachers) != 1 || teachers[0].Role != "PRIMARY_TEACHER" {
+		return "Cần rà soát phân công"
+	}
+	u, ok := names[teachers[0].TeacherID]
+	if !ok {
+		return "Cần rà soát phân công"
+	}
+	return u.FullName + " (" + u.AccountName + ")"
 }

@@ -866,6 +866,23 @@ func checkAdminTools(t *testing.T, ctx context.Context, call func(string, string
 			t.Fatal("empty workbook")
 		}
 	}
+	courseExport, err := ac.ExportCourses(ctx, tenant, admin, academic.CourseFilter{TermID: &term.ID, ClassID: &class.ID, SubjectID: &subjects[0].ID})
+	must(t, err)
+	courseBook, err := excelize.OpenReader(bytes.NewReader(courseExport))
+	must(t, err)
+	defer courseBook.Close()
+	courseRows, err := courseBook.GetRows("MON_HOC")
+	must(t, err)
+	if len(courseRows) != 2 || len(courseRows[0]) != 8 || len(courseRows[1]) != 8 {
+		t.Fatalf("course export must use the eight-column single-teacher format: %v", courseRows)
+	}
+	if courseRows[0][5] != "Giáo viên phụ trách" || courseRows[0][6] != "Số học sinh" || courseRows[0][7] != "Trạng thái" {
+		t.Fatalf("course export headers are incorrect: %v", courseRows[0])
+	}
+	if courseRows[1][5] != main2.FullName+" ("+main2.AccountName+")" || courseRows[1][6] != "0" || courseRows[1][7] != "Bản nháp" {
+		t.Fatalf("teacher/student/status columns shifted or lost data: %v", courseRows[1])
+	}
+
 	exported, err := ac.ExportClasses(ctx, tenant, admin, &year.ID, nil)
 	must(t, err)
 	book, err := excelize.OpenReader(bytes.NewReader(exported))

@@ -157,6 +157,9 @@ academic write gate nên các request đồng thời không thể gán thêm gi�
   hướng dẫn mở form sửa. Không suy đoán giáo viên cần giữ.
 - Template Excel mới chỉ có PRIMARY_TEACHER. Template cũ có CO_TEACHERS vẫn đọc
   được nếu để trống; dòng có dữ liệu ở cột này bị từ chối nguyên tử và báo lỗi.
+- File xuất môn học theo lớp dùng một cột **Giáo viên phụ trách**, không còn cột
+  Đồng giảng. Phân công cũ nhiều người hoặc chỉ có vai trò đồng giảng hiển thị
+  **Cần rà soát phân công**; xuất file không tự sửa hoặc chọn giáo viên thay thế.
 - Sao chép kèm giáo viên từ nguồn có phân công cũ nhiều người/đồng giảng báo lỗi
   cho môn đó, không tự chọn một người. Sao chép không kèm giáo viên vẫn tạo nháp.
 - Không thay schema, migration hoặc quyền đọc lịch sử; interval và RLS giữ nguyên.

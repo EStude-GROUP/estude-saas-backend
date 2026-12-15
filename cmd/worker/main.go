@@ -112,6 +112,11 @@ func run() error {
 		if err := store.Within(ctx, t, identity.Cleanup); err != nil {
 			return err
 		}
+		if deleted, err := (&academic.Service{Store: store}).CleanupActivityLog(ctx, t, time.Now().UTC()); err != nil {
+			return err
+		} else if deleted > 0 {
+			slog.Info("activity journal cleaned", "tenant_id", t.ID, "entries", deleted)
+		}
 		if err := (&ailearning.Service{Store: store}).Recover(ctx, t); err != nil {
 			return err
 		}

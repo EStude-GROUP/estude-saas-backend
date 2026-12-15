@@ -45,18 +45,18 @@ var activitySources = map[string]string{
  (SELECT 'Môn '||vietnamese_name FROM subjects WHERE id=a.aggregate_id),
  (SELECT name FROM grade_levels WHERE id=a.aggregate_id),
  (SELECT u.full_name||' · lớp '||c.name FROM class_student_enrollments e JOIN users u ON u.id=e.student_id JOIN school_classes c ON c.id=e.class_id WHERE e.id=a.aggregate_id),
- (SELECT full_name FROM users WHERE id=a.aggregate_id),'') AS target FROM academic_audits a`,
-	"ACCOUNT":     `SELECT a.id,'ACCOUNT',a.action,a.actor_id,'',a.created_at,coalesce((SELECT full_name||' ('||account_name||')' FROM users WHERE id=a.target_id),'') FROM identity_audits a`,
-	"COURSE":      `SELECT a.id,'COURSE',a.action,a.actor_id,coalesce(a.reason,''),a.created_at,coalesce((SELECT s.vietnamese_name||' - '||c.name||' - '||t.name FROM course_offerings o JOIN subjects s ON s.id=o.subject_id JOIN school_classes c ON c.id=o.primary_class_id JOIN terms t ON t.id=o.term_id WHERE o.id=a.course_offering_id),'') FROM course_offering_audits a`,
-	"PERMISSION":  `SELECT a.id,'PERMISSION',a.action,a.actor_id,'',a.created_at,'Chính sách phân quyền' FROM permission_policy_audits a`,
-	"GRADE":       `SELECT a.id,'GRADE',a.action,a.actor_id,a.reason,a.created_at,coalesce((SELECT full_name FROM users WHERE id=a.student_id),'') FROM grade_record_audits a`,
-	"PARENT_LINK": `SELECT a.id,'PARENT_LINK',a.action,a.actor_id,'',a.created_at,coalesce((SELECT p.full_name||' → '||s.full_name FROM users p,users s WHERE p.id=a.parent_id AND s.id=a.student_id),'') FROM parent_student_link_audits a`,
-	"ATTENDANCE":  `SELECT a.id,'ATTENDANCE',a.action,a.actor_id,a.reason,a.created_at,coalesce((SELECT full_name FROM users WHERE id=a.student_id),'') FROM attendance_audits a`,
+ (SELECT full_name FROM users WHERE id=a.aggregate_id),'') AS target FROM (SELECT * FROM activity_log_entries WHERE source='ACADEMIC') a`,
+	"ACCOUNT":     `SELECT a.id,'ACCOUNT',a.action,a.actor_id,'',a.created_at,coalesce((SELECT full_name||' ('||account_name||')' FROM users WHERE id=a.target_id),'') FROM (SELECT * FROM activity_log_entries WHERE source='ACCOUNT') a`,
+	"COURSE":      `SELECT a.id,'COURSE',a.action,a.actor_id,coalesce(a.reason,''),a.created_at,coalesce((SELECT s.vietnamese_name||' - '||c.name||' - '||t.name FROM course_offerings o JOIN subjects s ON s.id=o.subject_id JOIN school_classes c ON c.id=o.primary_class_id JOIN terms t ON t.id=o.term_id WHERE o.id=a.course_offering_id),'') FROM (SELECT * FROM activity_log_entries WHERE source='COURSE') a`,
+	"PERMISSION":  `SELECT a.id,'PERMISSION',a.action,a.actor_id,'',a.created_at,'Chính sách phân quyền' FROM (SELECT * FROM activity_log_entries WHERE source='PERMISSION') a`,
+	"GRADE":       `SELECT a.id,'GRADE',a.action,a.actor_id,a.reason,a.created_at,coalesce((SELECT full_name FROM users WHERE id=a.student_id),'') FROM (SELECT * FROM activity_log_entries WHERE source='GRADE') a`,
+	"PARENT_LINK": `SELECT a.id,'PARENT_LINK',a.action,a.actor_id,'',a.created_at,coalesce((SELECT p.full_name||' → '||s.full_name FROM users p,users s WHERE p.id=a.parent_id AND s.id=a.student_id),'') FROM (SELECT * FROM activity_log_entries WHERE source='PARENT_LINK') a`,
+	"ATTENDANCE":  `SELECT a.id,'ATTENDANCE',a.action,a.actor_id,a.reason,a.created_at,coalesce((SELECT full_name FROM users WHERE id=a.student_id),'') FROM (SELECT * FROM activity_log_entries WHERE source='ATTENDANCE') a`,
 }
 
 var activityOrder = []string{"ACADEMIC", "ACCOUNT", "COURSE", "PERMISSION", "GRADE", "PARENT_LINK", "ATTENDANCE"}
 
-// ActivityLog reads the append-only audit tables as one newest-first list.
+// ActivityLog reads the retained administrator journal as one newest-first list.
 func (s *Service) ActivityLog(ctx context.Context, t tenancy.Tenant, p identity.Principal, f ActivityFilter) (ActivityPage, error) {
 	out := ActivityPage{Items: []Activity{}, Offset: f.Offset, Limit: f.Limit}
 	if out.Limit <= 0 {

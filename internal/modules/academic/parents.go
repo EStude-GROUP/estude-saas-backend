@@ -379,7 +379,7 @@ func (s *Service) Links(ctx context.Context, t tenancy.Tenant, p identity.Princi
 		}
 		out.Meta.TotalPages = (out.Meta.Total + int64(f.Limit) - 1) / int64(f.Limit)
 		var rows []Link
-		if e = q.Order("created_at DESC,id").Offset((f.Page - 1) * f.Limit).Limit(f.Limit).Find(&rows).Error; e != nil {
+		if e = q.Order("CASE WHEN status='REVOKED' THEN 1 ELSE 0 END").Order("created_at DESC,id").Offset((f.Page - 1) * f.Limit).Limit(f.Limit).Find(&rows).Error; e != nil {
 			return e
 		}
 		for _, row := range rows {

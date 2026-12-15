@@ -4,6 +4,11 @@ Backend chạy bằng Go; source NestJS được giữ để đối chiếu nghi
 
 Module Go là `github.com/EStude-IUH/estude-backend`; Git remote của source SaaS là `https://github.com/SaaS-Estude/estude-backend.git`. Module path hiện được giữ để ổn định import, độc lập với remote triển khai. Tên thư mục checkout có thể giữ `estude-backend-go`.
 
+Nhật ký thao tác có tác vụ dọn mỗi 30 ngày, chỉ xóa các mục cũ hơn 30 ngày trong
+nhật ký quản trị. Cần migrate tenant `036_activity_log_retention` và triển khai
+API/worker mới; scheduler/worker phải đang chạy. Lịch sử nghiệp vụ được giữ riêng.
+Xem [cơ chế lưu giữ nhật ký](docs/g03/API.md#lưu-giữ-nhật-ký-thao-tác).
+
 Kế hoạch thực hiện hiện hành gồm **14 giai đoạn G00–G13**, với phạm vi từng API/model/page/job tại [MIGRATION_SCOPE.json](docs/MIGRATION_SCOPE.json) và bảng tổng hợp [MIGRATION_COVERAGE.md](docs/MIGRATION_COVERAGE.md). Frontend được nối và nghiệm thu theo từng module.
 
 **G00 đã hoàn thiện đặc tả và kiểm chứng baseline:** xem [hồ sơ G00](docs/g00/README.md), [contract API](docs/g00/API_CONTRACT.md), [thiết kế dữ liệu](docs/g00/DATA_MODEL.md) và [70 tình huống nghiệm thu](docs/g00/ACCEPTANCE.md). [G01 hoàn thiện nền và adapter](docs/g01/README.md); [G02 hoàn thiện tài khoản/OTP/RBAC](docs/g02/README.md). [G03 hoàn thiện học vụ, phân công, roster và liên kết phụ huynh](docs/g03/README.md). [G04 hoàn thiện nội dung, tài liệu và không gian học tập](docs/g04/README.md). [G05 hoàn thiện bài tập/nộp bài và nền sổ điểm](docs/g05/README.md). [G06 hoàn thiện ngân hàng câu hỏi thủ công, folders, ảnh riêng tư và snapshot port](docs/g06/README.md). [G07 hoàn thiện bài thi, attempt, grading, công bố kết quả và thi bù](docs/g07/README.md). [G08 hoàn thiện sổ điểm, báo cáo học kỳ/cả năm và tiến độ](docs/g08/README.md). [G09 hoàn thiện điểm danh, lịch, thông báo và chat](docs/g09/README.md). [G10 hoàn thiện AI/RAG, Study Coach và phân tích lớp](docs/g10/README.md). [G11 hoàn thiện phân tích cá nhân, evidence/baseline, kế hoạch, đánh giá lại và hỗ trợ học tập](docs/g11/README.md). [G12 hoàn thiện dashboard, báo cáo/phụ huynh, branding và SaaS job operations](docs/g12/README.md). Bước tiếp theo là G13 — nghiệm thu production và cutover.
