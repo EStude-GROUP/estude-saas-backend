@@ -105,3 +105,40 @@ func TestStudyGenerationSchemaKeepsStrictServerValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestTopicGenerationSchemaKeepsStrictReferenceLimits(t *testing.T) {
+	ref := map[string]any{"materialId": uuid.NewString(), "chunkIndex": 0, "excerpt": "An exact excerpt from the supplied source."}
+	suggestion := func(refs []any) map[string]any {
+		return map[string]any{"questionId": uuid.NewString(), "topicName": "Chủ đề nguồn", "sourceReferences": refs}
+	}
+	for _, tc := range []struct {
+		name  string
+		items []any
+		valid bool
+	}{
+		{"empty supported topics", []any{}, true},
+		{"one grounded candidate", []any{suggestion([]any{ref})}, true},
+		{"missing references", []any{suggestion([]any{})}, false},
+		{"too many references", []any{suggestion([]any{ref, ref, ref, ref})}, false},
+		{"too many topics", func() []any {
+			out := []any{}
+			for i := 0; i < 21; i++ {
+				out = append(out, suggestion([]any{ref}))
+			}
+			return out
+		}(), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, err := json.Marshal(map[string]any{"suggestions": tc.items})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = ai.ValidateShape(b, topicSuggestionSchema(false)); err != nil {
+				t.Fatal("provider schema unexpectedly bounded", err)
+			}
+			if err = ai.ValidateShape(b, topicSuggestionSchema(true)); (err == nil) != tc.valid {
+				t.Fatalf("strict validation error=%v valid=%v", err, tc.valid)
+			}
+		})
+	}
+}
