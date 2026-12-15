@@ -2,7 +2,8 @@
 -- append-only: course lifecycle and permission history still depend on it.
 CREATE TABLE activity_log_entries (
  source text NOT NULL CHECK(source IN('ACADEMIC','ACCOUNT','COURSE','PERMISSION','GRADE','PARENT_LINK','ATTENDANCE')),
- id uuid NOT NULL, action text NOT NULL, actor_id uuid NOT NULL,
+ -- Platform and system actions may have no tenant user as their actor.
+ id uuid NOT NULL, action text NOT NULL, actor_id uuid,
  reason text NOT NULL DEFAULT '', created_at timestamptz NOT NULL,
  aggregate_id uuid, target_id uuid, course_offering_id uuid, parent_id uuid, student_id uuid,
  PRIMARY KEY(source,id)

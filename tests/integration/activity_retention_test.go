@@ -53,6 +53,9 @@ func TestActivityLogRetention(t *testing.T) {
 	insert := func(tx *gorm.DB, id uuid.UUID, at time.Time) error {
 		return tx.Exec(`INSERT INTO identity_audits(id,actor_id,target_id,action,created_at) VALUES(?,?,?,'ACCOUNT_PROFILE_ADMIN_UPDATED',?)`, id, admin.User.ID, admin.User.ID, at).Error
 	}
+	insertSystem := func(tx *gorm.DB, id uuid.UUID, at time.Time) error {
+		return tx.Exec(`INSERT INTO identity_audits(id,actor_id,target_id,action,created_at) VALUES(?,NULL,?,'PASSWORD_RESET_BY_SAAS',?)`, id, admin.User.ID, at).Error
+	}
 	old, boundary, recent := uuid.New(), uuid.New(), uuid.New()
 	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
 		for id, at := range map[uuid.UUID]time.Time{old: now.Add(-31 * 24 * time.Hour), boundary: now.Add(-30 * 24 * time.Hour), recent: now.Add(-time.Hour)} {
@@ -60,7 +63,7 @@ func TestActivityLogRetention(t *testing.T) {
 				return err
 			}
 		}
-		return nil
+		return insertSystem(tx, uuid.New(), now.Add(-31*24*time.Hour))
 	}))
 	// Recreate a pre-036 schema inside this isolated fixture, retaining the
 	// original audits, then exercise the real upgrade/backfill and grants.
@@ -79,6 +82,11 @@ func TestActivityLogRetention(t *testing.T) {
 		return tx.Exec(`DELETE FROM schema_migrations WHERE version='tenant/036_activity_log_retention.sql'`).Error
 	}))
 	must(t, tenancy.UpgradeAll(ctx, owner))
+	// Capture must also accept platform/system actions after the upgrade,
+	// without inventing a tenant actor or blocking the business transaction.
+	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
+		return insertSystem(tx, uuid.New(), now.Add(-30*time.Minute))
+	}))
 	// A failed business transaction must not leave a journal entry behind.
 	rolledBack := uuid.New()
 	err = store.Within(ctx, tenant, func(tx *gorm.DB) error {
@@ -92,8 +100,25 @@ func TestActivityLogRetention(t *testing.T) {
 	}
 	journal, err := ac.ActivityLog(ctx, tenant, admin, academic.ActivityFilter{Source: "ACCOUNT", Limit: 20})
 	must(t, err)
-	if journal.Total != 3 || journal.Items[0].ActorName == "" || journal.Items[0].Target == "" {
+	if journal.Total != 5 {
 		t.Fatalf("journal capture changed its contract: %+v", journal)
+	}
+	var systemEntries int
+	for _, item := range journal.Items {
+		if item.Target == "" {
+			t.Fatal("journal target is missing", item)
+		}
+		if item.Action == "PASSWORD_RESET_BY_SAAS" {
+			systemEntries++
+			if item.ActorName != "" {
+				t.Fatal("system action was attributed to a tenant user", item)
+			}
+		} else if item.ActorName == "" {
+			t.Fatal("tenant actor is missing", item)
+		}
+	}
+	if systemEntries != 2 {
+		t.Fatal("system entries must survive both backfill and live capture", systemEntries)
 	}
 	deleted, err := ac.CleanupActivityLog(ctx, tenant, now)
 	must(t, err)
@@ -128,12 +153,12 @@ func TestActivityLogRetention(t *testing.T) {
 	for err := range cleanupErrors {
 		must(t, err)
 	}
-	if deleted != 1 {
-		t.Fatalf("concurrent workers must delete only the one expired entry, got %d", deleted)
+	if deleted != 2 {
+		t.Fatalf("concurrent workers must delete only the two expired entries, got %d", deleted)
 	}
 	journal, err = ac.ActivityLog(ctx, tenant, admin, academic.ActivityFilter{Source: "ACCOUNT", Limit: 20})
 	must(t, err)
-	if journal.Total != 2 {
+	if journal.Total != 3 {
 		t.Fatalf("entries exactly 30 days old and newer must remain: %+v", journal)
 	}
 	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
@@ -141,7 +166,7 @@ func TestActivityLogRetention(t *testing.T) {
 		if err := tx.Table("identity_audits").Count(&count).Error; err != nil {
 			return err
 		}
-		if count != 3 {
+		if count != 5 {
 			t.Fatal("business audit history was deleted")
 		}
 		return nil
@@ -165,7 +190,7 @@ func TestActivityLogRetention(t *testing.T) {
 	}
 	deleted, err = restarted.CleanupActivityLog(ctx, tenant, now.Add(30*24*time.Hour))
 	must(t, err)
-	if deleted != 2 {
+	if deleted != 3 {
 		t.Fatalf("next due cleanup should delete the newly expired entries, got %d", deleted)
 	}
 

@@ -162,6 +162,16 @@ func TestSaaSTenantAdminPasswords(t *testing.T) {
 	check(call("POST", "/api/v1/auth/admin/password-reset/request", "", "", "admin-"+a.Slug+".localhost", map[string]string{"accountName": "admin"}, school), 403)
 	check(call("POST", "/api/v1/auth/admin/password-reset/confirm", "", "", "admin-"+a.Slug+".localhost", identity.ConfirmOTPInput{ChallengeID: uuid.New(), Code: "123456", NewPassword: input.NewPassword, ConfirmNewPassword: input.NewPassword}, school), 403)
 	check(call("POST", resetPath, operatorLogin.AccessToken, origin, "platform.localhost", input, platform), 200)
+	must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+		var count int64
+		if err := tx.Table("activity_log_entries").Where("source='ACCOUNT' AND action='PASSWORD_RESET_BY_SAAS' AND target_id=? AND actor_id IS NULL", adminLogin.User.ID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count != 1 {
+			t.Fatalf("platform password reset must retain its journal entry without a tenant actor, got %d", count)
+		}
+		return nil
+	}))
 	for _, session := range []identity.LoginResult{adminLogin, secondLogin} {
 		if _, err := ids.Authenticate(ctx, a, session.AccessToken); !errors.Is(err, identity.ErrSession) {
 			t.Fatal("old access session survived reset", err)

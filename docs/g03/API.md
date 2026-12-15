@@ -39,6 +39,8 @@ Migration tenant `036_activity_log_retention.sql` tách bản ghi hiển thị c
 `GET /activity-log` vào `activity_log_entries`, khởi tạo từ nhật ký hiện có.
 Trigger ghi thêm bản ghi trong cùng transaction với thao tác nghiệp vụ. Các
 bảng audit nguồn vẫn giữ lịch sử dùng cho điểm số, vòng đời môn học và phân quyền.
+`actor_id` có thể trống đối với thao tác của hệ thống hoặc quản trị SaaS, giống
+audit nguồn; cả dữ liệu khởi tạo và trigger đều giữ nguyên giá trị này.
 
 Worker maintenance kiểm tra lịch dọn riêng của từng trường mỗi 5 phút. Lần đầu
 đến hạn sau 30 ngày kể từ migration; khi đến hạn, chỉ xóa bản ghi có thời gian
