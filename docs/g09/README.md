@@ -22,7 +22,8 @@ Giữ 18 method/path/status thành công của [matrix G00](../g00/api-contract-
 | Lịch sử | `GET /attendance/me`, `GET /attendance/children/:studentId` | attendance.read + chủ thể/liên kết ACTIVE |
 | Thông báo | `POST /notifications/class`, `POST /notifications/system` | notifications.send/broadcast + vai trò/phân công |
 | Hộp thư | `GET /notifications/me`, `PATCH /notifications/:id/read` | notifications.read + người nhận |
-| Calendar | `GET /student/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` | learning.read + STUDENT |
+| Calendar học sinh | `GET /student/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` | learning.read + STUDENT |
+| Lịch giảng dạy | `GET /teacher/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` | teaching.read + TEACHER |
 | Chat HTTP | `GET /classes/:classId/chat/messages` | class_chat.read + thành viên hiện tại |
 | Tệp chat | `POST /classes/:classId/chat/attachments/upload-url` | class_chat.read + class_chat.send + thành viên |
 | URL tệp | `GET /classes/chat/attachments/:attachmentId/url?preview=true` | class_chat.read + thành viên |
@@ -30,6 +31,10 @@ Giữ 18 method/path/status thành công của [matrix G00](../g00/api-contract-
 POST thành công trả 201, GET/PUT/PATCH trả 200. Điểm danh ghi bắt buộc `expectedUpdatedAt`, `expectedReopenedCount`; tab cũ trả 409. Buổi OPEN sửa sau mở lại và lệnh reopen cần lý do ít nhất 3 ký tự. Khóa học kỳ trả 409 theo hợp đồng học vụ Go. Lịch sử buổi UNDER_REVIEW không trả dấu/note đang sửa. Danh sách tối đa 100; marks tối đa 200. Ngày tạo và slot chuẩn hóa có unique constraint.
 
 Calendar nhận 1–62 ngày, bao gồm ngày `to` theo Asia/Ho_Chi_Minh, chuyển thành khoảng UTC có mốc kết thúc exclusive. Kiểu cũ ASSIGNMENT_DEADLINE/EXAM giữ nguyên; bổ sung LESSON_AVAILABLE (mốc mở bài học đang được chia sẻ) và ATTENDANCE. Ngày khả dụng không được suy diễn thành thời khóa biểu lên lớp. Mỗi nguồn tự chiếu trạng thái/quyền/override qua module port; không trả câu hỏi/đáp án. `academicRevision` là revision học vụ, không phải revision mọi nguồn.
+
+Lịch giáo viên trả buổi online đã lên lịch/đã hủy và bài kiểm tra đã công bố trong phạm vi phân công hiện hành; mỗi nguồn còn yêu cầu quyền đọc tương ứng (`online_sessions.read`, `exams.read`). Bản nháp, phòng họp trực tiếp, câu hỏi và đáp án không nằm trong projection lịch. `sourceUrl` dẫn tới chi tiết trên portal giáo viên. Giao diện đánh dấu ngày mở/đóng bài kiểm tra, dùng múi giờ Việt Nam, lọc theo môn/loại và tải lại khi đổi tháng hoặc quay về tab.
+
+`GET /teacher/online-sessions` không có course ID trả tất cả buổi thuộc các môn học theo lớp giáo viên đang được phân công, gồm bản nháp; vẫn kiểm tra từng course trước khi trả dữ liệu. Bộ lọc course là tùy chọn. Tạo buổi vẫn bắt buộc course ID và quyền `online_sessions.create`; giáo viên chỉ tạo với chính mình là người tổ chức.
 
 ### Giao thức WebSocket Go
 

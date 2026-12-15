@@ -10,6 +10,38 @@ import (
 	"time"
 )
 
+// TeacherCalendarTx returns published schedules in the teacher's authorized
+// courses. It includes an exam closing at the start of the requested range so
+// the teacher can see that closing milestone as well as opening milestones.
+func (s *Service) TeacherCalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Time) ([]academic.CalendarEvent, error) {
+	out := []academic.CalendarEvent{}
+	if p.User.Role != "TEACHER" || !p.Can("exams.read") {
+		return out, nil
+	}
+	var rows []Exam
+	if err := tx.Omit("questions").Where(`published AND deleted_at IS NULL AND archived_at IS NULL AND (settings->>'startsAt')::timestamptz<? AND (settings->>'endsAt')::timestamptz>=?`, to, from).Order("id").Find(&rows).Error; err != nil {
+		return out, err
+	}
+	for _, row := range rows {
+		if err := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; err != nil {
+			return out, err
+		}
+		context, err := s.teacher(tx, p, row, "READ")
+		if errors.Is(err, gorm.ErrRecordNotFound) || errors.Is(err, identity.ErrForbidden) {
+			continue
+		}
+		if err != nil {
+			return out, err
+		}
+		subject, class := academic.CalendarLabels(context)
+		if context.Subject.VietnameseName != "" {
+			subject["name"] = context.Subject.VietnameseName
+		}
+		out = append(out, academic.CalendarEvent{Type: "EXAM", SourceID: row.ID, Title: row.Title, StartAt: row.Settings.StartsAt, EndAt: &row.Settings.EndsAt, Status: status(row, s.now()), Subject: subject, SchoolClass: class, SourceURL: "/teacher/exams/" + row.ID.String()})
+	}
+	return out, nil
+}
+
 func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Time) ([]academic.CalendarEvent, error) {
 	out := []academic.CalendarEvent{}
 	rows := []Exam{}

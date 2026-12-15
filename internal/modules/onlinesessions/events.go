@@ -166,10 +166,17 @@ func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Ti
 		return out, nil
 	}
 	rows := []Session{}
-	if e := tx.Where("status<>'DRAFT' AND deleted_at IS NULL AND starts_at<? AND ends_at>?", to, from).Order("starts_at,id").Find(&rows).Error; e != nil {
+	query := tx.Where("status<>'DRAFT' AND deleted_at IS NULL AND starts_at<? AND ends_at>?", to, from)
+	if p.User.Role == "TEACHER" {
+		query = query.Where(`course_offering_id IN (SELECT course_offering_id FROM course_teacher_assignments WHERE teacher_id=? AND effective_to IS NULL AND effective_from<=now())`, p.User.ID)
+	}
+	if e := query.Order("starts_at,id").Find(&rows).Error; e != nil {
 		return out, e
 	}
 	for _, row := range rows {
+		if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+			return out, e
+		}
 		c, e := authorizeRow(tx, p, row, false)
 		if errors.Is(e, gorm.ErrRecordNotFound) {
 			continue
@@ -181,7 +188,11 @@ func (s *Service) CalendarTx(tx *gorm.DB, p identity.Principal, from, to time.Ti
 		if e != nil {
 			return out, e
 		}
-		out = append(out, academic.CalendarEvent{Type: "ONLINE_SESSION", SourceID: row.ID, Title: row.Title, StartAt: row.StartsAt, EndAt: &row.EndsAt, Status: v.State, AvailableFrom: &v.JoinOpensAt, Subject: map[string]any{"id": c.SubjectID, "name": v.SubjectName}, SchoolClass: map[string]any{"id": c.PrimaryClassID, "name": v.ClassName, "code": v.ClassCode}, SourceURL: "/student/online-sessions/" + row.ID.String()})
+		portal := "/student"
+		if p.User.Role == "TEACHER" {
+			portal = "/teacher"
+		}
+		out = append(out, academic.CalendarEvent{Type: "ONLINE_SESSION", SourceID: row.ID, Title: row.Title, StartAt: row.StartsAt, EndAt: &row.EndsAt, Status: v.State, AvailableFrom: &v.JoinOpensAt, Subject: map[string]any{"id": c.SubjectID, "name": v.SubjectName}, SchoolClass: map[string]any{"id": c.PrimaryClassID, "name": v.ClassName, "code": v.ClassCode}, SourceURL: portal + "/online-sessions/" + row.ID.String()})
 	}
 	return out, nil
 }

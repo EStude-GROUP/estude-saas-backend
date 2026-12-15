@@ -128,10 +128,13 @@ func (s *Service) Roster(ctx context.Context, t tenancy.Tenant, p identity.Princ
 func (s *Service) List(ctx context.Context, t tenancy.Tenant, p identity.Principal, courseID uuid.UUID) ([]View, error) {
 	out := []View{}
 	e := s.within(ctx, t, p, false, "online_sessions.read", func(tx *gorm.DB, a identity.Principal) error {
-		if courseID == uuid.Nil && (a.User.Role != "ADMIN" || !a.Can("online_sessions.manage")) {
+		if courseID == uuid.Nil && a.User.Role != "TEACHER" && (a.User.Role != "ADMIN" || !a.Can("online_sessions.manage")) {
 			return identity.ErrForbidden
 		}
 		q := tx.Where("deleted_at IS NULL")
+		if a.User.Role == "TEACHER" {
+			q = q.Where(`course_offering_id IN (SELECT course_offering_id FROM course_teacher_assignments WHERE teacher_id=? AND effective_to IS NULL AND effective_from<=now())`, a.User.ID)
+		}
 		if courseID != uuid.Nil {
 			if _, e := courseTx(tx, a, courseID, "READ"); e != nil {
 				return e
@@ -143,6 +146,9 @@ func (s *Service) List(ctx context.Context, t tenancy.Tenant, p identity.Princip
 			return e
 		}
 		for _, row := range rows {
+			if e := tx.Exec("SELECT set_config('estude.work_course','',true)").Error; e != nil {
+				return e
+			}
 			c, e := authorizeRow(tx, a, row, false)
 			if errors.Is(e, gorm.ErrRecordNotFound) {
 				continue

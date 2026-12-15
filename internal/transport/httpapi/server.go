@@ -468,7 +468,11 @@ func (s *Server) Router() *gin.Engine {
 		s.OnlineSessions = &onlinesessions.Service{Store: s.Tenants}
 	}
 	s.onlineSessionRoutes(protected)
-	s.Calendar = &calendar.Service{Store: s.Tenants, Sources: []calendar.Source{s.Content.CalendarTx, s.Assignments.CalendarTx, s.Exams.CalendarTx, s.Attendance.CalendarTx, s.OnlineSessions.CalendarTx}}
+	s.Calendar = &calendar.Service{
+		Store:          s.Tenants,
+		Sources:        []calendar.Source{s.Content.CalendarTx, s.Assignments.CalendarTx, s.Exams.CalendarTx, s.Attendance.CalendarTx, s.OnlineSessions.CalendarTx},
+		TeacherSources: []calendar.Source{s.Exams.TeacherCalendarTx, s.OnlineSessions.CalendarTx},
+	}
 	if s.Chat == nil {
 		s.Chat = &classchat.Service{Store: s.Tenants, Storage: s.Storage}
 	}

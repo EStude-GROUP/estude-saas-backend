@@ -20,6 +20,10 @@ func queryLimit(c *gin.Context, fallback int) (int, bool) {
 	return n, true
 }
 func (s *Server) engagementRoutes(protected *gin.RouterGroup) {
+	protected.GET("/teacher/calendar", func(c *gin.Context) {
+		v, e := s.Calendar.Teacher(c.Request.Context(), resolved(c).Tenant, principal(c), c.Query("from"), c.Query("to"))
+		replyResult(c, 200, v, e)
+	})
 	protected.GET("/student/calendar", func(c *gin.Context) {
 		v, e := s.Calendar.Student(c.Request.Context(), resolved(c).Tenant, principal(c), c.Query("from"), c.Query("to"))
 		replyResult(c, 200, v, e)

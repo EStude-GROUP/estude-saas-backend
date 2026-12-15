@@ -268,9 +268,27 @@ func TestCourseWorkspace(t *testing.T) {
 		question, err := qs.Save(ctx, tenant, ps["teacher1"], uuid.Nil, questionbank.Input{SubjectID: &sub.ID, Content: ptr("Một cộng không bằng bao nhiêu?"), Type: ptr("SINGLE_CHOICE"), Difficulty: ptr("MEDIUM"), Options: &options, CorrectOptionIDs: &correct})
 		must(t, err)
 		request("POST", "/exams", "teacher1", first.ID, exams.Input{CourseOfferingID: &first.ID, ClassID: cl.ID, SubjectID: sub.ID, TermID: term.ID, Title: "Đề nhóm A", Questions: []exams.ItemInput{{QuestionID: question.ID, Points: 10, Order: 0}}, Settings: exams.Settings{StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), DurationMinutes: 30, AttemptsAllowed: 1, ExamVersionCount: 1, AnswerReleasePolicy: "AFTER_EXAM_END"}}, 201, &exam)
+		calendarURL := "/teacher/calendar?from=" + date(now.AddDate(0, 0, -1)) + "&to=" + date(now.AddDate(0, 0, 1))
+		var calendar struct{ Events []academic.CalendarEvent }
+		request("GET", calendarURL, "teacher1", uuid.Nil, nil, 200, &calendar)
+		if len(calendar.Events) != 0 {
+			t.Fatal("teacher calendar displayed a draft exam")
+		}
 		request("POST", "/exams/"+exam.ID.String()+"/publish", "teacher1", first.ID, map[string]any{}, 201, &exam)
 		if exam.CourseOfferingID == nil || *exam.CourseOfferingID != first.ID {
 			t.Fatal("missing exam workspace")
+		}
+		request("GET", calendarURL, "teacher1", uuid.Nil, nil, 200, &calendar)
+		if len(calendar.Events) != 1 || calendar.Events[0].Type != "EXAM" || calendar.Events[0].SourceID != exam.ID || calendar.Events[0].SourceURL != "/teacher/exams/"+exam.ID.String() || !calendar.Events[0].StartAt.Equal(exam.Settings.StartsAt) || calendar.Events[0].EndAt == nil || !calendar.Events[0].EndAt.Equal(exam.Settings.EndsAt) {
+			t.Fatal("teacher calendar lost the published exam schedule", calendar)
+		}
+		request("GET", calendarURL, "teacher2", uuid.Nil, nil, 200, &calendar)
+		if len(calendar.Events) != 0 {
+			t.Fatal("teacher calendar disclosed a parallel course's exam")
+		}
+		request("GET", "/teacher/calendar?from="+date(now.AddDate(0, 0, 3))+"&to="+date(now.AddDate(0, 0, 4)), "teacher1", uuid.Nil, nil, 200, &calendar)
+		if len(calendar.Events) != 0 {
+			t.Fatal("teacher calendar ignored its date range")
 		}
 		request("GET", "/exams/"+exam.ID.String(), "student2", uuid.Nil, nil, 404, nil)
 		request("POST", "/exams/"+exam.ID.String()+"/attempts", "student1", uuid.Nil, map[string]any{}, 201, nil)

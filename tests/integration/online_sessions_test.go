@@ -220,6 +220,49 @@ func TestOnlineSessions(t *testing.T) {
 	if len(calendar.Events) != 0 {
 		t.Fatal("private meeting leaked to calendar")
 	}
+	t.Run("teacher_all_sessions_is_scoped_and_includes_drafts", func(t *testing.T) {
+		for _, actor := range []string{"teacher1", "teacher2"} {
+			var all []onlinesessions.View
+			request("GET", "/teacher/online-sessions", actor, nil, 200, &all)
+			if len(all) != 2 {
+				t.Fatalf("assigned teacher should see scheduled and draft, got %d", len(all))
+			}
+			for _, row := range all {
+				if row.CourseOfferingID != course.ID {
+					t.Fatal("another course leaked")
+				}
+			}
+		}
+		var all []onlinesessions.View
+		request("GET", "/teacher/online-sessions", "teacher3", nil, 200, &all)
+		if len(all) != 0 {
+			t.Fatal("unassigned teacher saw sessions")
+		}
+		request("GET", "/student/online-sessions", "student1", nil, 403, nil)
+	})
+
+	t.Run("teacher_calendar_uses_live_course_scope_and_hides_drafts", func(t *testing.T) {
+		url := "/teacher/calendar?from=" + now.Format("2006-01-02") + "&to=" + now.AddDate(0, 0, 2).Format("2006-01-02")
+		for _, actor := range []string{"teacher1", "teacher2"} {
+			request("GET", url, actor, nil, 200, &calendar)
+			if len(calendar.Events) != 1 || calendar.Events[0].SourceID != meeting.ID || calendar.Events[0].SourceURL != "/teacher/online-sessions/"+meeting.ID.String() {
+				t.Fatal("assigned teacher is missing the published meeting", calendar)
+			}
+			body, err := json.Marshal(calendar)
+			must(t, err)
+			if bytes.Contains(body, []byte("meet.google.com")) {
+				t.Fatal("calendar disclosed the raw meeting link")
+			}
+		}
+		request("GET", url, "teacher3", nil, 200, &calendar)
+		if len(calendar.Events) != 0 {
+			t.Fatal("teacher calendar disclosed another teacher's course")
+		}
+		for _, actor := range []string{"student1", "parent1", "admin"} {
+			request("GET", url, actor, nil, 403, nil)
+		}
+		request("GET", "/teacher/calendar?from=2026-02-30&to=2026-03-01", "teacher1", nil, 400, nil)
+	})
 	// PostgreSQL policies deny a non-recipient even if a query omits service filtering.
 	must(t, store.Within(ctx, tenant, func(tx *gorm.DB) error {
 		if _, e := identity.AuthorizeTx(tx, ps["student2"], "online_sessions.read"); e != nil {
