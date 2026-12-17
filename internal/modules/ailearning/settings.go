@@ -196,6 +196,7 @@ type DraftForm struct {
 	Difficulty         string  `json:"difficulty"`
 	Quantity           int     `json:"quantity"`
 	IncludeExplanation bool    `json:"includeExplanation"`
+	PreferFigures      bool    `json:"preferFigures,omitempty"`
 }
 type DraftInput struct {
 	Form            DraftForm         `json:"form"`

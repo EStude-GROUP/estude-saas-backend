@@ -174,7 +174,7 @@ func (s *Service) Regenerate(ctx context.Context, t tenancy.Tenant, p identity.P
 		return Question{}, e
 	}
 	q := g.view()
-	in := GenerateInput{MaterialID: g.MaterialID, SubjectID: &g.SubjectID, TopicID: g.TopicID, SourceFocus: q.SourceFocus, LearningObjective: q.Source.LearningObjective, QuestionType: q.Type, Difficulty: q.Difficulty, Quantity: 1, IncludeExplanation: q.Explanation != "", DefaultPoints: &q.DefaultPoints}
+	in := GenerateInput{MaterialID: g.MaterialID, SubjectID: &g.SubjectID, TopicID: g.TopicID, SourceFocus: q.SourceFocus, LearningObjective: q.Source.LearningObjective, QuestionType: q.Type, Difficulty: q.Difficulty, Quantity: 1, IncludeExplanation: q.Explanation != "", PreferFigures: q.PreferFigures || q.Figure != nil, DefaultPoints: &q.DefaultPoints}
 	out, e := s.Generate(ctx, t, p, in, key, id)
 	if e != nil {
 		return Question{}, e

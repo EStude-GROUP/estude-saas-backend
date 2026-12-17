@@ -168,3 +168,63 @@ func TestEssayBatchesAskForOpenQuestionsAndKeepOptionsEmpty(t *testing.T) {
 		t.Fatal("objective questions were accepted for an essay request")
 	}
 }
+
+func TestFigurePreferenceReachesEveryQuestionFormWithoutForcingUnrelatedImages(t *testing.T) {
+	for _, kind := range []string{"SINGLE_CHOICE", "TRUE_FALSE", "TRUE_FALSE_SET", "SHORT_ANSWER", "ESSAY"} {
+		t.Run(kind, func(t *testing.T) {
+			in := GenerateInput{QuestionType: kind, Difficulty: "MEDIUM", PreferFigures: true}
+			prompt := batchPrompt(2, in, "fixture", []byte("[]"), []byte("[]"))
+			for _, want := range []string{"Ưu tiên hình minh họa:", "chủ động tạo câu hỏi có figure hợp lệ", "Không ép tạo hình cho câu lý thuyết", "Không bịa thêm dữ kiện", "Không đưa đáp án vào hình"} {
+				if !strings.Contains(prompt, want) {
+					t.Fatalf("missing figure instruction %q", want)
+				}
+			}
+			in.PreferFigures = false
+			if strings.Contains(batchPrompt(2, in, "fixture", []byte("[]"), []byte("[]")), "Ưu tiên hình minh họa:") {
+				t.Fatal("default requests must not opt into figure preference")
+			}
+		})
+	}
+}
+
+func TestFigurePreferencePreservesValidDrawingsAcrossBatchesAndAllowsTextOnlyQuestions(t *testing.T) {
+	p := &batchProvider{respond: func(call, n int) (json.RawMessage, error) {
+		var body struct {
+			Questions []candidate `json:"questions"`
+		}
+		_ = json.Unmarshal(batchResponse(call, n, false), &body)
+		body.Questions[0].Figure = &Figure{Kind: "GRAPH", Functions: []FigureFunction{{Expr: "x^2", Label: "y = x²"}}, XMin: -3, XMax: 3, YMin: -1, YMax: 9, Points: []FigurePoint{}, Segments: []FigureSegment{}, Circles: []FigureCircle{}, RightAngles: []FigureAngle{}, Shapes: []FigureShape{}}
+		raw, err := json.Marshal(body)
+		return raw, err
+	}}
+	in := GenerateInput{QuestionType: "SINGLE_CHOICE", Difficulty: "MEDIUM", Quantity: 6, IncludeExplanation: true, PreferFigures: true}
+	questions, _, completed, _, err := generateQuestionBatches(context.Background(), p, in, "fixture", []ai.Chunk{{Index: 4, Page: 1, Text: batchEvidence}}, nil, 1_000_000, 100)
+	if err != nil || completed != 2 || len(questions) != 6 {
+		t.Fatalf("figure generation failed: %d %d %v", completed, len(questions), err)
+	}
+	if questions[0].Figure == nil || questions[5].Figure == nil || questions[1].Figure != nil {
+		t.Fatal("batching lost a diagram or forced a diagram on text-only content")
+	}
+	for _, prompt := range p.prompts {
+		if !strings.Contains(prompt, "Ưu tiên hình minh họa:") {
+			t.Fatal("later batch lost figure preference")
+		}
+	}
+}
+
+func TestFigurePreferenceIsBackwardCompatibleAndSurvivesStoredQuestionPayload(t *testing.T) {
+	raw, _ := json.Marshal(GenerateInput{})
+	if strings.Contains(string(raw), "preferFigures") {
+		t.Fatal("default request JSON changed; old job fingerprints must remain valid")
+	}
+	var draft DraftInput
+	dec := json.NewDecoder(strings.NewReader(`{"form":{"preferFigures":true}}`))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&draft); err != nil || !draft.Form.PreferFigures {
+		t.Fatalf("draft rejected the job's figure preference: %v", err)
+	}
+	raw, _ = json.Marshal(Question{PreferFigures: true})
+	if q := (Generated{Payload: raw}).view(); !q.PreferFigures {
+		t.Fatal("stored question lost the preference needed for regeneration")
+	}
+}

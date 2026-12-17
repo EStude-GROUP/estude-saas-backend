@@ -34,3 +34,9 @@ Màn hình tạo câu hỏi sử dụng `POST /ai-questions/jobs` với `Idempot
 - Quyền giáo viên, phiên đăng nhập, nguồn tài liệu và cấu hình được kiểm tra lại trong quá trình chạy. Nếu phiên bị thu hồi/hết hạn hoặc dữ liệu thay đổi, tác vụ dừng và giữ kết quả đã lưu; giáo viên có thể đăng nhập lại để tiếp tục hoặc tạo bộ mới nếu nguồn/cấu hình đã đổi.
 
 Triển khai theo thứ tự: chạy migration tenant `027_question_generation_jobs.sql`, cập nhật **API + worker + dispatcher/scheduler**, rồi frontend. Cần các tiến trình worker/dispatcher/scheduler và Redis đang hoạt động. Timeout của event tạo câu hỏi là 4 phút, bao gồm thời gian chờ slot và lô AI có giới hạn riêng; không giữ kết nối trình duyệt trong suốt bộ 200 câu. Endpoint đồng bộ `/ai-questions/generate` được giữ cho client cũ và tạo lại một câu; vẫn có giới hạn 100 câu và timeout của request, không nên dùng để tạo bộ lớn.
+
+### Hình minh họa cho bộ đề
+
+`POST /ai-questions/jobs` và `/ai-questions/generate` nhận `preferFigures?: boolean` (mặc định `false`). Khi bật, prompt ưu tiên câu hỏi có đồ thị, hình học hoặc sơ đồ vật lí nếu nguồn phù hợp; đây không phải yêu cầu mọi câu phải có hình. Dữ liệu hình vẫn phải qua bộ kiểm tra hình hiện có. Lựa chọn được giữ trong tác vụ, bản nháp và payload câu hỏi để dùng khi tạo lại. Frontend bộ đề bật sẵn tùy chọn này và dùng chung phần xem trước/gắn ảnh sau duyệt với màn tạo câu hỏi riêng. Các câu đã tạo trước đó không tự có thêm hình.
+
+Không cần migration. Cập nhật API và worker trước frontend để nhận trường yêu cầu mới.

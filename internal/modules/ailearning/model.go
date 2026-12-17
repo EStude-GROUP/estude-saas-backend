@@ -61,6 +61,7 @@ type Question struct {
 	questionbank.Question
 	MaterialID    uuid.UUID `json:"materialId"`
 	Figure        *Figure   `json:"figure,omitempty"`
+	PreferFigures bool      `json:"preferFigures,omitempty"`
 	Status        string    `json:"status"`
 	GeneratedByAI bool      `json:"generatedByAi"`
 	Source        Source    `json:"source"`
@@ -94,6 +95,7 @@ type GenerateInput struct {
 	Difficulty         string     `json:"difficulty"`
 	Quantity           int        `json:"quantity"`
 	IncludeExplanation bool       `json:"includeExplanation"`
+	PreferFigures      bool       `json:"preferFigures,omitempty"`
 	DefaultPoints      *float64   `json:"defaultPoints,omitempty"`
 }
 type Operation struct {
