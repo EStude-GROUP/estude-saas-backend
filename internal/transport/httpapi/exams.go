@@ -7,6 +7,13 @@ import (
 )
 
 func (s *Server) examRoutes(protected *gin.RouterGroup) {
+	protected.GET("/exam-print-templates", func(c *gin.Context) {
+		out, err := s.Exams.PrintTemplates(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, out, err)
+	})
+	protected.POST("/exam-print-templates", s.examPrintTemplateWrite("create"))
+	protected.PUT("/exam-print-templates/:id", s.examPrintTemplateWrite("update"))
+	protected.DELETE("/exam-print-templates/:id", s.examPrintTemplateWrite("delete"))
 	protected.GET("/teacher-settings/exam-defaults", s.examDefaults(false))
 	protected.PUT("/teacher-settings/exam-defaults", s.examDefaults(true))
 	protected.GET("/exams", func(c *gin.Context) {
@@ -305,5 +312,28 @@ func (s *Server) examResolve(key bool) gin.HandlerFunc {
 		}
 		v, e := s.Exams.Resolve(c.Request.Context(), resolved(c).Tenant, principal(c), id, in)
 		replyResult(c, 201, v, e)
+	}
+}
+
+func (s *Server) examPrintTemplateWrite(action string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := uuid.Nil
+		if action != "create" {
+			var ok bool
+			id, ok = parseID(c, "id")
+			if !ok {
+				return
+			}
+		}
+		var in exams.PrintTemplateInput
+		if !Decode(c, &in) {
+			return
+		}
+		out, err := s.Exams.SavePrintTemplate(c.Request.Context(), resolved(c).Tenant, principal(c), id, in, action == "delete")
+		status := 200
+		if action == "create" {
+			status = 201
+		}
+		replyResult(c, status, out, err)
 	}
 }
