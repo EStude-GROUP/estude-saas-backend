@@ -510,9 +510,13 @@ func (s *Server) courseWrite(kind, permission string) gin.HandlerFunc {
 				return
 			}
 			var setup func(*gorm.DB, identity.Principal, academic.CourseView) error
-			if in.Gradebook != nil {
+			if s.Gradebook != nil {
 				setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView) error {
-					_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: *in.Gradebook})
+					policy, err := courseGradebookPolicyTx(tx, course.SubjectID, in.Gradebook)
+					if err != nil {
+						return err
+					}
+					_, err = s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: policy})
 					return err
 				}
 			}
@@ -587,8 +591,21 @@ func (s *Server) cancelCourseDraft(c *gin.Context) {
 	replyResult(c, 200, out, err)
 }
 
-// importCourses applies one gradebook policy from the form to every row, with
-// optional per-row override for regular columns.
+// New courses inherit their subject template unless an older client supplies
+// an explicit policy. Each new book gets its own snapshot of the template.
+func courseGradebookPolicyTx(tx *gorm.DB, subjectID uuid.UUID, override *gradebook.Policy) (gradebook.Policy, error) {
+	if override != nil {
+		return *override, nil
+	}
+	var subject academic.Subject
+	if err := tx.Where("id=?", subjectID).Take(&subject).Error; err != nil {
+		return gradebook.Policy{}, err
+	}
+	p := subject.GradebookPolicy
+	return gradebook.Policy{ResultMode: "DUAL", AssessmentMode: p.AssessmentMode, Specialized: p.Specialized, RegularColumns: p.RegularColumns, RegularWeight: p.RegularWeight, MidtermWeight: p.MidtermWeight, FinalWeight: p.FinalWeight}, nil
+}
+
+// Imports use each subject's defaults, with optional legacy client/row overrides.
 func (s *Server) importCourses(c *gin.Context) {
 	data, ok := uploadFile(c, 10<<20)
 	if !ok {
@@ -613,13 +630,16 @@ func (s *Server) importCourses(c *gin.Context) {
 		}
 	}
 	var setup func(*gorm.DB, identity.Principal, academic.CourseView, academic.CourseImportRow) error
-	if policy != nil {
+	if s.Gradebook != nil {
 		setup = func(tx *gorm.DB, actor identity.Principal, course academic.CourseView, row academic.CourseImportRow) error {
-			rowPolicy := *policy
+			rowPolicy, err := courseGradebookPolicyTx(tx, course.SubjectID, policy)
+			if err != nil {
+				return err
+			}
 			if row.RegularColumns != nil {
 				rowPolicy.RegularColumns = *row.RegularColumns
 			}
-			_, err := s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: rowPolicy})
+			_, err = s.Gradebook.ConfigureTx(tx, actor, gradebook.ConfigureInput{CourseOfferingID: &course.ID, Scope: gradebook.Scope{ClassID: course.PrimaryClassID, SubjectID: course.SubjectID, TermID: course.TermID}, Policy: rowPolicy})
 			return err
 		}
 	}

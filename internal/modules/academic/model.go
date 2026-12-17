@@ -64,14 +64,15 @@ func (Term) TableName() string { return "terms" }
 type Subject struct {
 	Record
 	Live
-	Code                      string     `json:"code"`
-	Name                      string     `json:"name"`
-	VietnameseName            string     `json:"vietnameseName"`
-	Description               string     `json:"description"`
-	Keyword                   string     `json:"keyword"`
-	CreatedByID               *uuid.UUID `json:"createdById"`
-	CanDeactivate             *bool      `json:"canDeactivate,omitempty" gorm:"-"`
-	DeactivationBlockedReason string     `json:"deactivationBlockedReason,omitempty" gorm:"-"`
+	Code                      string                 `json:"code"`
+	Name                      string                 `json:"name"`
+	VietnameseName            string                 `json:"vietnameseName"`
+	Description               string                 `json:"description"`
+	GradebookPolicy           SubjectGradebookPolicy `json:"gradebookPolicy" gorm:"embedded;embeddedPrefix:gradebook_"`
+	Keyword                   string                 `json:"keyword"`
+	CreatedByID               *uuid.UUID             `json:"createdById"`
+	CanDeactivate             *bool                  `json:"canDeactivate,omitempty" gorm:"-"`
+	DeactivationBlockedReason string                 `json:"deactivationBlockedReason,omitempty" gorm:"-"`
 }
 type GradeComponent struct {
 	Record

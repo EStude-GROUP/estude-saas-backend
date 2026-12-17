@@ -17,11 +17,12 @@ type Filter struct {
 	Limit, Offset                         int
 }
 type SubjectInput struct {
-	Code           *string `json:"code"`
-	Name           *string `json:"name"`
-	VietnameseName *string `json:"vietnameseName"`
-	Description    *string `json:"description"`
-	IsActive       *bool   `json:"isActive"`
+	Code            *string                 `json:"code"`
+	Name            *string                 `json:"name"`
+	VietnameseName  *string                 `json:"vietnameseName"`
+	Description     *string                 `json:"description"`
+	IsActive        *bool                   `json:"isActive"`
+	GradebookPolicy *SubjectGradebookPolicy `json:"gradebookPolicy"`
 }
 type ClassInput struct {
 	AcademicYearID *uuid.UUID `json:"academicYearId"`
@@ -127,7 +128,7 @@ func (s *Service) SaveSubject(ctx context.Context, t tenancy.Tenant, p identity.
 	e := s.within(ctx, t, p, true, []string{perm}, func(tx *gorm.DB, actor identity.Principal) error {
 		create := id == uuid.Nil
 		if create {
-			out = Subject{Record: nowRecord(), Live: Live{IsActive: true}, CreatedByID: &actor.User.ID}
+			out = Subject{Record: nowRecord(), Live: Live{IsActive: true}, CreatedByID: &actor.User.ID, GradebookPolicy: DefaultSubjectGradebookPolicy()}
 			if in.IsActive != nil {
 				return invalid("Dùng API cập nhật để ngừng hoạt động môn")
 			}
@@ -164,6 +165,12 @@ func (s *Service) SaveSubject(ctx context.Context, t tenancy.Tenant, p identity.
 		}
 		if in.Description != nil {
 			out.Description = strings.TrimSpace(*in.Description)
+		}
+		if in.GradebookPolicy != nil {
+			if err := in.GradebookPolicy.validate(); err != nil {
+				return err
+			}
+			out.GradebookPolicy = *in.GradebookPolicy
 		}
 		if in.IsActive != nil {
 			out.IsActive = *in.IsActive

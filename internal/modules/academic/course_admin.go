@@ -200,7 +200,7 @@ func CourseTemplate() ([]byte, error) {
 		"PRIMARY_TEACHER: tên tài khoản của một giáo viên phụ trách (có thể để trống, phân công sau).",
 		"Mỗi lớp–môn chỉ có một giáo viên. Tệp cũ có CO_TEACHERS phải để trống cột này.",
 		"DISPLAY_NAME: tên hiển thị; để trống để dùng tên tự động.",
-		"REGULAR_COLUMNS: số cột điểm thường xuyên (1–20); để trống để dùng cấu hình chung.",
+		"REGULAR_COLUMNS: số cột điểm thường xuyên (1–20); để trống để dùng cấu hình mặc định của môn học.",
 		"Mỗi dòng tạo một môn học ở trạng thái bản nháp. Dòng lỗi được bỏ qua và báo lại, các dòng hợp lệ vẫn được tạo.",
 	} {
 		cell, _ := excelize.CoordinatesToCellName(1, r+1)
