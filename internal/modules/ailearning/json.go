@@ -24,6 +24,7 @@ func (s *Service) JSON(ctx context.Context, t tenancy.Tenant, p identity.Princip
 type Preparation struct {
 	Budget int64
 	Run    func(context.Context) (string, int64, error)
+	Images []ai.ImageInput
 }
 
 func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity.Principal, permission, role, kind, key, prompt string, schema any, guard func(*gorm.DB, identity.Principal) error, validate func(json.RawMessage) error, publish func(*gorm.DB, json.RawMessage) error, prepare *Preparation) (out json.RawMessage, result error) {
@@ -48,10 +49,17 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 	hash := ai.Digest([]byte(kind + "\n" + s.Provider.Model() + "\n" + prompt))
 	budget := int64(len(prompt) + ai.MaxOutputTokens)
 	if prepare != nil {
-		if prepare.Budget < 0 || prepare.Budget > 512<<10 || prepare.Run == nil {
+		if prepare.Budget < 0 || prepare.Budget > 512<<10 || (prepare.Run == nil && len(prepare.Images) == 0) {
 			return nil, invalid("Ngân sách embedding không hợp lệ")
 		}
+		if err := ai.ValidateImages(prepare.Images); err != nil {
+			return nil, err
+		}
 		budget += 2 * prepare.Budget
+		budget += int64(len(prepare.Images)) * 8192
+		for _, image := range prepare.Images {
+			hash = ai.Digest([]byte(hash + "\n" + image.ID + "\n" + image.MIMEType + "\n" + ai.Digest(image.Data)))
+		}
 	}
 	op := Operation{ID: uuid.New(), OwnerID: p.User.ID, Kind: kind, ClientKey: key, InputHash: hash, Status: "RUNNING", LeaseToken: uuid.New(), LeaseUntil: time.Now().UTC().Add(lease), Model: s.Provider.Model(), EmbeddingModel: s.Provider.EmbeddingModel(), CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
 	replay := false
@@ -96,7 +104,7 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 		}
 	}()
 	embeddingCharge := int64(0)
-	if prepare != nil {
+	if prepare != nil && prepare.Run != nil {
 		prompt, embeddingCharge, e = prepare.Run(ctx)
 		if e != nil {
 			return nil, e
@@ -105,7 +113,11 @@ func (s *Service) JSONPrepared(ctx context.Context, t tenancy.Tenant, p identity
 			return nil, ai.ErrOutput
 		}
 	}
-	out, usage, e := s.Provider.Generate(ctx, prompt, schema)
+	options := ai.GenerationOptions{Timeout: timeout - 5*time.Second}
+	if prepare != nil {
+		options.Images = prepare.Images
+	}
+	out, usage, e := ai.GenerateWithOptions(ctx, s.Provider, prompt, schema, options)
 	if e != nil {
 		return nil, e
 	}

@@ -23,8 +23,10 @@ import (
 	"time"
 
 	"github.com/EStude-IUH/estude-backend/internal/modules/academic"
+	"github.com/EStude-IUH/estude-backend/internal/modules/ailearning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
+	"github.com/EStude-IUH/estude-backend/internal/modules/learning"
 	"github.com/EStude-IUH/estude-backend/internal/modules/questionbank"
 	"github.com/EStude-IUH/estude-backend/internal/modules/reporting"
 	"github.com/EStude-IUH/estude-backend/internal/platform/config"
@@ -465,6 +467,64 @@ func TestExamAnswerPhotos(t *testing.T) {
 		}
 		if answered["Giải phương trình bậc hai và vẽ đồ thị"] != 1 || answered["Nêu ý nghĩa lịch sử"] != 1 || answered["Chứng minh định lý"] != 1 {
 			t.Fatalf("answered counts %v", answered)
+		}
+	})
+	t.Run("study_analysis_reads_question_images_and_reports_retry_failures", func(t *testing.T) {
+		provider := &studyImageProvider{t: t, questionID: choice.ID}
+		learningAI := &ailearning.Service{Store: store, Storage: files, Exams: svc, Provider: provider}
+		coach := &learning.Service{Store: store, Exams: svc, Storage: files, AI: learningAI}
+		analyze := func() map[string]any {
+			view, err := coach.Analyze(ctx, a, ps["teacher"], exam.ID, users["student"].ID, attempt.ID, true, true)
+			must(t, err)
+			return view
+		}
+		reportOf := func(view map[string]any) learning.AnalysisReport {
+			encoded, err := json.Marshal(view["report"])
+			must(t, err)
+			var report learning.AnalysisReport
+			must(t, json.Unmarshal(encoded, &report))
+			return report
+		}
+		report := reportOf(analyze())
+		if report.AIStatus != "READY" || report.AIIssue != nil || provider.calls != 1 || len(report.WeakAreas) == 0 {
+			t.Fatalf("image analysis did not reach provider: %+v, calls=%d", report, provider.calls)
+		}
+		provider.fail = true
+		report = reportOf(analyze())
+		if report.AIStatus != "FALLBACK" || report.AIIssue == nil || report.AIIssue.Code != "AI_TIMEOUT" || len(report.WeakAreas) == 0 {
+			t.Fatalf("failed retry lost stats or reason: %+v", report)
+		}
+		provider.fail = false
+		report = reportOf(analyze())
+		if report.AIStatus != "READY" || report.AIIssue != nil || provider.calls != 3 {
+			t.Fatal("retry did not recover", report.AIStatus, provider.calls)
+		}
+		if _, err := coach.Analyze(ctx, a, ps["other"], exam.ID, users["student"].ID, attempt.ID, true, true); err == nil {
+			t.Fatal("unassigned teacher could send question images")
+		}
+		// The exam never releases answers. The AI route must not bypass that policy.
+		if _, err := coach.Analyze(ctx, a, ps["student"], exam.ID, users["student"].ID, attempt.ID, true, true); err == nil {
+			t.Fatal("student bypassed answer release")
+		}
+		if provider.calls != 3 {
+			t.Fatal("unauthorized request reached AI")
+		}
+		var source storage.AISource
+		must(t, store.Within(ctx, a, func(tx *gorm.DB) error {
+			snapshot, err := svc.LearningAttemptTx(ctx, tx, a, ps["teacher"], exam.ID, users["student"].ID, attempt.ID, false)
+			if err != nil {
+				return err
+			}
+			for _, q := range snapshot.Questions {
+				if q.QuestionID == choice.ID {
+					source, err = storage.AIQuestionSourceTx(tx, *q.ImageObjectID)
+					return err
+				}
+			}
+			return fmt.Errorf("missing frozen image")
+		}))
+		if _, err := files.ReadAISource(ctx, a, source); err == nil {
+			t.Fatal("generic document reader accepted QUESTION image")
 		}
 	})
 	t.Run("uploads_stop_at_the_deadline", func(t *testing.T) {

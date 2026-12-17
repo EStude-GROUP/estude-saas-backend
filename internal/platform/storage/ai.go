@@ -25,9 +25,27 @@ func AIContentSourceTx(tx *gorm.DB, id, owner uuid.UUID) (AISource, error) {
 	return AISource{obj.ID, obj.Sha256, "", obj.Size}, nil
 }
 func (s *Service) ReadAISource(ctx context.Context, t tenancy.Tenant, source AISource) ([]byte, error) {
+	return s.readAISource(ctx, t, source, []string{"CONTENT", "STUDY"}, 10<<20)
+}
+
+// AIQuestionSourceTx must only receive image IDs from an authorized exam snapshot.
+func AIQuestionSourceTx(tx *gorm.DB, id uuid.UUID) (AISource, error) {
+	var obj Object
+	err := tx.Where("id=? AND purpose='QUESTION' AND status='READY' AND mime_type='image/png' AND size>0 AND size<=? AND sealed_token IS NOT NULL", id, 5<<20).Take(&obj).Error
+	if err != nil {
+		return AISource{}, err
+	}
+	return AISource{ObjectID: obj.ID, Hash: obj.Sha256, Size: obj.Size}, nil
+}
+
+func (s *Service) ReadAIQuestionSource(ctx context.Context, t tenancy.Tenant, source AISource) ([]byte, error) {
+	return s.readAISource(ctx, t, source, []string{"QUESTION"}, 5<<20)
+}
+
+func (s *Service) readAISource(ctx context.Context, t tenancy.Tenant, source AISource, purposes []string, maxBytes int64) ([]byte, error) {
 	var obj Object
 	if e := s.Store.Within(ctx, t, func(tx *gorm.DB) error {
-		return tx.Where("id=? AND status='READY' AND sha256=? AND size=? AND purpose IN('CONTENT','STUDY') AND sealed_token IS NOT NULL", source.ObjectID, source.Hash, source.Size).Take(&obj).Error
+		return tx.Where("id=? AND status='READY' AND sha256=? AND size=? AND size>0 AND size<=? AND purpose IN ? AND sealed_token IS NOT NULL", source.ObjectID, source.Hash, source.Size, maxBytes, purposes).Take(&obj).Error
 	}); e != nil {
 		return nil, e
 	}
@@ -36,7 +54,7 @@ func (s *Service) ReadAISource(ctx context.Context, t tenancy.Tenant, source AIS
 		return nil, e
 	}
 	defer r.Close()
-	data, e := io.ReadAll(io.LimitReader(r, min(source.Size, 10<<20)+1))
+	data, e := io.ReadAll(io.LimitReader(r, min(source.Size, maxBytes)+1))
 	if e != nil {
 		return nil, e
 	}
