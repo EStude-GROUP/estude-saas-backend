@@ -236,6 +236,16 @@ func (s *Server) policy(c *gin.Context) {
 	replyResult(c, 200, out, err)
 }
 func (s *Server) permissionUsers(c *gin.Context) {
+	// Keep the original array response for clients that do not request pagination.
+	if _, paginated := c.GetQuery("page"); paginated {
+		f, ok := parseFilter(c)
+		if !ok {
+			return
+		}
+		out, err := s.Identity.ListPermissionUsers(c.Request.Context(), resolved(c).Tenant, identity.PermissionUserFilter{UserFilter: f, Assignment: c.Query("assignment"), GroupID: c.Query("groupId")})
+		replyResult(c, 200, out, err)
+		return
+	}
 	out, err := s.Identity.PermissionUsers(c.Request.Context(), resolved(c).Tenant, c.Query("search"))
 	replyResult(c, 200, out, err)
 }
