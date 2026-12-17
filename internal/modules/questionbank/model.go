@@ -65,6 +65,7 @@ type Question struct {
 	Source           json.RawMessage `json:"source" gorm:"type:jsonb"`
 	Keyword          string          `json:"keyword"`
 	ImageObjectID    *uuid.UUID      `json:"-"`
+	ImageLayout      string          `json:"imageLayout" gorm:"default:QUESTION"`
 	Revision         int64           `json:"revision"`
 	DeletedAt        *time.Time      `json:"-"`
 	TrashBatch       *uuid.UUID      `json:"-"`

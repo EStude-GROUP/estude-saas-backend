@@ -55,6 +55,7 @@ type Question struct {
 	Explanation        string                `json:"explanation"`
 	ImageObjectID      *uuid.UUID            `json:"-"`
 	ImageEnabled       bool                  `json:"imageEnabled"`
+	ImageLayout        string                `json:"imageLayout,omitempty"`
 	FaultPolicy        string                `json:"faultPolicy,omitempty"`
 	QuestionResolution string                `json:"questionResolution,omitempty"`
 	// AnswerMode only applies to essays: "" or TYPED (type on screen), PHOTO (photograph

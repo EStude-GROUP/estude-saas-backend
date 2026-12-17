@@ -11,8 +11,10 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"net/url"
 	"os"
 	"strings"
@@ -131,10 +133,43 @@ func TestExamAnswerPhotos(t *testing.T) {
 		return q
 	}
 	photoEssay, typedEssay, bothEssay, choice := newQuestion("ESSAY", "Giải phương trình bậc hai và vẽ đồ thị"), newQuestion("ESSAY", "Nêu ý nghĩa lịch sử"), newQuestion("ESSAY", "Chứng minh định lý"), newQuestion("SINGLE_CHOICE", "Đạo hàm của x?")
+	// Illustration uploads keep the text separate, while old full-question images
+	// retain their existing behavior. Both layouts are frozen into the exam.
+	var figurePNG bytes.Buffer
+	must(t, png.Encode(&figurePNG, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	choice, e = qb.UploadImage(ctx, a, ps["teacher"], choice.ID, figurePNG.Bytes(), "FIGURE")
+	must(t, e)
+	typedEssay, e = qb.UploadImage(ctx, a, ps["teacher"], typedEssay.ID, figurePNG.Bytes(), "")
+	must(t, e)
+	if choice.ImageLayout != "FIGURE" || typedEssay.ImageLayout != "QUESTION" {
+		t.Fatal("upload lost image layout")
+	}
+	if _, err := qb.UploadImage(ctx, a, ps["teacher"], choice.ID, figurePNG.Bytes(), "INVALID"); err == nil {
+		t.Fatal("invalid layout accepted")
+	}
 	var clock atomic.Int64
 	clock.Store(time.Now().UTC().Truncate(time.Microsecond).UnixMicro())
 	svc := &exams.Service{Store: store, Storage: files, Now: func() time.Time { return time.UnixMicro(clock.Load()).UTC() }}
-	router := (&httpapi.Server{Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: auth, Storage: files, Academic: ac, Exams: svc}).Router()
+	router := (&httpapi.Server{Config: cfg, DB: db, Redis: cache, Tenants: store, Identity: auth, Storage: files, Academic: ac, Exams: svc, QuestionBank: qb}).Router()
+	var multipartBody bytes.Buffer
+	writer := multipart.NewWriter(&multipartBody)
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Disposition", `form-data; name="file"; filename="figure.png"`)
+	header.Set("Content-Type", "image/png")
+	file, err := writer.CreatePart(header)
+	must(t, err)
+	_, err = file.Write(figurePNG.Bytes())
+	must(t, err)
+	must(t, writer.WriteField("layout", "FIGURE"))
+	must(t, writer.Close())
+	uploadRequest := httptest.NewRequest("POST", "http://teacher-"+a.Slug+".localhost/api/v1/question-bank/"+choice.ID.String()+"/image", &multipartBody)
+	uploadRequest.Header.Set("Content-Type", writer.FormDataContentType())
+	uploadRequest.Header.Set("Authorization", "Bearer "+tokens["teacher"])
+	uploadResponse := httptest.NewRecorder()
+	router.ServeHTTP(uploadResponse, uploadRequest)
+	if uploadResponse.Code != 201 || !bytes.Contains(uploadResponse.Body.Bytes(), []byte(`"imageLayout":"FIGURE"`)) {
+		t.Fatalf("figure upload API failed: %d %s", uploadResponse.Code, uploadResponse.Body)
+	}
 	var seq atomic.Int64
 	request := func(method, path, actor string, body any) *httptest.ResponseRecorder {
 		var r io.Reader
@@ -223,7 +258,7 @@ func TestExamAnswerPhotos(t *testing.T) {
 			Exam struct {
 				Questions []struct {
 					QuestionID uuid.UUID
-					Question   struct{ Type, AnswerMode string }
+					Question   struct{ Type, AnswerMode, Content, ImageLayout string }
 				}
 			}
 		}
@@ -232,6 +267,12 @@ func TestExamAnswerPhotos(t *testing.T) {
 	modes := map[uuid.UUID]string{}
 	for _, q := range shown.Data.Exam.Questions {
 		modes[q.QuestionID] = q.Question.AnswerMode
+		if q.QuestionID == choice.ID && (q.Question.Content == "" || q.Question.ImageLayout != "FIGURE") {
+			t.Fatal("student lost text next to illustration", q)
+		}
+		if q.QuestionID == typedEssay.ID && q.Question.Content != "" {
+			t.Fatal("legacy full-question image now duplicates text", q)
+		}
 	}
 	t.Run("students_see_the_mode_of_each_question", func(t *testing.T) {
 		if modes[photoEssay.ID] != "PHOTO" || modes[typedEssay.ID] != "TYPED" || modes[bothEssay.ID] != "BOTH" || modes[choice.ID] != "TYPED" {
@@ -303,8 +344,18 @@ func TestExamAnswerPhotos(t *testing.T) {
 		if len(list) != 1 || list[0].ID != firstPhoto || list[0].OriginalName != "bai-lam-trang-1.png" || list[0].Size != int64(len(page)) {
 			t.Fatalf("answer files %+v", view.Data.AnswerFiles)
 		}
+		// Signed question image URLs intentionally address sealed objects. Check
+		// the DTO fields for leaks without treating an authorized asset URL as metadata.
+		var publicView map[string]any
+		must(t, json.Unmarshal(w.Body.Bytes(), &publicView))
+		examView := publicView["data"].(map[string]any)["exam"].(map[string]any)
+		for _, row := range examView["questions"].([]any) {
+			delete(row.(map[string]any)["question"].(map[string]any), "imageUrl")
+		}
+		publicJSON, err := json.Marshal(publicView)
+		must(t, err)
 		for _, secret := range []string{"objectId", "sealed", "private_objects", "sha256"} {
-			if bytes.Contains(w.Body.Bytes(), []byte(secret)) {
+			if bytes.Contains(publicJSON, []byte(secret)) {
 				t.Fatal("storage detail leaked:", secret)
 			}
 		}

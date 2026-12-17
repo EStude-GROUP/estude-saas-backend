@@ -111,7 +111,7 @@ func (s *Server) questionBankRoutes(protected *gin.RouterGroup) {
 			return
 		}
 		defer c.Request.MultipartForm.RemoveAll()
-		if len(c.Request.MultipartForm.File) != 1 || len(c.Request.MultipartForm.File["file"]) != 1 || len(c.Request.MultipartForm.Value) != 0 {
+		if len(c.Request.MultipartForm.File) != 1 || len(c.Request.MultipartForm.File["file"]) != 1 || len(c.Request.MultipartForm.Value) > 1 || len(c.Request.MultipartForm.Value) == 1 && len(c.Request.MultipartForm.Value["layout"]) != 1 {
 			Fail(c, 400, "Chỉ chấp nhận một file ảnh")
 			return
 		}
@@ -130,7 +130,7 @@ func (s *Server) questionBankRoutes(protected *gin.RouterGroup) {
 			Fail(c, 400, "Không thể đọc ảnh")
 			return
 		}
-		v, e := s.QuestionBank.UploadImage(c.Request.Context(), resolved(c).Tenant, principal(c), id, data)
+		v, e := s.QuestionBank.UploadImage(c.Request.Context(), resolved(c).Tenant, principal(c), id, data, c.PostForm("layout"))
 		replyResult(c, 201, v, e)
 	})
 	protected.GET("/question-bank/:id/image", func(c *gin.Context) {

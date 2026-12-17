@@ -3,6 +3,7 @@ package exams
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"strings"
 	"time"
 
@@ -13,25 +14,37 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// PrintTemplateConfig affects printed papers only, never the exam's schedule,
-// marking policy or frozen question snapshot.
+type PrintTemplateSection struct {
+	Title       string  `json:"title"`
+	Instruction string  `json:"instruction"`
+	Type        string  `json:"type"`
+	Count       int     `json:"count"`
+	Points      float64 `json:"points"`
+}
+
+// PrintTemplateConfig affects template previews only, never an existing exam's
+// schedule, marking policy or frozen question snapshot.
 type PrintTemplateConfig struct {
-	Title             string `json:"title"`
-	Subtitle          string `json:"subtitle"`
-	SchoolMode        string `json:"schoolMode"`
-	CustomSchoolName  string `json:"customSchoolName"`
-	DateMode          string `json:"dateMode"`
-	CustomDate        string `json:"customDate"`
-	TimeMode          string `json:"timeMode"`
-	CustomTime        string `json:"customTime"`
-	DurationMinutes   int    `json:"durationMinutes"`
-	FontSize          int    `json:"fontSize"`
-	ShowCandidateInfo bool   `json:"showCandidateInfo"`
-	ShowCode          bool   `json:"showCode"`
-	ShowQuestionCount bool   `json:"showQuestionCount"`
-	ShowAnswerSheet   bool   `json:"showAnswerSheet"`
-	ShowAnswerKey     bool   `json:"showAnswerKey"`
-	FooterText        string `json:"footerText"`
+	SubjectName       string                 `json:"subjectName,omitempty"`
+	StructureCode     string                 `json:"structureCode,omitempty"`
+	StructureNote     string                 `json:"structureNote,omitempty"`
+	Sections          []PrintTemplateSection `json:"sections,omitempty"`
+	Title             string                 `json:"title"`
+	Subtitle          string                 `json:"subtitle"`
+	SchoolMode        string                 `json:"schoolMode"`
+	CustomSchoolName  string                 `json:"customSchoolName"`
+	DateMode          string                 `json:"dateMode"`
+	CustomDate        string                 `json:"customDate"`
+	TimeMode          string                 `json:"timeMode"`
+	CustomTime        string                 `json:"customTime"`
+	DurationMinutes   int                    `json:"durationMinutes"`
+	FontSize          int                    `json:"fontSize"`
+	ShowCandidateInfo bool                   `json:"showCandidateInfo"`
+	ShowCode          bool                   `json:"showCode"`
+	ShowQuestionCount bool                   `json:"showQuestionCount"`
+	ShowAnswerSheet   bool                   `json:"showAnswerSheet"`
+	ShowAnswerKey     bool                   `json:"showAnswerKey"`
+	FooterText        string                 `json:"footerText"`
 }
 
 type PrintTemplate struct {
@@ -55,6 +68,25 @@ type PrintTemplateInput struct {
 }
 
 func (c *PrintTemplateConfig) validate() error {
+	c.SubjectName = strings.TrimSpace(c.SubjectName)
+	if len([]rune(c.SubjectName)) > 100 || len(c.StructureCode) > 50 || len([]rune(c.StructureNote)) > 1000 || len(c.Sections) > 10 {
+		return invalid("Cấu trúc mẫu đề vượt giới hạn")
+	}
+	count := 0
+	for i := range c.Sections {
+		section := &c.Sections[i]
+		section.Title = strings.TrimSpace(section.Title)
+		if section.Title == "" || len([]rune(section.Title)) > 200 || len([]rune(section.Instruction)) > 2000 || section.Count < 1 || section.Count > 200 || math.IsNaN(section.Points) || math.IsInf(section.Points, 0) || section.Points <= 0 || section.Points > 100 {
+			return invalid("Phần thi cần tên, 1–200 câu và tổng điểm lớn hơn 0, không quá 100")
+		}
+		if section.Type != "SINGLE_CHOICE" && section.Type != "TRUE_FALSE_SET" && section.Type != "SHORT_ANSWER" && section.Type != "ESSAY" {
+			return invalid("Dạng câu hỏi của mẫu đề không hợp lệ")
+		}
+		count += section.Count
+	}
+	if count > 200 {
+		return invalid("Mẫu đề tối đa 200 câu")
+	}
 	c.Title = strings.TrimSpace(c.Title)
 	c.Subtitle = strings.TrimSpace(c.Subtitle)
 	c.CustomSchoolName = strings.TrimSpace(c.CustomSchoolName)

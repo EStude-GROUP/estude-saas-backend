@@ -183,7 +183,7 @@ func (s *Service) definition(tx *gorm.DB, p identity.Principal, in Input, old *E
 			if e != nil {
 				return v, e
 			}
-			existing[q.ID] = Question{QuestionID: q.ID, SnapshotID: snap.ID, SubjectID: q.SubjectID, SubjectName: q.SubjectName, TopicID: q.TopicID, TopicName: q.TopicName, Content: q.Content, Type: q.Type, Difficulty: q.Difficulty, Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, Explanation: q.Explanation, ImageObjectID: snap.ImageObjectID, ImageEnabled: snap.ImageObjectID != nil}
+			existing[q.ID] = Question{QuestionID: q.ID, SnapshotID: snap.ID, SubjectID: q.SubjectID, SubjectName: q.SubjectName, TopicID: q.TopicID, TopicName: q.TopicName, Content: q.Content, Type: q.Type, Difficulty: q.Difficulty, Options: q.Options, CorrectOptionIDs: q.CorrectOptionIDs, Explanation: q.Explanation, ImageObjectID: snap.ImageObjectID, ImageEnabled: snap.ImageObjectID != nil, ImageLayout: q.ImageLayout}
 		}
 	}
 	rows := []Question{}

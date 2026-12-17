@@ -40,3 +40,11 @@ Triển khai theo thứ tự: chạy migration tenant `027_question_generation_j
 `POST /ai-questions/jobs` và `/ai-questions/generate` nhận `preferFigures?: boolean` (mặc định `false`). Khi bật, prompt ưu tiên câu hỏi có đồ thị, hình học hoặc sơ đồ vật lí nếu nguồn phù hợp; đây không phải yêu cầu mọi câu phải có hình. Dữ liệu hình vẫn phải qua bộ kiểm tra hình hiện có. Lựa chọn được giữ trong tác vụ, bản nháp và payload câu hỏi để dùng khi tạo lại. Frontend bộ đề bật sẵn tùy chọn này và dùng chung phần xem trước/gắn ảnh sau duyệt với màn tạo câu hỏi riêng. Các câu đã tạo trước đó không tự có thêm hình.
 
 Không cần migration. Cập nhật API và worker trước frontend để nhận trường yêu cầu mới.
+
+### Ảnh minh họa độc lập và thư viện cấu trúc đề
+
+Sau migration tenant `039_question_image_layout.sql`, upload ảnh câu hỏi hỗ trợ trường multipart tùy chọn `layout=FIGURE`; mặc định `QUESTION` giữ hành vi ảnh chứa toàn bộ câu hỏi. Ảnh AI mới chỉ chứa hình minh họa; nội dung chữ nằm trong trường `content`. Kiểu ảnh được lưu cùng snapshot để việc sửa câu hỏi trong ngân hàng không thay đổi đề đã tạo.
+
+Migration `040_exam_template_structures.sql` bổ sung 16 mẫu tham khảo (15/30/45 phút và THPT theo môn) mà không ghi đè mẫu đã chỉnh sửa hoặc khôi phục mẫu đã xóa. Cấu trúc THPT đối chiếu Quyết định 764/QĐ-BGDĐT ngày 08/03/2024; số câu mẫu kiểm tra ngắn là gợi ý có thể sửa. Bản xem trước dùng dữ liệu minh họa do ứng dụng biên soạn, không phải đề thi chính thức.
+
+Chạy migration, cập nhật API/worker, rồi frontend. Client cũ không gửi `layout` vẫn dùng được; API cũ từ chối trường multipart mới trước khi ghi ảnh.

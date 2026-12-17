@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -83,11 +84,23 @@ func TestExamPrintTemplates(t *testing.T) {
 	}
 	var templates []exams.PrintTemplate
 	call("GET", "/exam-print-templates", nil, 200, &templates)
-	if len(templates) != 3 || !templates[0].IsDefault || templates[0].Config.SchoolMode != "CURRENT" {
+	if len(templates) != 19 || !templates[0].IsDefault || templates[0].Config.SchoolMode != "CURRENT" {
 		t.Fatalf("missing default templates: %+v", templates)
 	}
+	byCode := map[string]exams.PrintTemplate{}
+	for _, row := range templates {
+		if row.Config.StructureCode != "" {
+			byCode[row.Config.StructureCode] = row
+			if len(row.Config.Sections) == 0 {
+				t.Fatal("preset has no sections", row.Name)
+			}
+		}
+	}
+	if len(byCode) != 16 || byCode["CHECK_15"].Config.DurationMinutes != 15 || byCode["CHECK_30"].Config.Sections[1].Count != 2 || byCode["THPT_GEOGRAPHY"].Config.Sections[0].Count != 18 || byCode["THPT_LITERATURE"].Config.Sections[0].Count != 5 {
+		t.Fatal("missing realistic seeded structures", byCode)
+	}
 	seeded := templates[0]
-	config := seeded.Config
+	config := byCode["THPT_MATH"].Config
 	config.SchoolMode = "HIDDEN"
 	config.DateMode = "CUSTOM"
 	config.CustomDate = "2026-12-18"
@@ -99,7 +112,14 @@ func TestExamPrintTemplates(t *testing.T) {
 	in := exams.PrintTemplateInput{Name: "Mẫu riêng", Config: config}
 	var created exams.PrintTemplate
 	call("POST", "/exam-print-templates", in, 201, &created)
-	if created.Revision != 1 || created.Config != config || created.IsDefault {
+	if len(created.Config.Sections) != 3 || created.Config.Sections[2].Count != 6 {
+		t.Fatal("save lost section counts")
+	}
+	badStructure := in
+	badStructure.Name = "Invalid structure"
+	badStructure.Config.Sections = []exams.PrintTemplateSection{{Title: "Invalid", Type: "SINGLE_CHOICE", Count: 201, Points: 10}}
+	call("POST", "/exam-print-templates", badStructure, 400, nil)
+	if created.Revision != 1 || !reflect.DeepEqual(created.Config, config) || created.IsDefault {
 		t.Fatal("create did not persist configuration")
 	}
 	call("POST", "/exam-print-templates", in, 409, nil)
@@ -149,7 +169,7 @@ func TestExamPrintTemplates(t *testing.T) {
 	}
 	call("DELETE", "/exam-print-templates/"+old.ID.String(), map[string]any{"revision": old.Revision}, 200, nil)
 	call("GET", "/exam-print-templates", nil, 200, &templates)
-	if len(templates) != 3 {
+	if len(templates) != 19 {
 		t.Fatal("deleted template remains selectable")
 	}
 	call("PUT", "/exam-print-templates/"+old.ID.String(), exams.PrintTemplateInput{Name: old.Name, Config: old.Config, Revision: old.Revision}, 404, nil)

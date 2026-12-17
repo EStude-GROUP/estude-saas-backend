@@ -48,8 +48,14 @@ func (s *Service) Image(ctx context.Context, t tenancy.Tenant, p identity.Princi
 	})
 	return out, e
 }
-func (s *Service) UploadImage(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, data []byte) (Question, error) {
+func (s *Service) UploadImage(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, data []byte, layout string) (Question, error) {
 	var out Question
+	if layout == "" {
+		layout = "QUESTION"
+	}
+	if layout != "QUESTION" && layout != "FIGURE" {
+		return out, invalid("Kiểu ảnh câu hỏi không hợp lệ")
+	}
 	if s.Storage == nil {
 		return out, identity.ErrStorageUnavailable
 	}
@@ -79,6 +85,7 @@ func (s *Service) UploadImage(ctx context.Context, t tenancy.Tenant, p identity.
 			return storage.ErrAccess
 		}
 		q.ImageObjectID = &obj.ID
+		q.ImageLayout = layout
 		q.Revision++
 		q.UpdatedAt = time.Now().UTC()
 		if e = tx.Save(&q).Error; e != nil {
@@ -101,7 +108,7 @@ func (s *Service) RemoveImage(ctx context.Context, t tenancy.Tenant, p identity.
 			return e
 		}
 		old := q.ImageObjectID
-		if e = tx.Model(&q).Updates(map[string]any{"image_object_id": nil, "revision": q.Revision + 1, "updated_at": time.Now().UTC()}).Error; e != nil {
+		if e = tx.Model(&q).Updates(map[string]any{"image_object_id": nil, "image_layout": "QUESTION", "revision": q.Revision + 1, "updated_at": time.Now().UTC()}).Error; e != nil {
 			return e
 		}
 		if old != nil {

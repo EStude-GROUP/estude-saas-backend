@@ -186,8 +186,8 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 				options[k].Label = string(rune('a' + k)) // statements of a THPT Đúng/Sai question are a), b), c), d)
 			}
 		}
-		question := map[string]any{"id": q.QuestionID, "subjectId": q.SubjectID, "subjectName": q.SubjectName, "topicId": q.TopicID, "topicName": q.TopicName, "content": q.Content, "type": q.Type, "options": options, "imageEnabled": q.ImageEnabled, "imageUrl": nil, "answerMode": answerModeOf(q)}
-		if !teacher && q.ImageEnabled {
+		question := map[string]any{"id": q.QuestionID, "subjectId": q.SubjectID, "subjectName": q.SubjectName, "topicId": q.TopicID, "topicName": q.TopicName, "content": q.Content, "type": q.Type, "options": options, "imageEnabled": q.ImageEnabled, "imageLayout": q.ImageLayout, "imageUrl": nil, "answerMode": answerModeOf(q)}
+		if !teacher && q.ImageEnabled && q.ImageLayout != "FIGURE" {
 			question["content"] = ""
 		}
 		if q.ImageObjectID != nil {
