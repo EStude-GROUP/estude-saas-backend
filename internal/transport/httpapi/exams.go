@@ -7,6 +7,10 @@ import (
 )
 
 func (s *Server) examRoutes(protected *gin.RouterGroup) {
+	protected.GET("/student/exam-reviews", func(c *gin.Context) {
+		v, e := s.Exams.StudentExamReviews(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, v, e)
+	})
 	protected.GET("/exam-print-templates", func(c *gin.Context) {
 		out, err := s.Exams.PrintTemplates(c.Request.Context(), resolved(c).Tenant, principal(c))
 		replyResult(c, 200, out, err)

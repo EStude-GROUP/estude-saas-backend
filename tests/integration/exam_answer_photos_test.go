@@ -741,5 +741,105 @@ func TestExamAnswerPhotos(t *testing.T) {
 			t.Fatal("students must not export the teacher report")
 		}
 	})
+
+	t.Run("review_list_uses_visible_attempts_and_practice_keeps_images", func(t *testing.T) {
+		plain := newQuestion("SINGLE_CHOICE", "Câu tự ôn không có hình")
+		full := newQuestion("SINGLE_CHOICE", "Cho hàm số f(x)=x². Tìm đạo hàm.")
+		full, e = qb.UploadImage(ctx, a, ps["teacher"], full.ID, figurePNG.Bytes(), "QUESTION")
+		must(t, e)
+		in := input("Bài 4/10 để tự ôn", "")
+		in.Questions = []exams.ItemInput{{QuestionID: plain.ID, Points: 4, Order: 0}, {QuestionID: choice.ID, Points: 3, Order: 1}, {QuestionID: full.ID, Points: 3, Order: 2}}
+		in.Settings.AnswerReleasePolicy = "AFTER_SUBMIT"
+		var reviewExam exams.Exam
+		call(t, "POST", "/exams", "teacher", in, 201, &reviewExam)
+		call(t, "POST", "/exams/"+reviewExam.ID.String()+"/publish", "teacher", nil, 201, nil)
+		var reviewAttempt exams.Attempt
+		call(t, "POST", "/exams/"+reviewExam.ID.String()+"/attempts", "student", map[string]any{}, 201, &reviewAttempt)
+		call(t, "POST", "/exam-attempts/"+reviewAttempt.ID.String()+"/submit", "student", map[string]any{"answers": []exams.Answer{{QuestionID: plain.ID, SelectedOptionIDs: []string{"a"}}, {QuestionID: choice.ID, SelectedOptionIDs: []string{"b"}}, {QuestionID: full.ID, SelectedOptionIDs: []string{"b"}}}}, 201, nil)
+		var reviews []struct {
+			ID         uuid.UUID
+			Percentage float64
+			CanReview  bool
+		}
+		response := call(t, "GET", "/student/exam-reviews", "student", nil, 200, &reviews)
+		found := false
+		for _, item := range reviews {
+			if item.ID == reviewAttempt.ID {
+				found = true
+				if item.Percentage != 40 || !item.CanReview {
+					t.Fatalf("visible 4/10 attempt missing from review: %+v", item)
+				}
+			}
+		}
+		if !found {
+			t.Fatal("immediate score was omitted until official grade publication")
+		}
+		if bytes.Contains(response.Body.Bytes(), []byte("correctOptionIds")) || bytes.Contains(response.Body.Bytes(), []byte("imageRef")) {
+			t.Fatal("review list exposed question answers or storage IDs")
+		}
+		call(t, "GET", "/student/exam-reviews", "teacher", nil, 403, nil)
+		call(t, "GET", "/student/exam-reviews", "classmate", nil, 200, &reviews)
+		for _, item := range reviews {
+			if item.ID == reviewAttempt.ID {
+				t.Fatal("review list leaked another student's attempt")
+			}
+		}
+		lockedIn := in
+		lockedIn.Title = "Bài có điểm nhưng chưa mở đáp án"
+		lockedIn.Settings.AnswerReleasePolicy = "NEVER"
+		var lockedExam exams.Exam
+		call(t, "POST", "/exams", "teacher", lockedIn, 201, &lockedExam)
+		call(t, "POST", "/exams/"+lockedExam.ID.String()+"/publish", "teacher", nil, 201, nil)
+		var lockedAttempt exams.Attempt
+		call(t, "POST", "/exams/"+lockedExam.ID.String()+"/attempts", "student", map[string]any{}, 201, &lockedAttempt)
+		call(t, "POST", "/exam-attempts/"+lockedAttempt.ID.String()+"/submit", "student", map[string]any{"answers": []exams.Answer{{QuestionID: plain.ID, SelectedOptionIDs: []string{"a"}}}}, 201, nil)
+		call(t, "GET", "/student/exam-reviews", "student", nil, 200, &reviews)
+		lockedFound := false
+		for _, row := range reviews {
+			if row.ID == lockedAttempt.ID {
+				lockedFound = true
+				if row.Percentage != 40 || row.CanReview {
+					t.Fatal("review route bypassed answer release", row)
+				}
+			}
+		}
+		if !lockedFound {
+			t.Fatal("visible score should remain listed while awaiting answer release")
+		}
+		coach := &learning.Service{Store: store, Exams: svc, Storage: files}
+		view, err := coach.Analyze(ctx, a, ps["student"], reviewExam.ID, users["student"].ID, reviewAttempt.ID, true, false)
+		must(t, err)
+		encoded, err := json.Marshal(view["practiceSet"])
+		must(t, err)
+		var practice struct {
+			ID, AttemptID uuid.UUID
+			Questions     []struct {
+				ID                             uuid.UUID
+				Content, ImageURL, ImageLayout string
+			}
+		}
+		must(t, json.Unmarshal(encoded, &practice))
+		if len(practice.Questions) != 2 {
+			t.Fatal("image mistakes were excluded from practice")
+		}
+		for _, q := range practice.Questions {
+			if q.ImageURL == "" {
+				t.Fatal("practice image URL missing")
+			}
+			if q.ID == choice.ID && (q.Content == "" || q.ImageLayout != "FIGURE") {
+				t.Fatal("illustration lost its text")
+			}
+			if q.ID == full.ID && (q.Content != "" || q.ImageLayout != "QUESTION") {
+				t.Fatal("full-question image layout lost")
+			}
+		}
+		_, err = coach.MutatePractice(ctx, a, ps["student"], practice.ID, uuid.Nil, "start", learning.PracticeInput{AttemptID: practice.AttemptID, Mode: "EASY"})
+		must(t, err)
+		hint, err := coach.MutatePractice(ctx, a, ps["student"], practice.ID, choice.ID, "hint", learning.PracticeInput{AttemptID: practice.AttemptID})
+		must(t, err)
+		if !strings.Contains(fmt.Sprint(hint["message"]), "đạo hàm") {
+			t.Fatal("hint ignored the question")
+		}
+	})
 	_ = academic.Term{}
 }

@@ -58,13 +58,19 @@ func TestExamReviewAreaIsUsableWithoutAnyAI(t *testing.T) {
 	}
 }
 
-func TestMistakePracticeUsesOwnQuestionsAndSkipsImages(t *testing.T) {
+func TestMistakePracticeKeepsOwnQuestionsAndFrozenImages(t *testing.T) {
 	objective := uuid.New()
 	wrong, withImage, right := mcq(objective, "Sai", "x"), mcq(objective, "Có ảnh", ""), mcq(objective, "Đúng", "")
 	withImage.ImageEnabled = true
+	imageID := uuid.New()
+	withImage.ImageObjectID = &imageID
+	withImage.ImageLayout = "FIGURE"
 	got := mistakePractice([]Question{wrong, withImage, right}, []exams.Answer{picked(wrong, "b"), picked(withImage, "b"), picked(right, "a")})
-	if len(got) != 1 || got[0].QuestionID != wrong.QuestionID {
-		t.Fatalf("want only the wrong question without an image, got %+v", got)
+	if len(got) != 2 || got[0].QuestionID != wrong.QuestionID || got[1].QuestionID != withImage.QuestionID {
+		t.Fatalf("want both wrong questions, including the image, got %+v", got)
+	}
+	if got[1].ImageRef == nil || *got[1].ImageRef != imageID || got[1].ImageLayout != "FIGURE" || !got[1].ImageEnabled {
+		t.Fatal("practice lost the frozen question image")
 	}
 	if got[0].SourceType != "EXAM_MISTAKE" || got[0].Order != 1 {
 		t.Fatalf("practice question must be tagged and ordered: %+v", got[0])

@@ -77,8 +77,11 @@ func examReviewArea(attempt, objective uuid.UUID, topic string, wrong []Question
 func mistakePractice(qs []Question, answers []exams.Answer) []Question {
 	out := []Question{}
 	for _, q := range wrongQuestions(qs, answers) {
-		if q.ImageEnabled || len(out) == maxExamPromptQuestions {
-			continue // images are not available to the practice screen
+		if len(out) == maxExamPromptQuestions {
+			break
+		}
+		if q.ImageRef == nil {
+			q.ImageRef = q.ImageObjectID
 		}
 		q.SourceType = sourceExamMistake
 		q.Order = len(out) + 1

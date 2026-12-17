@@ -41,6 +41,11 @@ func shuffled[T any](rows []T, seed string) []T {
 	return out
 }
 func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant, p identity.Principal, v Exam, a Attempt, teacher bool) (map[string]any, error) {
+	return s.attemptProjection(ctx, tx, t, p, v, a, teacher, true)
+}
+
+// Summary readers use the identical score/release policy without signing question images.
+func (s *Service) attemptProjection(ctx context.Context, tx *gorm.DB, t tenancy.Tenant, p identity.Principal, v Exam, a Attempt, teacher, withQuestions bool) (map[string]any, error) {
 	m := asMap(a)
 	m["officialResultPublished"] = false
 	m["questionRecoveryApplied"] = false
@@ -144,6 +149,9 @@ func (s *Service) attemptView(ctx context.Context, tx *gorm.DB, t tenancy.Tenant
 	}
 	if visibleScore != nil && v.Settings.PassingScore != nil {
 		m["passed"] = *visibleScore >= *v.Settings.PassingScore
+	}
+	if !withQuestions {
+		return m, nil
 	}
 	if teacher {
 		m["manualGrades"] = a.ManualGrades

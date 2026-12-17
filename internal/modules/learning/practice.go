@@ -2,7 +2,6 @@ package learning
 
 import (
 	"context"
-	"fmt"
 	"github.com/EStude-IUH/estude-backend/internal/modules/exams"
 	"github.com/EStude-IUH/estude-backend/internal/modules/identity"
 	"github.com/EStude-IUH/estude-backend/internal/platform/tenancy"
@@ -69,7 +68,7 @@ func (s *Service) effectivePracticeTx(tx *gorm.DB, set PracticeSet) ([]Question,
 func practiceQuestions(qs []Question, answers []exams.Answer, show bool) []map[string]any {
 	out := []map[string]any{}
 	for _, q := range qs {
-		m := map[string]any{"id": q.QuestionID, "questionId": q.QuestionID, "objectiveId": q.ObjectiveID, "topicName": q.TopicName, "sourceType": q.SourceType, "content": q.Content, "options": q.Options, "type": q.Type, "difficulty": q.Difficulty, "order": q.Order, "points": q.Points, "imageEnabled": q.ImageEnabled, "imageUrl": nil}
+		m := map[string]any{"id": q.QuestionID, "questionId": q.QuestionID, "objectiveId": q.ObjectiveID, "topicName": q.TopicName, "sourceType": q.SourceType, "content": q.Content, "options": q.Options, "type": q.Type, "difficulty": q.Difficulty, "order": q.Order, "points": q.Points, "imageEnabled": q.ImageEnabled, "imageLayout": q.ImageLayout, "imageUrl": nil}
 		if show {
 			selected, falseIDs, text := []string{}, []string{}, ""
 			for _, a := range answers {
@@ -386,7 +385,7 @@ func (s *Service) MutatePractice(ctx context.Context, t tenancy.Tenant, p identi
 			if e = tx.Model(&a).Updates(map[string]any{"hint_question_ids": raw(a.HintQuestionIDs), "assistance": "SYSTEM_HINTS_USED"}).Error; e != nil {
 				return e
 			}
-			out = map[string]any{"questionId": question, "message": fmt.Sprintf("Xác định khái niệm và điều kiện trong chủ đề %s. Tự giải thích trước khi đối chiếu từng lựa chọn, kiểm tra các từ luôn/chỉ/không.", q.TopicName)}
+			out = map[string]any{"questionId": question, "message": practiceHint(*q)}
 			return nil
 		case "submit":
 			if a.Status == "SUBMITTED" {
@@ -580,7 +579,7 @@ func (s *Service) practiceQuestionsTx(ctx context.Context, tx *gorm.DB, t tenanc
 			return nil, e
 		}
 		out[i]["imageUrl"] = url
-		if q.ImageEnabled {
+		if q.ImageEnabled && q.ImageLayout != "FIGURE" {
 			out[i]["content"] = ""
 		}
 	}
