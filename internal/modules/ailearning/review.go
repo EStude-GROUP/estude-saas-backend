@@ -107,64 +107,74 @@ func (s *Service) Approve(ctx context.Context, t tenancy.Tenant, p identity.Prin
 	}
 	out := []Approved{}
 	e := s.within(ctx, t, p, "ai_questions.approve", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
-		for _, id := range ids {
-			var g Generated
-			if e := tx.Where("id=? AND teacher_id=?", id, p.User.ID).Take(&g).Error; e != nil {
-				return e
-			}
-			if g.Status == "REJECTED" {
-				return conflict("Câu hỏi đã bị từ chối")
-			}
-			q := g.view()
-			var bank questionbank.Question
-			var e error
-			if g.Status == "APPROVED" {
-				if g.ApprovedQuestionID == nil {
-					return conflict("Thiếu câu hỏi đã duyệt")
-				}
-				bank, e = s.Bank.ApprovedAITx(tx, p.User.ID, *g.ApprovedQuestionID)
-				if e != nil {
-					return e
-				}
-				if folder != nil && (bank.FolderID == nil || *folder != *bank.FolderID) {
-					return conflict("Câu hỏi đã được duyệt vào thư mục khác")
-				}
-				out = append(out, Approved{q, bank})
-				continue
-			}
-			if _, e = content.AIStudySourceTx(tx, p, g.MaterialID); e != nil {
-				return e
-			}
-			if _, e = academic.QuestionSubjectTx(tx, p, g.SubjectID, true); e != nil {
-				return e
-			}
-			q.Question.SourceMaterialID = &g.MaterialID
-			source, _ := json.Marshal(q.Source)
-			q.Question.Source = json.RawMessage(source)
-			q.Question.FolderID = folder
-			bank, e = s.Bank.ApproveAITx(tx, p, q.Question)
-			if e != nil {
-				return e
-			}
-			q.Status = "APPROVED"
-			q.UpdatedAt = time.Now().UTC()
-			q.Revision++
-			payload, _ := json.Marshal(q)
-			if e = tx.Model(&g).Updates(map[string]any{"status": "APPROVED", "approved_question_id": bank.ID, "payload": json.RawMessage(payload), "revision": q.Revision, "updated_at": q.UpdatedAt}).Error; e != nil {
-				return e
-			}
-			if e = audit(tx, p.User.ID, id, "ai.question.approved"); e != nil {
-				return e
-			}
-			out = append(out, Approved{q, bank})
-		}
-		if s.BeforePublish != nil {
-			return s.BeforePublish(tx)
-		}
-		return nil
+		var err error
+		out, err = s.approveQuestionsTx(tx, p, ids, folder)
+		return err
 	})
 	return out, e
 }
+
+func (s *Service) approveQuestionsTx(tx *gorm.DB, p identity.Principal, ids []uuid.UUID, folder *uuid.UUID) ([]Approved, error) {
+	out := []Approved{}
+	for _, id := range ids {
+		var g Generated
+		if e := tx.Where("id=? AND teacher_id=?", id, p.User.ID).Take(&g).Error; e != nil {
+			return out, e
+		}
+		if g.Status == "REJECTED" {
+			return out, conflict("Câu hỏi đã bị từ chối")
+		}
+		q := g.view()
+		var bank questionbank.Question
+		var e error
+		if g.Status == "APPROVED" {
+			if g.ApprovedQuestionID == nil {
+				return out, conflict("Thiếu câu hỏi đã duyệt")
+			}
+			bank, e = s.Bank.ApprovedAITx(tx, p.User.ID, *g.ApprovedQuestionID)
+			if e != nil {
+				return out, e
+			}
+			if folder != nil && (bank.FolderID == nil || *folder != *bank.FolderID) {
+				return out, conflict("Câu hỏi đã được duyệt vào thư mục khác")
+			}
+			out = append(out, Approved{q, bank})
+			continue
+		}
+		if _, e = content.AIStudySourceTx(tx, p, g.MaterialID); e != nil {
+			return out, e
+		}
+		if _, e = academic.QuestionSubjectTx(tx, p, g.SubjectID, true); e != nil {
+			return out, e
+		}
+		q.Question.SourceMaterialID = &g.MaterialID
+		source, _ := json.Marshal(q.Source)
+		q.Question.Source = json.RawMessage(source)
+		q.Question.FolderID = folder
+		bank, e = s.Bank.ApproveAITx(tx, p, q.Question)
+		if e != nil {
+			return out, e
+		}
+		q.Status = "APPROVED"
+		q.UpdatedAt = time.Now().UTC()
+		q.Revision++
+		payload, _ := json.Marshal(q)
+		if e = tx.Model(&g).Updates(map[string]any{"status": "APPROVED", "approved_question_id": bank.ID, "payload": json.RawMessage(payload), "revision": q.Revision, "updated_at": q.UpdatedAt}).Error; e != nil {
+			return out, e
+		}
+		if e = audit(tx, p.User.ID, id, "ai.question.approved"); e != nil {
+			return out, e
+		}
+		out = append(out, Approved{q, bank})
+	}
+	if s.BeforePublish != nil {
+		if err := s.BeforePublish(tx); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) Regenerate(ctx context.Context, t tenancy.Tenant, p identity.Principal, id uuid.UUID, key string) (Question, error) {
 	var g Generated
 	e := s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {

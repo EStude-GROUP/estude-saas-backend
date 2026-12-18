@@ -22,6 +22,7 @@ const QuestionGeneration = "assessment.question-generation.v1"
 const maxQuestionJobQuantity = 200
 
 type QuestionJob struct {
+	ExamSetID   *uuid.UUID    `json:"-"`
 	ID          uuid.UUID     `json:"id"`
 	TeacherID   uuid.UUID     `json:"-"`
 	SessionID   uuid.UUID     `json:"-"`
@@ -98,7 +99,7 @@ func (s *Service) CreateQuestionJob(ctx context.Context, t tenancy.Tenant, p ide
 		if count >= 200 {
 			return &academic.Error{Status: 429, Message: "Hàng đợi tạo câu hỏi của trường đang đầy"}
 		}
-		if err = tx.Model(&QuestionJob{}).Where("teacher_id=? AND status IN('QUEUED','PROCESSING')", p.User.ID).Count(&count).Error; err != nil {
+		if err = tx.Model(&QuestionJob{}).Where("teacher_id=? AND exam_set_id IS NULL AND status IN('QUEUED','PROCESSING')", p.User.ID).Count(&count).Error; err != nil {
 			return err
 		}
 		if count >= 3 {
@@ -140,7 +141,7 @@ func loadQuestionJobResults(tx *gorm.DB, j *QuestionJob) error {
 func (s *Service) QuestionJobs(ctx context.Context, t tenancy.Tenant, p identity.Principal) ([]QuestionJob, error) {
 	out := []QuestionJob{}
 	err := s.within(ctx, t, p, "ai_questions.create", "TEACHER", func(tx *gorm.DB, p identity.Principal) error {
-		return tx.Where("teacher_id=?", p.User.ID).Order("created_at DESC,id").Limit(50).Find(&out).Error
+		return tx.Where("teacher_id=? AND exam_set_id IS NULL", p.User.ID).Order("created_at DESC,id").Limit(50).Find(&out).Error
 	})
 	return out, err
 }
@@ -151,6 +152,9 @@ func (s *Service) GetQuestionJob(ctx context.Context, t tenancy.Tenant, p identi
 			return err
 		}
 		if retry && out.Status == "FAILED" {
+			if out.ExamSetID != nil {
+				return conflict("Hãy thử lại từ tiến trình bộ đề AI")
+			}
 			src, err := sourceTx(tx, p, out.Input)
 			if err != nil {
 				return err
@@ -165,7 +169,7 @@ func (s *Service) GetQuestionJob(ctx context.Context, t tenancy.Tenant, p identi
 			if count >= 200 {
 				return conflict("Hàng đợi của trường đang đầy")
 			}
-			if err = tx.Model(&QuestionJob{}).Where("teacher_id=? AND status IN('QUEUED','PROCESSING')", p.User.ID).Count(&count).Error; err != nil {
+			if err = tx.Model(&QuestionJob{}).Where("teacher_id=? AND exam_set_id IS NULL AND status IN('QUEUED','PROCESSING')", p.User.ID).Count(&count).Error; err != nil {
 				return err
 			}
 			if count >= 3 {

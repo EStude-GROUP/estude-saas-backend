@@ -78,6 +78,43 @@ Insight DOCUMENT phải có documentId; STUDENT không nhận documentId. Ngôn 
 
 <a id="van-hanh"></a>
 
+## Bộ đề AI có hàng đợi và lịch sử
+
+`POST /api/v1/ai-exam-sets` nhận cấu hình bộ đề, các phần và kế hoạch chia mức độ
+khó, kèm `Idempotency-Key`. Server kiểm tra môn/tài liệu/quyền của giáo viên rồi
+lưu bộ đề và toàn bộ question jobs/outbox trong cùng giao dịch. Worker hiện có
+tiếp tục xử lý khi đóng tab; client chỉ đọc tiến độ, không điều phối đợt tiếp theo.
+Mỗi giáo viên tối đa 3 bộ đề đang xử lý, mỗi bộ tối đa 200 câu; vẫn áp dụng quota,
+lịch hàng đợi và giới hạn 200 question jobs đang hoạt động của trường.
+
+- `GET /api/v1/ai-exam-sets`: 50 bộ gần nhất của chính giáo viên, chỉ metadata.
+- `GET /api/v1/ai-exam-sets/:id`: tiến độ từng đợt và câu hỏi đã tạo, đúng thứ tự.
+- `POST /api/v1/ai-exam-sets/:id/retry`: chỉ thử lại đợt thất bại, giữ kết quả đã có.
+- `POST /api/v1/ai-exam-sets/:id/approve`: quyền `ai_questions.approve` và
+  `questions.create` để tự tạo thư mục; bỏ câu đã từ chối, duyệt toàn bộ câu còn lại
+  và lưu danh sách câu/điểm theo cấu trúc. Tạo thư mục và duyệt là atomic, gọi lại
+  không tạo thư mục hay câu hỏi trùng. Tên trùng thêm hậu tố `(2)`, `(3)`.
+- `GET /api/v1/question-bank/exam-sets`: bộ đã duyệt có thư mục còn hoạt động,
+  với quyền `questions.read`, để chọn ở bước Câu hỏi của bài kiểm tra.
+
+Các job con không xuất hiện trong lịch sử tạo câu hỏi riêng. Bộ đã lưu vẫn có thể
+mở từ Tiến trình bộ đề để xem câu hỏi, in hoặc tạo bài kiểm tra. Khi chọn bộ đề,
+frontend giữ thứ tự/điểm và từ chối dùng bộ thiếu câu hỏi, có câu bị tắt/xóa hoặc
+khác môn. Việc dùng bộ đề thay danh sách câu hỏi hiện tại được ghi rõ trên form.
+
+Nút **Chọn mẫu bộ đề** đọc `GET /api/v1/exam-print-templates`, cùng danh sách do
+quản trị viên quản lý trong Mẫu đề kiểm tra. Cấu trúc chuyển tổng điểm từng phần
+thành điểm/câu, giữ thời lượng; giá trị 0 kế thừa thời lượng hiện tại. Request có
+thể kèm `template` (id, revision, name, config). Backend kiểm tra phiên bản và lấy
+bản cấu hình từ DB để lưu snapshot vào input, không tin cấu hình in do client gửi.
+Mẫu chỉnh sửa/xóa sau đó không thay bộ đề đã tạo; revision cũ khi tạo bộ mới trả
+409 và yêu cầu chọn lại. Mẫu chỉ có bố cục in, chưa có phần/câu hỏi, không được
+dùng sinh đề. Bản in từ bộ đề đã duyệt kế thừa snapshot cấu hình trình bày.
+
+Triển khai backend và chạy migration tenant `041_ai_exam_sets.sql` trước khi triển
+khai frontend mới. Migration chỉ thêm bảng/cột/index, không thay dữ liệu câu hỏi
+và bài kiểm tra cũ. Worker cần cùng phiên bản backend. Không có thay đổi mobile.
+
 ## Vận hành G10
 
 ### Cấu hình

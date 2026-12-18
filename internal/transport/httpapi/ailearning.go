@@ -7,6 +7,42 @@ import (
 )
 
 func (s *Server) aiLearningRoutes(protected *gin.RouterGroup) {
+	protected.GET("/question-bank/exam-sets", func(c *gin.Context) {
+		v, e := s.AILearning.SavedExamSets(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, v, e)
+	})
+	protected.POST("/ai-exam-sets", func(c *gin.Context) {
+		var in ailearning.ExamSetInput
+		if !Decode(c, &in) {
+			return
+		}
+		v, e := s.AILearning.CreateExamSet(c.Request.Context(), resolved(c).Tenant, principal(c), in, c.GetHeader("Idempotency-Key"))
+		replyResult(c, 202, v, e)
+	})
+	protected.GET("/ai-exam-sets", func(c *gin.Context) {
+		v, e := s.AILearning.ExamSets(c.Request.Context(), resolved(c).Tenant, principal(c))
+		replyResult(c, 200, v, e)
+	})
+	getSet := func(retry bool) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			id, ok := parseID(c, "id")
+			if !ok {
+				return
+			}
+			v, e := s.AILearning.GetExamSet(c.Request.Context(), resolved(c).Tenant, principal(c), id, retry)
+			replyResult(c, 200, v, e)
+		}
+	}
+	protected.GET("/ai-exam-sets/:id", getSet(false))
+	protected.POST("/ai-exam-sets/:id/retry", getSet(true))
+	protected.POST("/ai-exam-sets/:id/approve", func(c *gin.Context) {
+		id, ok := parseID(c, "id")
+		if !ok {
+			return
+		}
+		v, e := s.AILearning.ApproveExamSet(c.Request.Context(), resolved(c).Tenant, principal(c), id)
+		replyResult(c, 200, v, e)
+	})
 	protected.POST("/exams/list/ai-analysis", func(c *gin.Context) {
 		var in ailearning.AnalysisListInput
 		if !Decode(c, &in) {
